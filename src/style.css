@@ -19,3 +19,5 @@
 .user-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:15px;background:#f6f8fa;border-radius:10px;margin-bottom:20px}.user-create-form .field{margin:0}.user-create-form button{align-self:end;height:40px}@media(max-width:520px){.user-create-form{grid-template-columns:1fr}}
 
 .nav-item span{display:flex;flex-direction:column;gap:1px}.nav-en,.top-en,.welcome-en{display:block;font-size:9px;font-weight:400;opacity:.75;direction:ltr;text-align:right}.top-en{color:#8797a7}.welcome-en{color:#cbdce7;font-size:10px}
+
+.top-actions{display:flex;align-items:center;gap:8px}.sync-btn{display:flex;align-items:center;gap:5px;border:1px solid #dce5ec;border-radius:20px;background:#fff;color:#315b76;padding:7px 10px;font-size:11px}@media(max-width:520px){.top-actions{gap:5px}.sync-btn{padding:7px 8px;font-size:10px}}
