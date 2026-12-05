@@ -18,6 +18,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+const adminUserCreationApp = initializeApp(firebaseConfig, "AljazeeraAdminUserCreation");
+export const adminUserCreationAuth = getAuth(adminUserCreationApp);
 
 // Firestore persistent cache enables offline reads and queued writes on this device.
 export const db = initializeFirestore(app, {
