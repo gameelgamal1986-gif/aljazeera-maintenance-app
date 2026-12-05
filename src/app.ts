@@ -3,6 +3,7 @@ import type { Equipment, MaintenanceTask, SparePart, StockMovement, SyncQueueIte
 import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { renderFirebaseMigrationPanel } from "./migration";
 
 interface AppOptions {
   platform: string;
@@ -99,6 +100,7 @@ async function showSection(section: Section, options: AppOptions) {
     note.textContent = "قاعدة البيانات المحلية جاهزة. لم تتم إضافة معدات افتراضية حتى لا تختلط بيانات الشركة ببيانات تجريبية.";
     target.append(grid, note);
     await renderBackupPanel(target);
+    await renderFirebaseMigrationPanel(target, async () => showSection("dashboard", options));
     return;
   }
 
@@ -284,11 +286,12 @@ function emptyState(message: string): HTMLDivElement {
 
 interface LocalBackup {
   app: "aljazeera-maintenance";
-  formatVersion: 1;
+  formatVersion: 2;
   createdAt: string;
   data: {
     equipment: Equipment[];
     maintenanceTasks: MaintenanceTask[];
+    maintenancePlans: import("./types").MaintenancePlanRecord[];
     spareParts: SparePart[];
     stockMovements: StockMovement[];
     syncQueue: SyncQueueItem[];
@@ -324,11 +327,12 @@ async function renderBackupPanel(target: HTMLElement) {
     try {
       const backup: LocalBackup = {
         app: "aljazeera-maintenance",
-        formatVersion: 1,
+        formatVersion: 2,
         createdAt: new Date().toISOString(),
         data: {
           equipment: await db.equipment.toArray(),
           maintenanceTasks: await db.maintenanceTasks.toArray(),
+          maintenancePlans: await db.maintenancePlans.toArray(),
           spareParts: await db.spareParts.toArray(),
           stockMovements: await db.stockMovements.toArray(),
           syncQueue: await db.syncQueue.toArray()
@@ -378,10 +382,11 @@ async function renderBackupPanel(target: HTMLElement) {
       const accepted = window.confirm("تنبيه: ستُستبدل جميع البيانات المحلية الحالية بمحتويات هذه النسخة الاحتياطية. يُفضّل إنشاء نسخة احتياطية من الوضع الحالي أولاً. هل تريد المتابعة؟");
       if (!accepted) return;
       status.textContent = "جارٍ استعادة البيانات...";
-      await db.transaction("rw", [db.equipment, db.maintenanceTasks, db.spareParts, db.stockMovements, db.syncQueue], async () => {
+      await db.transaction("rw", [db.equipment, db.maintenanceTasks, db.maintenancePlans, db.spareParts, db.stockMovements, db.syncQueue], async () => {
         await Promise.all([
           db.equipment.clear(),
           db.maintenanceTasks.clear(),
+          db.maintenancePlans.clear(),
           db.spareParts.clear(),
           db.stockMovements.clear(),
           db.syncQueue.clear()
@@ -389,6 +394,7 @@ async function renderBackupPanel(target: HTMLElement) {
         await Promise.all([
           db.equipment.bulkPut(parsed.data.equipment),
           db.maintenanceTasks.bulkPut(parsed.data.maintenanceTasks),
+          db.maintenancePlans.bulkPut(parsed.data.maintenancePlans ?? []),
           db.spareParts.bulkPut(parsed.data.spareParts),
           db.stockMovements.bulkPut(parsed.data.stockMovements),
           db.syncQueue.bulkPut(parsed.data.syncQueue)
@@ -409,7 +415,7 @@ async function renderBackupPanel(target: HTMLElement) {
 function isValidBackup(value: unknown): value is LocalBackup {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<LocalBackup>;
-  if (candidate.app !== "aljazeera-maintenance" || candidate.formatVersion !== 1 || !candidate.data) return false;
+  if (candidate.app !== "aljazeera-maintenance" || ![1, 2].includes(candidate.formatVersion ?? 0) || !candidate.data) return false;
   const data = candidate.data as Partial<LocalBackup["data"]>;
   return Array.isArray(data.equipment)
     && Array.isArray(data.maintenanceTasks)
