@@ -27,7 +27,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if activeUser() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update, delete: if isAdmin();
     }
     match /equipment/{id} {
