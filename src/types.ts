@@ -14,6 +14,8 @@ export interface Equipment {
   status: EquipmentStatus;
   updatedAt: string;
   syncState: "local" | "pending" | "synced";
+  sourceDocumentId?: string;
+  sourceData?: Record<string, unknown>;
 }
 
 export interface MaintenanceTask {
@@ -28,6 +30,19 @@ export interface MaintenanceTask {
   completedAt?: string;
   updatedAt: string;
   syncState: "local" | "pending" | "synced";
+  sourceKey?: string;
+  sourceDocumentId?: string;
+}
+
+export interface MaintenancePlanRecord {
+  sourceDocumentId: string;
+  kind: "plan" | "taskDocument";
+  equipmentCode?: string;
+  title?: string;
+  frequency?: string;
+  status?: string;
+  sourceData: Record<string, unknown>;
+  importedAt: string;
 }
 
 export interface SparePart {
