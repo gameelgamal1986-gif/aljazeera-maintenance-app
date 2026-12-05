@@ -57,7 +57,7 @@ export default function App(){
      if(plan.tasksDocumentId){try{const taskSnap=await getDoc(doc(db,"maintenancePlans",String(plan.tasksDocumentId)));if(taskSnap.exists()&&Array.isArray(taskSnap.data().tasks))taskItems=taskSnap.data().tasks}catch{}}
      taskItems.forEach((item,index)=>{
       const title=typeof item==="string"?item:String(item?.tasks||item?.description||item?.title||"مهمة صيانة");
-      generatedTasks.push({id:String(item?.id||planDoc.id+"-"+index),title,equipment:String(plan.equipmentName||plan.equipmentId||"معدة"),due:String(plan.nextDueDate||plan.dueDate||new Date().toISOString().slice(0,10)),status:item?.status==="مكتملة"?"مكتملة":"مجدولة",result:item?.result||""});
+      generatedTasks.push({id:String(item?.id||planDoc.id+"-"+index),title,equipment:String(plan.equipmentName||plan.equipmentId||"معدة"),due:String(plan.nextDueDate||plan.dueDate||new Date().toISOString().slice(0,10)),status:item?.status==="مكتملة"?"مكتملة":"مجدولة",result:String(item?.result||"")});
      });
     }
     if(generatedTasks.length)setStore(s=>({...s,tasks:generatedTasks}));
