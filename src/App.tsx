@@ -58,7 +58,7 @@ export default function App(){
      }).filter(x=>!["FREEZER-01-A","FREEZER-01-B","FhB7Ke8id50dAhFQWecx","freezer_1_A","freezer_1_B"].includes(x.id)&&!["FREEZER-01-A","FREEZER-01-B","freezer_1_A","freezer_1_B"].includes(x.code));
      setStore(s=>({...s,equipment:remote}));
     }
-   }catch(err){console.warn("تعذر تحميل الملف الشخصي أو المعدات من السحابة",err);let cached:any=null;try{cached=JSON.parse(localStorage.getItem("aljazeera-profile-cache")||"null")}catch{}if(!navigator.onLine&&cached?.uid===current.uid&&cached.status==="active"){setUserRole(String(cached.role||"user"));setUserEmail(String(cached.email||current.email||""));setAuthorized(true)}else{setAuthorized(false);if(navigator.onLine)await signOut(auth);setLoginError(navigator.onLine?"تعذر التحقق من صلاحية الحساب أو تحميل المعدات. تحقق من اتصال Firebase وصلاحيات Firestore.":"لا توجد جلسة مصرح بها محفوظة على هذا الجهاز. اتصل بالإنترنت مرة واحدة لتسجيل الدخول.")}}
+   }catch(err){console.warn("تعذر تحميل الملف الشخصي أو المعدات من السحابة",err);let cached:any=null;try{cached=JSON.parse(localStorage.getItem("aljazeera-profile-cache")||"null")}catch{}if(cached?.uid===current.uid&&cached.status==="active"){setUserRole(String(cached.role||"user"));setUserEmail(String(cached.email||current.email||""));setAuthorized(true);setLoginError("تعذر تحديث بيانات السحابة الآن؛ ستظهر البيانات المحلية المحفوظة.")}else{setAuthorized(false);if(navigator.onLine)await signOut(auth);setLoginError(navigator.onLine?"تعذر التحقق من صلاحية الحساب. تحقق من حساب الشركة وقواعد Firestore.":"لا توجد جلسة مصرح بها محفوظة على هذا الجهاز. اتصل بالإنترنت مرة واحدة لتسجيل الدخول.")}}
    finally{setAuthReady(true)}
   });
   return()=>unsubscribe();
