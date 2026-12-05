@@ -65,3 +65,32 @@ h2 { font-size: 18px; margin: 8px 0 14px; }
   .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .main-content { margin-top: 36px; }
 }
+
+.equipment-form {
+  display: grid; gap: 12px; margin: 18px 0 26px; padding: 16px;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+}
+.equipment-form h3, .equipment-list + h3 { margin: 0 0 4px; font-size: 16px; }
+.form-field { display: grid; gap: 6px; color: #52665f; font-size: 12px; }
+.form-field input {
+  width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #d5e0da;
+  border-radius: 9px; background: #fff; color: #19332f; font: inherit; font-size: 14px;
+}
+.form-field input:focus { outline: 2px solid #9fc8b8; border-color: var(--green); }
+.form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.primary-button, .secondary-button {
+  border: 0; border-radius: 9px; padding: 10px 15px; min-height: 40px;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.primary-button { background: var(--green); color: #fff; }
+.secondary-button { background: var(--green-soft); color: var(--green); }
+.form-message { margin: 0; color: #39745f; font-size: 12px; line-height: 1.7; }
+.equipment-list { display: grid; gap: 10px; margin-top: 12px; }
+.equipment-card {
+  display: grid; gap: 9px; padding: 14px; background: #fff;
+  border: 1px solid var(--line); border-radius: 13px;
+}
+.equipment-card-heading { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.equipment-card-heading strong { font-size: 14px; }
+.equipment-card-heading span { color: var(--muted); font-size: 11px; direction: ltr; }
+.equipment-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
