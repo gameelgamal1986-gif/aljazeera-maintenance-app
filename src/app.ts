@@ -402,7 +402,7 @@ async function renderBackupPanel(target: HTMLElement) {
       fileInput.value = "";
     }
   });
-  panel.append(heading, description, exportButton, importLabel, fileInput, status);
+  panel.append(heading, description, exportButton, importLabel, status);
   target.append(panel);
 }
 
