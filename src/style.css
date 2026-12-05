@@ -15,3 +15,5 @@
 .logout-btn{display:flex;align-items:center;gap:7px;border:0;background:#ffffff16;color:#fff;padding:8px 10px;border-radius:7px;font-size:11px;margin-top:12px}
 
 .stock-actions{display:flex;gap:5px;flex-wrap:wrap}.stock-actions .small-btn{min-width:44px}.auth-card button:disabled{opacity:.55;cursor:wait}
+
+.user-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:15px;background:#f6f8fa;border-radius:10px;margin-bottom:20px}.user-create-form .field{margin:0}.user-create-form button{align-self:end;height:40px}@media(max-width:520px){.user-create-form{grid-template-columns:1fr}}
