@@ -51,6 +51,8 @@ export default function App(){
     const equipmentSnap=await getDocs(collection(db,"equipment"));
     const plansSnap=await getDocs(collection(db,"maintenancePlans"));
     const partsSnap=await getDocs(collection(db,"spareParts"));
+    const transactionsSnap=await getDocs(collection(db,"inventoryTransactions"));
+    if(!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction)).sort((a,b)=>b.date.localeCompare(a.date));setStore(s=>({...s,transactions:txs}))}
     if(!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity||p.balance||0),min:Number(p.min||p.minimumQuantity||0),unit:String(p.unit||"قطعة")} as Part});setStore(s=>({...s,parts:cloudParts}))}
     const planDocs=plansSnap.docs.filter(d=>d.data().planName);
     const generatedTasks:Task[]=[];
@@ -62,7 +64,7 @@ export default function App(){
       generatedTasks.push({id:String(item?.id||planDoc.id+"-"+index),title,equipment:String(plan.equipmentName||plan.equipmentId||"معدة"),due:String(plan.nextDueDate||plan.dueDate||new Date().toISOString().slice(0,10)),status:item?.status==="مكتملة"?"مكتملة":"مجدولة",result:String(item?.result||"")});
      });
     }
-    if(generatedTasks.length)setStore(s=>({...s,tasks:generatedTasks}));
+    if(generatedTasks.length){let tasksWithResults=generatedTasks;try{const doneSnap=await getDocs(collection(db,"maintenanceTasks"));const saved=new Map(doneSnap.docs.map(d=>[d.id,d.data()]));tasksWithResults=generatedTasks.map(t=>{const v=saved.get(t.id);return v?{...t,status:(v.status||t.status) as Task["status"],result:String(v.result||"")}:t})}catch{}setStore(s=>({...s,tasks:tasksWithResults}))}
     if(!equipmentSnap.empty){
      const remote=equipmentSnap.docs.map(d=>{
       const x=d.data();const id=d.id;
