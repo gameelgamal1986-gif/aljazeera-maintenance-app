@@ -10,6 +10,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'firestore.rules'
+      - 'README.md'
       - '.github/workflows/android-apk.yml'
 jobs:
   build:
