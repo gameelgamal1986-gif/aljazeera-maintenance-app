@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+// Local-first starter UI; cloud synchronization is intentionally pending secure Firebase configuration.\nimport { useEffect, useMemo, useState } from "react";
 import { Activity, Boxes, ClipboardList, LayoutDashboard, Plus, Search, Settings, Wrench, Wifi, WifiOff, Package, CheckCircle2, Clock3, AlertTriangle, Download, Upload, Menu, X } from "lucide-react";
 
 type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:"يعمل"|"متوقف"|"تحت الصيانة" };
