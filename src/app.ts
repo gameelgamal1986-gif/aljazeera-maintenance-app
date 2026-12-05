@@ -1,5 +1,3 @@
-import { db } from "./db";
-
 interface AppOptions {
   platform: string;
   refreshCounts: () => Promise<{ equipment: number; tasks: number; parts: number; pending: number }>;
