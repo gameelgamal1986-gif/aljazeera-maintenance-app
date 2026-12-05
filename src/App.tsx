@@ -55,7 +55,7 @@ export default function App(){
      const remote=equipmentSnap.docs.map(d=>{
       const x=d.data();const id=d.id;
       return {id,code:String(x.equipment_number||x.equipmentNumber||id),name:String(x.equipment_name||x.equipmentName||x.name||id),model:String(x.model||x.compressor_model||x.equipment_model||"—"),refrigerant:String(x.refrigerant||x.gas||x.refrigerant_type||"—"),location:String(x.location||x.section||"—"),status:(x.status==="متوقف"||x.status==="stopped"?"متوقف":x.status==="تحت الصيانة"?"تحت الصيانة":"يعمل")} as Equipment;
-     }).filter(x=>!["FREEZER-01-B","FhB7Ke8id50dAhFQWecx","freezer_1_A","freezer_1_B"].includes(x.id));
+     }).filter(x=>!["FREEZER-01-A","FREEZER-01-B","FhB7Ke8id50dAhFQWecx","freezer_1_A","freezer_1_B"].includes(x.id)&&!["FREEZER-01-A","FREEZER-01-B","freezer_1_A","freezer_1_B"].includes(x.code));
      setStore(s=>({...s,equipment:remote}));
     }
    }catch(err){console.warn("تعذر تحميل الملف الشخصي أو المعدات من السحابة",err);setLoginError(navigator.onLine?"تعذر التحقق من صلاحية الحساب أو تحميل المعدات. تحقق من اتصال Firebase وصلاحيات Firestore.":"لا توجد بيانات حساب محفوظة لهذا الجهاز. اتصل بالإنترنت مرة واحدة لتسجيل الدخول.");}
