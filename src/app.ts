@@ -1,7 +1,7 @@
 import { db } from "./db";
 import type { Equipment, MaintenanceTask, SparePart, StockMovement, SyncQueueItem } from "./types";
 import { Capacitor } from "@capacitor/core";
-import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
 interface AppOptions {
@@ -341,7 +341,7 @@ async function renderBackupPanel(target: HTMLElement) {
           path: filename,
           data: content,
           directory: Directory.Cache,
-          encoding: "utf8"
+          encoding: Encoding.UTF8
         });
         await Share.share({
           title: "نسخة احتياطية - الجزيرة للصيانة",
@@ -378,7 +378,7 @@ async function renderBackupPanel(target: HTMLElement) {
       const accepted = window.confirm("تنبيه: ستُستبدل جميع البيانات المحلية الحالية بمحتويات هذه النسخة الاحتياطية. يُفضّل إنشاء نسخة احتياطية من الوضع الحالي أولاً. هل تريد المتابعة؟");
       if (!accepted) return;
       status.textContent = "جارٍ استعادة البيانات...";
-      await db.transaction("rw", db.equipment, db.maintenanceTasks, db.spareParts, db.stockMovements, db.syncQueue, async () => {
+      await db.transaction("rw", [db.equipment, db.maintenanceTasks, db.spareParts, db.stockMovements, db.syncQueue], async () => {
         await Promise.all([
           db.equipment.clear(),
           db.maintenanceTasks.clear(),
