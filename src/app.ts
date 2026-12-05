@@ -1,5 +1,8 @@
 import { db } from "./db";
-import type { Equipment } from "./types";
+import type { Equipment, MaintenanceTask, SparePart, StockMovement, SyncQueueItem } from "./types";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 
 interface AppOptions {
   platform: string;
@@ -95,6 +98,7 @@ async function showSection(section: Section, options: AppOptions) {
     note.className = "notice";
     note.textContent = "قاعدة البيانات المحلية جاهزة. لم تتم إضافة معدات افتراضية حتى لا تختلط بيانات الشركة ببيانات تجريبية.";
     target.append(grid, note);
+    await renderBackupPanel(target);
     return;
   }
 
@@ -275,4 +279,141 @@ function emptyState(message: string): HTMLDivElement {
   box.className = "empty-state";
   box.textContent = message;
   return box;
+}
+
+
+interface LocalBackup {
+  app: "aljazeera-maintenance";
+  formatVersion: 1;
+  createdAt: string;
+  data: {
+    equipment: Equipment[];
+    maintenanceTasks: MaintenanceTask[];
+    spareParts: SparePart[];
+    stockMovements: StockMovement[];
+    syncQueue: SyncQueueItem[];
+  };
+}
+
+async function renderBackupPanel(target: HTMLElement) {
+  const panel = document.createElement("section");
+  panel.className = "backup-panel";
+  const heading = document.createElement("h2");
+  heading.textContent = "النسخ الاحتياطي والاستعادة";
+  const description = document.createElement("p");
+  description.className = "muted";
+  description.textContent = "أنشئ نسخة من جميع بيانات هذا الجهاز، أو استعد بياناتك من ملف نسخة احتياطية سابق.";
+  const exportButton = document.createElement("button");
+  exportButton.type = "button";
+  exportButton.className = "primary-button";
+  exportButton.textContent = "إنشاء نسخة احتياطية";
+  const importLabel = document.createElement("label");
+  importLabel.className = "secondary-button backup-import";
+  importLabel.textContent = "استعادة نسخة احتياطية";
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "application/json,.json";
+  fileInput.hidden = true;
+  importLabel.append(fileInput);
+  const status = document.createElement("p");
+  status.className = "form-message";
+  status.setAttribute("role", "status");
+  exportButton.addEventListener("click", async () => {
+    exportButton.disabled = true;
+    status.textContent = "جارٍ تجهيز النسخة الاحتياطية...";
+    try {
+      const backup: LocalBackup = {
+        app: "aljazeera-maintenance",
+        formatVersion: 1,
+        createdAt: new Date().toISOString(),
+        data: {
+          equipment: await db.equipment.toArray(),
+          maintenanceTasks: await db.maintenanceTasks.toArray(),
+          spareParts: await db.spareParts.toArray(),
+          stockMovements: await db.stockMovements.toArray(),
+          syncQueue: await db.syncQueue.toArray()
+        }
+      };
+      const content = JSON.stringify(backup, null, 2);
+      const filename = `aljazeera-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      if (Capacitor.isNativePlatform()) {
+        const saved = await Filesystem.writeFile({
+          path: filename,
+          data: content,
+          directory: Directory.Cache,
+          encoding: "utf8"
+        });
+        await Share.share({
+          title: "نسخة احتياطية - الجزيرة للصيانة",
+          text: "احتفظ بهذا الملف في مكان آمن لاستعادة بيانات التطبيق عند الحاجة.",
+          files: [saved.uri],
+          dialogTitle: "حفظ أو مشاركة النسخة الاحتياطية"
+        });
+      } else {
+        const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+      status.textContent = "تم تجهيز النسخة الاحتياطية. تأكد من حفظ الملف في مكان آمن.";
+    } catch (error) {
+      console.error("Backup export failed", error);
+      status.textContent = "تعذر إنشاء النسخة. حاول مرة أخرى.";
+    } finally {
+      exportButton.disabled = false;
+    }
+  });
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!isValidBackup(parsed)) {
+        status.textContent = "الملف غير صالح أو لا يخص نسخة الجزيرة للصيانة.";
+        return;
+      }
+      const accepted = window.confirm("تنبيه: ستُستبدل جميع البيانات المحلية الحالية بمحتويات هذه النسخة الاحتياطية. يُفضّل إنشاء نسخة احتياطية من الوضع الحالي أولاً. هل تريد المتابعة؟");
+      if (!accepted) return;
+      status.textContent = "جارٍ استعادة البيانات...";
+      await db.transaction("rw", db.equipment, db.maintenanceTasks, db.spareParts, db.stockMovements, db.syncQueue, async () => {
+        await Promise.all([
+          db.equipment.clear(),
+          db.maintenanceTasks.clear(),
+          db.spareParts.clear(),
+          db.stockMovements.clear(),
+          db.syncQueue.clear()
+        ]);
+        await Promise.all([
+          db.equipment.bulkPut(parsed.data.equipment),
+          db.maintenanceTasks.bulkPut(parsed.data.maintenanceTasks),
+          db.spareParts.bulkPut(parsed.data.spareParts),
+          db.stockMovements.bulkPut(parsed.data.stockMovements),
+          db.syncQueue.bulkPut(parsed.data.syncQueue)
+        ]);
+      });
+      status.textContent = "تمت استعادة النسخة بنجاح. أعد فتح الصفحة لعرض الأعداد المحدثة.";
+    } catch (error) {
+      console.error("Backup restore failed", error);
+      status.textContent = "تعذرت الاستعادة. لم يتم اعتماد ملف غير صالح.";
+    } finally {
+      fileInput.value = "";
+    }
+  });
+  panel.append(heading, description, exportButton, importLabel, fileInput, status);
+  target.append(panel);
+}
+
+function isValidBackup(value: unknown): value is LocalBackup {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<LocalBackup>;
+  if (candidate.app !== "aljazeera-maintenance" || candidate.formatVersion !== 1 || !candidate.data) return false;
+  const data = candidate.data as Partial<LocalBackup["data"]>;
+  return Array.isArray(data.equipment)
+    && Array.isArray(data.maintenanceTasks)
+    && Array.isArray(data.spareParts)
+    && Array.isArray(data.stockMovements)
+    && Array.isArray(data.syncQueue);
 }
