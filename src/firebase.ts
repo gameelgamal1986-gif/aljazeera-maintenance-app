@@ -2,8 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import {
   initializeFirestore,
-  persistentLocalCache,
-  persistentSingleTabManager
+  persistentLocalCache
 } from "firebase/firestore";
 
 // إعدادات مشروع Firebase الحالي لشركة الجزيرة.
@@ -22,7 +21,5 @@ export const auth = getAuth(app);
 
 // Firestore persistent cache enables offline reads and queued writes on this device.
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({
-    tabManager: persistentSingleTabManager()
-  })
+  localCache: persistentLocalCache()
 });
