@@ -144,7 +144,7 @@ async function renderEquipment(target: HTMLElement) {
     input.name = field.name;
     input.type = "text";
     input.autocomplete = "off";
-    input.required = Boolean(field.required);
+    input.required = "required" in field && field.required;
     inputs.set(field.name, input);
     label.append(caption, input);
     form.append(label);
