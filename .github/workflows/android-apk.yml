@@ -1,4 +1,5 @@
-name: Build Android APK\n# CI build for the offline-first Android application
+name: Build Android APK
+# CI build for the offline-first Android application
 on:
   workflow_dispatch:
   push:
