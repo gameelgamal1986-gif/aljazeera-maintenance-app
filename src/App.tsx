@@ -11,26 +11,7 @@ type Part = { id:string; name:string; code:string; quantity:number; min:number; 
 type InventoryTransaction = {id:string;partId:string;partName:string;type:"استلام"|"صرف"|"جرد";quantity:number;before:number;after:number;by:string;date:string};
 type Store = { equipment:Equipment[]; tasks:Task[]; parts:Part[]; transactions:InventoryTransaction[] };
 
-const initial:Store = {
- equipment:[
-  {id:"ICE-01",name:"مصنع الثلج",code:"ICE-01",model:"SABROE CMO-24",refrigerant:"R717 - الأمونيا",location:"مصنع الثلج",status:"يعمل"},
-  {id:"FREEZER-02",name:"المجمدة رقم 2",code:"FREEZER-02",model:"SABROE TSMC 108E",refrigerant:"R717 - الأمونيا",location:"عنبر التجميد",status:"يعمل"},
-  {id:"STORE-08",name:"مخزن التبريد رقم 8",code:"STORE-08",model:"Frascold S15-56Y",refrigerant:"R22",location:"مخازن التبريد",status:"يعمل"},
-  {id:"STORE-16",name:"مخزن التبريد رقم 16",code:"STORE-16",model:"Frascold S15-56Y / V15-71Y",refrigerant:"R22",location:"مخازن التبريد",status:"يعمل"},
-  {id:"STORE-17",name:"مخزن التبريد رقم 17",code:"STORE-17",model:"BITZER 4GE-23Y-40P",refrigerant:"R22",location:"مخازن التبريد",status:"يعمل"}
- ],
- tasks:[
-  {id:"T-001",title:"فحص الضاغط ومستوى الزيت",equipment:"مصنع الثلج - ICE-01",due:new Date().toISOString().slice(0,10),status:"مجدولة"},
-  {id:"T-002",title:"فحص التسربات وضغوط التشغيل",equipment:"المجمدة رقم 2",due:new Date().toISOString().slice(0,10),status:"مجدولة"},
-  {id:"T-003",title:"تنظيف وفحص الوحدة",equipment:"مخزن التبريد رقم 8",due:new Date().toISOString().slice(0,10),status:"قيد التنفيذ"}
- ],
- parts:[
-  {id:"SP-001",name:"زيت تبريد",code:"OIL-POE",quantity:0,min:2,unit:"عبوة"},
-  {id:"SP-002",name:"فلتر زيت",code:"FILTER-OIL",quantity:0,min:2,unit:"قطعة"},
-  {id:"SP-003",name:"جلدة وصلة",code:"GASKET",quantity:0,min:5,unit:"قطعة"}
- ],
- transactions:[]
-};
+const initial:Store = { equipment:[], tasks:[], parts:[], transactions:[] };
 const readStore=():Store=>{try{const raw=localStorage.getItem("aljazeera-store-v1");if(!raw)return initial;const saved=JSON.parse(raw);return {...initial,...saved,transactions:saved.transactions||[]}}catch{return initial}};
 const nav=[["الرئيسية",LayoutDashboard],["المعدات",Wrench],["مهام الصيانة",ClipboardList],["المخزن المركزي",Boxes],["التقارير",Activity]] as const;
 export default function App(){
@@ -78,7 +59,7 @@ export default function App(){
   return()=>unsubscribe();
  },[]);
  useEffect(()=>{const on=()=>setOnline(true),off=()=>setOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off)}},[]);
- const canManageEquipment=["admin","supervisor","مدير عام","مشرف الصيانة"].includes(userRole);
+ const canManageEquipment=["admin","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة"].includes(userRole);
  const canManageStock=["admin","storekeeper","مدير عام","أمين المخزن"].includes(userRole);
  const counts=useMemo(()=>({equipment:store.equipment.length,tasks:store.tasks.length,done:store.tasks.filter(t=>t.status==="مكتملة").length,late:store.tasks.filter(t=>t.status==="متأخرة").length,low:store.parts.filter(p=>p.quantity<=p.min).length}),[store]);
  const exportData=()=>{const blob=new Blob([JSON.stringify(store,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="aljazeera-backup.json";a.click();URL.revokeObjectURL(url)};
