@@ -1,5 +1,5 @@
-// Local-first starter UI; cloud synchronization is intentionally pending secure Firebase configuration.
-import { useEffect, useMemo, useState } from "react";
+// Local-first company maintenance application with Firebase authentication and Firestore sync.
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Activity, Boxes, ClipboardList, LayoutDashboard, Plus, Search, Wrench, Wifi, WifiOff, CheckCircle2, AlertTriangle, Download, Upload, Menu, X, LogOut } from "lucide-react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from "firebase/firestore";
@@ -47,6 +47,18 @@ export default function App(){
     }
     const profile=profileSnap.data();setUserRole(String(profile.role||"user"));
     const equipmentSnap=await getDocs(collection(db,"equipment"));
+    const plansSnap=await getDocs(collection(db,"maintenancePlans"));
+    const planDocs=plansSnap.docs.filter(d=>d.data().planName);
+    const generatedTasks:Task[]=[];
+    for(const planDoc of planDocs){
+     const plan=planDoc.data();let taskItems:any[]=Array.isArray(plan.tasks)?plan.tasks:[];
+     if(plan.tasksDocumentId){try{const taskSnap=await getDoc(doc(db,"maintenancePlans",String(plan.tasksDocumentId)));if(taskSnap.exists()&&Array.isArray(taskSnap.data().tasks))taskItems=taskSnap.data().tasks}catch{}}
+     taskItems.forEach((item,index)=>{
+      const title=typeof item==="string"?item:String(item?.tasks||item?.description||item?.title||"مهمة صيانة");
+      generatedTasks.push({id:String(item?.id||planDoc.id+"-"+index),title,equipment:String(plan.equipmentName||plan.equipmentId||"معدة"),due:String(plan.nextDueDate||plan.dueDate||new Date().toISOString().slice(0,10)),status:item?.status==="مكتملة"?"مكتملة":"مجدولة",result:item?.result||""});
+     });
+    }
+    if(generatedTasks.length)setStore(s=>({...s,tasks:generatedTasks}));
     if(!equipmentSnap.empty){
      const remote=equipmentSnap.docs.map(d=>{
       const x=d.data();const id=d.id;
@@ -66,7 +78,7 @@ export default function App(){
  const filtered=store.equipment.filter(e=>(e.name+" "+e.code+" "+e.model).toLowerCase().includes(query.toLowerCase()));
  const addEquipment=async(f:FormData)=>{const item:Equipment={id:String(f.get("code")||Date.now()),code:String(f.get("code")||""),name:String(f.get("name")||""),model:String(f.get("model")||""),refrigerant:String(f.get("refrigerant")||""),location:String(f.get("location")||""),status:"يعمل"};setStore(s=>({...s,equipment:[item,...s.equipment]}));setShowAdd(false);try{await setDoc(doc(db,"equipment",item.id),{equipment_number:item.code,equipment_name:item.name,model:item.model,refrigerant:item.refrigerant,location:item.location,status:item.status,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.warn("تم حفظ المعدة محلياً وتعذرت مزامنتها حالياً",err)}};
  const updateTask=(id:string,status:Task["status"])=>{const result=status==="مكتملة"?prompt("اكتب نتيجة تنفيذ الصيانة قبل اعتماد الإكمال:"):undefined;if(status==="مكتملة"&&!result?.trim()){alert("لا يمكن إكمال المهمة دون تسجيل نتيجة التنفيذ.");return}setStore(s=>({...s,tasks:s.tasks.map(t=>t.id===id?{...t,status,result}:t)}));const task=store.tasks.find(t=>t.id===id);if(task){setDoc(doc(db,"maintenanceTasks",id),{...task,status,result:result||task.result||"",updatedBy:userEmail,updatedAt:serverTimestamp()},{merge:true}).catch(err=>console.warn("حفظ المهمة محلياً؛ ستحتاج مزامنة لاحقاً",err))}};
- const login=async(e:React.FormEvent)=>{e.preventDefault();setLoginBusy(true);setLoginError("");try{await signInWithEmailAndPassword(auth,loginEmail.trim(),loginPassword)}catch(err){setLoginError("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور واتصال الإنترنت.")}finally{setLoginBusy(false)}};
+ const login=async(e:FormEvent)=>{e.preventDefault();setLoginBusy(true);setLoginError("");try{await signInWithEmailAndPassword(auth,loginEmail.trim(),loginPassword)}catch(err){setLoginError("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور واتصال الإنترنت.")}finally{setLoginBusy(false)}};
  if(!authReady)return <div className="auth-screen"><div className="auth-card"><div className="brand-mark">AJ</div><h2>الجزيرة للصيانة</h2><p>جارٍ التحقق من جلسة الدخول...</p></div></div>;
  if(!auth.currentUser)return <div className="auth-screen"><form className="auth-card" onSubmit={login}><div className="brand-mark">AJ</div><h2>الجزيرة للصيانة</h2><p>نظام الشركة - الدخول للمصرح لهم فقط</p><label className="field">البريد الإلكتروني<input type="email" autoComplete="username" required value={loginEmail} onChange={e=>setLoginEmail(e.target.value)}/></label><label className="field">كلمة المرور<input type="password" autoComplete="current-password" required value={loginPassword} onChange={e=>setLoginPassword(e.target.value)}/></label>{loginError&&<p className="login-error">{loginError}</p>}<button className="primary full" disabled={loginBusy}>{loginBusy?"جارٍ تسجيل الدخول...":"تسجيل الدخول"}</button><small>يلزم تفعيل حسابك من إدارة الشركة. لا تنشئ حساباً عاماً.</small></form></div>;
  return <div className="app-shell"><aside className={menu?"sidebar open":"sidebar"}><div className="brand"><div className="brand-mark">AJ</div><div><b>الجزيرة</b><small>إدارة الصيانة والمخزون</small></div><button className="close-menu" onClick={()=>setMenu(false)}><X/></button></div><div className="company">شركة الجزيرة للموارد البحرية<br/>الحديدة - اليمن</div><nav>{nav.map(([label,Icon])=><button key={label} className={page===label?"nav-item active":"nav-item"} onClick={()=>{setPage(label);setMenu(false)}}><Icon size={19}/><span>{label}</span></button>)}</nav><div className="sidebar-foot"><span className={online?"dot":"dot off"}></span>{online?"متصل بالإنترنت":"وضع العمل دون إنترنت"}<small>{userEmail} · {userRole}</small><button className="logout-btn" onClick={()=>signOut(auth)}><LogOut size={14}/> تسجيل الخروج</button><small>الإصدار الأولي 1.0</small></div></aside><main className="main"><header className="topbar"><button className="menu-btn" onClick={()=>setMenu(true)}><Menu/></button><div><h1>{page}</h1><p>نظام متابعة أعمال الصيانة وإدارة قطع الغيار</p></div><div className="top-status">{online?<Wifi size={17}/>:<WifiOff size={17}/>}<span>{online?"متصل":"غير متصل"}</span></div></header>
