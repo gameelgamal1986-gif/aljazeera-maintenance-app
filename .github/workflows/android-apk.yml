@@ -1,4 +1,5 @@
 name: Build Android APK
+# Build APK on every relevant source update
 # CI build for the offline-first Android application
 on:
   workflow_dispatch:
