@@ -21,5 +21,5 @@ export const auth = getAuth(app);
 
 // Firestore persistent cache enables offline reads and queued writes on this device.
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache()
+  localCache: persistentLocalCache({})
 });
