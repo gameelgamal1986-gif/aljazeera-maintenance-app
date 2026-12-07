@@ -38,3 +38,12 @@
 /* Inventory request and automatic purchasing workflow */
 .inventory-workflow{display:grid;gap:18px;margin:22px 0}.subpanel{border:1px solid #e5ebf1;border-radius:11px;padding:17px;background:#fbfcfd}.subpanel .panel-head{margin-bottom:12px}.subpanel h3{font-size:14px;margin:0 0 4px}.subpanel p{font-size:11px;color:#8492a2;margin:0}.subpanel .table-wrap{max-width:100%}
 @media(max-width:520px){.subpanel{padding:12px}.subpanel .panel-head{flex-wrap:wrap}.subpanel .panel-head button{width:100%}}
+
+
+/* Mobile drawer backdrop and resilient RTL header sizing */
+.drawer-backdrop{display:none}
+.topbar-title{min-width:0;flex:1 1 auto;overflow:hidden}
+.topbar-title h1,.topbar-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-en{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+@media(max-width:900px){.drawer-backdrop{display:block;position:fixed;inset:0;background:rgba(5,18,30,.48);border:0;padding:0;z-index:4;cursor:pointer}.sidebar{z-index:5;width:min(280px,86vw)}.main{min-width:0}.topbar{min-width:0}.topbar-title{min-width:0}.top-actions{flex:0 0 auto}}
+@media(max-width:520px){.topbar{gap:7px}.topbar-title h1{font-size:17px}.topbar-title p{font-size:9px}.top-en{font-size:8px;max-width:100%}.top-actions{gap:4px}.top-status{gap:4px;padding:6px 7px}.sync-btn{gap:3px;padding:6px 7px}}
