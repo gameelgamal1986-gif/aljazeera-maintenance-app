@@ -21,3 +21,15 @@
 .nav-item span{display:flex;flex-direction:column;gap:1px}.nav-en,.top-en,.welcome-en{display:block;font-size:9px;font-weight:400;opacity:.75;direction:ltr;text-align:right}.top-en{color:#8797a7}.welcome-en{color:#cbdce7;font-size:10px}
 
 .top-actions{display:flex;align-items:center;gap:8px}.sync-btn{display:flex;align-items:center;gap:5px;border:1px solid #dce5ec;border-radius:20px;background:#fff;color:#315b76;padding:7px 10px;font-size:11px}@media(max-width:520px){.top-actions{gap:5px}.sync-btn{padding:7px 8px;font-size:10px}}
+
+/* Navigation and task administration improvements */
+.sidebar{overflow-y:auto;overscroll-behavior:contain}
+.sidebar nav{flex:0 0 auto}
+.sidebar-foot{flex:0 0 auto}
+.quick-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.quick-access button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 17px;border:1px solid #e4ebf1;border-radius:11px;background:#fff;color:#24465f;text-align:right}
+.quick-access button:hover{background:#f3f7fa;border-color:#b9ccd9}
+.quick-access b{display:block;font-size:13px}
+.quick-access small{display:block;color:#7c8d9d;font-size:10px;margin-top:3px}
+.danger-btn{background:#fff0f0;color:#a52a2a}
+@media(max-width:520px){.quick-access{grid-template-columns:1fr}.sidebar{padding-bottom:14px}}
