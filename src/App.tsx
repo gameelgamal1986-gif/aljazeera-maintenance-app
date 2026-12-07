@@ -150,7 +150,7 @@ export default function App(){
  const editMaintenancePlan=async(plan:MaintenancePlan)=>{
   if(!canManageEquipment)return;
   const planName=prompt("اسم خطة الصيانة:",plan.planName);if(planName===null)return;
-  const equipmentChoice=prompt("رقم المعدة أو اسمها (المعدات المسجلة):\\n"+store.equipment.map(x=>x.code+" - "+x.name).join("\\n"),plan.equipmentId||plan.equipmentName);if(equipmentChoice===null)return;
+  const equipmentChoice=prompt("رقم المعدة أو اسمها (المعدات المسجلة):\n"+store.equipment.map(x=>x.code+" - "+x.name).join("\n"),plan.equipmentId||plan.equipmentName);if(equipmentChoice===null)return;
   const equipment=store.equipment.find(x=>x.id===equipmentChoice.trim()||x.code.toLowerCase()===equipmentChoice.trim().toLowerCase()||x.name===equipmentChoice.trim());
   if(!equipment){alert("لم يتم العثور على المعدة. اكتب رقمها أو اسمها كما يظهر في القائمة.");return}
   const intervalRaw=prompt("الفترة بين الصيانات بالأيام:",String(plan.intervalDays));if(intervalRaw===null)return;
@@ -158,12 +158,12 @@ export default function App(){
   const frequency=prompt("التكرار: monthly أو weekly أو quarterly أو yearly",plan.frequency||"monthly");if(frequency===null)return;
   if(!["monthly","weekly","quarterly","yearly"].includes(frequency.trim())){alert("قيمة التكرار غير صحيحة.");return}
   const oldTasks=store.tasks.filter(t=>t.planId===plan.id);
-  let taskTitles=oldTasks.sort((a,b)=>a.id.localeCompare(b.id)).map(t=>t.title);
+  let taskTitles=oldTasks.map(t=>t.title);
   if(!taskTitles.length&&plan.tasksDocumentId){try{const taskSnap=await getDoc(doc(db,"maintenancePlans",plan.tasksDocumentId));if(taskSnap.exists()&&Array.isArray(taskSnap.data().tasks))taskTitles=taskSnap.data().tasks.map((x:any)=>typeof x==="string"?x:String(x?.tasks||x?.description||x?.title||"")).filter(Boolean)}catch{}}
-  const tasksRaw=prompt("بنود الصيانة، كل بند في سطر:",taskTitles.join("\\n"));if(tasksRaw===null)return;
-  const tasks=tasksRaw.split("\\n").map(x=>x.trim()).filter(Boolean);if(!planName.trim()||!tasks.length){alert("اسم الخطة وبند صيانة واحد على الأقل مطلوبان.");return}
+  const tasksRaw=prompt("بنود الصيانة، كل بند في سطر:",taskTitles.join("\n"));if(tasksRaw===null)return;
+  const tasks=tasksRaw.split("\n").map(x=>x.trim()).filter(Boolean);if(!planName.trim()||!tasks.length){alert("اسم الخطة وبند صيانة واحد على الأقل مطلوبان.");return}
   const dueRaw=prompt("تاريخ الصيانة القادمة بصيغة YYYY-MM-DD:",plan.nextDueDate||new Date().toISOString().slice(0,10));if(dueRaw===null)return;
-  const nextDueDate=dueRaw.trim();if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDueDate)||Number.isNaN(Date.parse(nextDueDate+"T00:00:00"))){alert("تاريخ غير صحيح. استخدم YYYY-MM-DD.");return}
+  const nextDueDate=dueRaw.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)||Number.isNaN(Date.parse(nextDueDate+"T00:00:00"))){alert("تاريخ غير صحيح. استخدم YYYY-MM-DD.");return}
   const tasksDocumentId=plan.tasksDocumentId||("TASKS-"+plan.id);
   const updatedPlan:MaintenancePlan={...plan,planName:planName.trim(),equipmentId:equipment.id,equipmentName:equipment.name,intervalDays,frequency:frequency.trim(),nextDueDate,tasksDocumentId};
   const nextTasks:Task[]=tasks.map((title,index)=>{const previous=oldTasks[index];return{id:plan.id+"-"+nextDueDate+"-"+index,planId:plan.id,intervalDays,title,equipment:equipment.name,due:nextDueDate,status:previous?.status||"مجدولة",result:previous?.result||""}});
