@@ -57,5 +57,18 @@ service cloud.firestore {
       allow create: if canManageStock();
       allow update, delete: if isAdmin();
     }
+    match /inventoryRequests/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
+        && request.resource.data.status == "pending"
+        && request.resource.data.requesterUid == request.auth.uid;
+      allow update: if canManageStock();
+      allow delete: if isAdmin();
+    }
+    match /purchaseRequests/{id} {
+      allow read: if activeUser();
+      allow create, update: if canManageStock();
+      allow delete: if isAdmin();
+    }
   }
 }
