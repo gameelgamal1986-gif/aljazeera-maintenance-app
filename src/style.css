@@ -33,3 +33,8 @@
 .quick-access small{display:block;color:#7c8d9d;font-size:10px;margin-top:3px}
 .danger-btn{background:#fff0f0;color:#a52a2a}
 @media(max-width:520px){.quick-access{grid-template-columns:1fr}.sidebar{padding-bottom:14px}}
+
+
+/* Inventory request and automatic purchasing workflow */
+.inventory-workflow{display:grid;gap:18px;margin:22px 0}.subpanel{border:1px solid #e5ebf1;border-radius:11px;padding:17px;background:#fbfcfd}.subpanel .panel-head{margin-bottom:12px}.subpanel h3{font-size:14px;margin:0 0 4px}.subpanel p{font-size:11px;color:#8492a2;margin:0}.subpanel .table-wrap{max-width:100%}
+@media(max-width:520px){.subpanel{padding:12px}.subpanel .panel-head{flex-wrap:wrap}.subpanel .panel-head button{width:100%}}
