@@ -40,10 +40,12 @@ export default function App(){
     const plansSnap=await getDocs(collection(db,"maintenancePlans"));
     const partsSnap=await getDocs(collection(db,"spareParts"));
     const transactionsSnap=await getDocs(collection(db,"inventoryTransactions"));
-    const requestsSnap=await getDocs(collection(db,"inventoryRequests"));
-    const purchasesSnap=await getDocs(collection(db,"purchaseRequests"));
-    setInventoryRequests(requestsSnap.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest).sort((a,b)=>String(b.createdAt?.seconds||0).localeCompare(String(a.createdAt?.seconds||0))));
-    setPurchaseRequests(purchasesSnap.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest));
+    try{
+     const requestsSnap=await getDocs(collection(db,"inventoryRequests"));
+     const purchasesSnap=await getDocs(collection(db,"purchaseRequests"));
+     setInventoryRequests(requestsSnap.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest).sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0)));
+     setPurchaseRequests(purchasesSnap.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest));
+    }catch(requestLoadError){console.warn("تعذر تحميل طلبات المخزن. تأكد من نشر قواعد Firestore الجديدة.",requestLoadError)}
     if(!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction)).sort((a,b)=>b.date.localeCompare(a.date));setStore(s=>({...s,transactions:txs}))}
     if(!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity||p.balance||0),min:Number(p.min||p.minimumQuantity||0),unit:String(p.unit||"قطعة")} as Part});setStore(s=>({...s,parts:cloudParts}))}
     const referencedTaskIds=new Set(plansSnap.docs.map(d=>String(d.data().tasksDocumentId||"")).filter(Boolean));const planDocs=plansSnap.docs.filter(d=>!referencedTaskIds.has(d.id)&&(d.data().planName||d.data().equipmentNumber||d.data().frequency||d.data().maintenanceFrequency||d.data().equipmentId));setPlans(planDocs.map(d=>{const p=d.data();const intervalDays=Math.max(1,Number(p.intervalDays||30));const base=p.lastCompletedAt?.toDate?p.lastCompletedAt.toDate():p.createdAt?.toDate?p.createdAt.toDate():new Date();const calc=new Date(base);calc.setDate(calc.getDate()+intervalDays);return{id:d.id,planName:String(p.planName||p.equipmentName||p.equipmentId||d.id),equipmentId:String(p.equipmentId||""),equipmentName:String(p.equipmentName||p.equipmentId||""),intervalDays,frequency:String(p.frequency||p.maintenanceFrequency||"monthly"),nextDueDate:String(p.nextDueDate||calc.toISOString().slice(0,10)),planStatus:String(p.planStatus||"active"),tasksDocumentId:String(p.tasksDocumentId||"")}}));
