@@ -94,6 +94,7 @@ export default function App(){
   return()=>unsubscribe();
  },[]);
  useEffect(()=>{const on=()=>setOnline(true),off=()=>setOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off)}},[]);
+ useEffect(()=>{if(!online||!authorized)return;let queue:any[]=[];try{queue=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]")}catch{queue=[]}if(!queue.length)return;(async()=>{const remaining:any[]=[];for(const item of queue){try{if(item.collection==="inventoryRequests")await setDoc(doc(db,"inventoryRequests",item.id),{...item.data,createdAt:serverTimestamp()},{merge:true});else if(item.collection==="purchaseRequests")await setDoc(doc(db,"purchaseRequests",item.id),{...item.data,updatedAt:serverTimestamp()},{merge:true});else{remaining.push(item);continue}}catch{remaining.push(item)}}localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(remaining));if(remaining.length===0)console.info("تمت مزامنة الطلبات المحفوظة محلياً.")})()},[online,authorized]);
  const isAdmin=["admin","مدير عام"].includes(userRole);
  const visibleNav=[...nav.filter(([label])=>label!=="المستخدمون"||isAdmin),...(isAdmin?[[ "تصميم التطبيق", LayoutDashboard] as const]:[])];
  const canManageEquipment=["admin","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة"].includes(userRole);
@@ -128,7 +129,7 @@ export default function App(){
   const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note,requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"};
   setInventoryRequests(s=>[request,...s]);
   try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});alert("تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الموافقة.");}
-  catch(err){console.warn("تم الاحتفاظ بطلب الصرف على الجهاز؛ ستتم إعادة المحاولة عند الاتصال.",err);alert("حُفظ طلب الصرف على هذا الجهاز، لكن لم يصل إلى السحابة بعد. أبقِ التطبيق مثبتاً واتصل بالإنترنت لإعادة المزامنة.");}
+  catch(err){try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"inventoryRequests",id,data:request});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q))}catch{}console.warn("تم الاحتفاظ بطلب الصرف على الجهاز وإضافته لقائمة المزامنة.",err);alert("حُفظ طلب الصرف على الجهاز وأُضيف لقائمة المزامنة. سيُعاد إرساله عند توفر الإنترنت.");}
  };
  const approveInventoryRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
