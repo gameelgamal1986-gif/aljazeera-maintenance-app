@@ -64,3 +64,35 @@
 .design-logo-preview{width:190px;height:100px;object-fit:contain;background:#fff;border:1px solid #e5ebf1;border-radius:9px;padding:7px}
 .design-background-preview{width:190px;height:100px;object-fit:cover;border:1px solid #e5ebf1;border-radius:9px}
 @media(max-width:520px){.design-grid{grid-template-columns:1fr}.home-company-logo{width:170px;height:88px}}
+
+
+/* Mobile warehouse readability: keep every column reachable without overlaying sections */
+html,body,#root,.app-shell{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+.main,.panel,.subpanel,.inventory-workflow,.topbar{min-width:0;max-width:100%}
+.table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;position:relative}
+.table-wrap table{width:max-content;min-width:100%;table-layout:auto}
+.table-wrap th,.table-wrap td{white-space:nowrap}
+.inventory-workflow{grid-template-columns:minmax(0,1fr)}
+.subpanel{min-width:0;overflow:hidden}
+.stock-actions{min-width:max-content;align-items:center}
+.stock-actions .small-btn{white-space:nowrap}
+@media(max-width:900px){
+ .main{width:100%;margin:0}
+ .panel{width:100%;overflow:hidden}
+ .topbar{position:relative;z-index:2}
+ .sidebar{height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:520px){
+ .panel{padding:12px}
+ .table-wrap{margin-inline:-2px;padding-bottom:7px}
+ .table-wrap table{font-size:11px}
+ .table-wrap th,.table-wrap td{padding:10px 9px}
+ .inventory-workflow{gap:12px}
+ .subpanel{padding:10px}
+ .subpanel .panel-head{align-items:flex-start}
+ .subpanel .panel-head>div{min-width:0}
+ .subpanel .panel-head p{line-height:1.6}
+ .stock-actions{flex-wrap:nowrap}
+ .modal-backdrop{align-items:center;overflow-y:auto}
+ .modal{max-height:calc(100dvh - 30px);overscroll-behavior:contain}
+}
