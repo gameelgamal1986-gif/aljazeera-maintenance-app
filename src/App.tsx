@@ -40,19 +40,30 @@ export default function App(){
     }
     const profile=profileSnap.data();setUserRole(String(profile.role||"user"));setAuthorized(true);setLoginError("");localStorage.setItem("aljazeera-profile-cache",JSON.stringify({uid:current.uid,email:current.email||"",role:String(profile.role||"user"),status:profile.status}));if(["admin","مدير عام"].includes(String(profile.role||""))){const usersSnap=await getDocs(collection(db,"users"));setUsers(usersSnap.docs.map(d=>({id:d.id,email:String(d.data().email||""),username:String(d.data().username||d.data().name||""),role:String(d.data().role||"user"),status:String(d.data().status||"inactive")})))}
     try{const designSnap=await getDoc(doc(db,"appSettings","design"));if(designSnap.exists())setDesign(v=>({...v,...designSnap.data()} as typeof v))}catch{}
-    const equipmentSnap=await getDocs(collection(db,"equipment"));
-    const plansSnap=await getDocs(collection(db,"maintenancePlans"));
-    const partsSnap=await getDocs(collection(db,"spareParts"));
-    const transactionsSnap=await getDocs(collection(db,"inventoryTransactions"));
-    try{
-     const requestsSnap=await getDocs(collection(db,"inventoryRequests"));
-     const purchasesSnap=await getDocs(collection(db,"purchaseRequests"));
-     setInventoryRequests(requestsSnap.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest).sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0)));
-     setPurchaseRequests(purchasesSnap.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest));
-    }catch(requestLoadError){console.warn("تعذر تحميل طلبات المخزن. تأكد من نشر قواعد Firestore الجديدة.",requestLoadError)}
-    if(!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction)).sort((a,b)=>b.date.localeCompare(a.date));setStore(s=>({...s,transactions:txs}))}
-    if(!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity||p.balance||0),min:Number(p.min||p.minimumQuantity||0),unit:String(p.unit||"قطعة")} as Part});setStore(s=>({...s,parts:cloudParts}))}
-    const referencedTaskIds=new Set(plansSnap.docs.map(d=>String(d.data().tasksDocumentId||"")).filter(Boolean));const planDocs=plansSnap.docs.filter(d=>!referencedTaskIds.has(d.id)&&(d.data().planName||d.data().equipmentNumber||d.data().frequency||d.data().maintenanceFrequency||d.data().equipmentId));setPlans(planDocs.map(d=>{const p=d.data();const intervalDays=Math.max(1,Number(p.intervalDays||30));const base=p.lastCompletedAt?.toDate?p.lastCompletedAt.toDate():p.createdAt?.toDate?p.createdAt.toDate():new Date();const calc=new Date(base);calc.setDate(calc.getDate()+intervalDays);return{id:d.id,planName:String(p.planName||p.equipmentName||p.equipmentId||d.id),equipmentId:String(p.equipmentId||""),equipmentName:String(p.equipmentName||p.equipmentId||""),intervalDays,frequency:String(p.frequency||p.maintenanceFrequency||"monthly"),nextDueDate:String(p.nextDueDate||calc.toISOString().slice(0,10)),planStatus:String(p.planStatus||"active"),tasksDocumentId:String(p.tasksDocumentId||"")}}));
+    // تحميل كل مجموعة بشكل مستقل حتى لا يعطل فشل مجموعة بقية بيانات التطبيق.
+    const [equipmentResult,plansResult,partsResult,transactionsResult,requestsResult,purchasesResult]=await Promise.allSettled([
+     getDocs(collection(db,"equipment")),
+     getDocs(collection(db,"maintenancePlans")),
+     getDocs(collection(db,"spareParts")),
+     getDocs(collection(db,"inventoryTransactions")),
+     getDocs(collection(db,"inventoryRequests")),
+     getDocs(collection(db,"purchaseRequests"))
+    ]);
+    const equipmentSnap=equipmentResult.status==="fulfilled"?equipmentResult.value:null;
+    const plansSnap=plansResult.status==="fulfilled"?plansResult.value:null;
+    const partsSnap=partsResult.status==="fulfilled"?partsResult.value:null;
+    const transactionsSnap=transactionsResult.status==="fulfilled"?transactionsResult.value:null;
+    if(equipmentResult.status==="rejected")console.warn("تعذر تحميل المعدات؛ تم الاحتفاظ بالبيانات المحلية.",equipmentResult.reason);
+    if(plansResult.status==="rejected")console.warn("تعذر تحميل خطط الصيانة؛ تم الاحتفاظ بالبيانات المحلية.",plansResult.reason);
+    if(partsResult.status==="rejected")console.warn("تعذر تحميل أصناف المخزن؛ تم الاحتفاظ بالبيانات المحلية.",partsResult.reason);
+    if(transactionsResult.status==="rejected")console.warn("تعذر تحميل حركات المخزن؛ تم الاحتفاظ بالبيانات المحلية.",transactionsResult.reason);
+    if(requestsResult.status==="fulfilled")setInventoryRequests(requestsResult.value.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest).sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0)));
+    else console.warn("تعذر تحميل طلبات الصرف؛ تم الاحتفاظ بالبيانات الحالية.",requestsResult.reason);
+    if(purchasesResult.status==="fulfilled")setPurchaseRequests(purchasesResult.value.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest));
+    else console.warn("تعذر تحميل طلبات الشراء؛ تم الاحتفاظ بالبيانات الحالية.",purchasesResult.reason);
+    if(transactionsSnap&&!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction)).sort((a,b)=>b.date.localeCompare(a.date));setStore(s=>({...s,transactions:txs}))}
+    if(partsSnap&&!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity??p.balance??0),min:Number(p.min??p.minimumQuantity??0),unit:String(p.unit||"قطعة")} as Part});setStore(s=>({...s,parts:cloudParts}))}
+    const planDocs=plansSnap?plansSnap.docs.filter(d=>{const referencedIds=new Set(plansSnap.docs.map(x=>String(x.data().tasksDocumentId||"")).filter(Boolean));return !referencedIds.has(d.id)&&(d.data().planName||d.data().equipmentNumber||d.data().frequency||d.data().maintenanceFrequency||d.data().equipmentId)}):[];setPlans(planDocs.map(d=>{const p=d.data();const intervalDays=Math.max(1,Number(p.intervalDays||30));const base=p.lastCompletedAt?.toDate?p.lastCompletedAt.toDate():p.createdAt?.toDate?p.createdAt.toDate():new Date();const calc=new Date(base);calc.setDate(calc.getDate()+intervalDays);return{id:d.id,planName:String(p.planName||p.equipmentName||p.equipmentId||d.id),equipmentId:String(p.equipmentId||""),equipmentName:String(p.equipmentName||p.equipmentId||""),intervalDays,frequency:String(p.frequency||p.maintenanceFrequency||"monthly"),nextDueDate:String(p.nextDueDate||calc.toISOString().slice(0,10)),planStatus:String(p.planStatus||"active"),tasksDocumentId:String(p.tasksDocumentId||"")}}));
     const generatedTasks:Task[]=[];
     for(const planDoc of planDocs){
      const plan=planDoc.data();let taskItems:any[]=Array.isArray(plan.tasks)?plan.tasks:[];
@@ -68,7 +79,7 @@ export default function App(){
      });
     }
     if(generatedTasks.length){let tasksWithResults=generatedTasks;try{const doneSnap=await getDocs(collection(db,"maintenanceTasks"));const saved=new Map(doneSnap.docs.map(d=>[d.id,d.data()]));tasksWithResults=generatedTasks.map(t=>{const v=saved.get(t.id);return v?{...t,title:String(v.title||t.title),equipment:String(v.equipment||t.equipment),due:String(v.due||t.due),status:(v.status||t.status) as Task["status"],result:String(v.result||"")}:t}).filter(t=>!saved.get(t.id)?.deleted)}catch{}setStore(s=>({...s,tasks:tasksWithResults}))}
-    if(!equipmentSnap.empty){
+    if(equipmentSnap&&!equipmentSnap.empty){
      const remote=equipmentSnap.docs.map(d=>{
       const x=d.data();const id=d.id;
       return {id,code:String(x.equipment_number||x.equipmentNumber||id),name:String(x.equipment_name||x.equipmentName||x.name||id),model:String(x.compressor_model||x.compressorModel||x.model||x.equipment_model||"—"),refrigerant:String(x.refrigerant||x.gas||x.refrigerant_type||"—"),location:String(x.location||x.section||"—"),status:(x.status==="متوقف"||x.status==="stopped"?"متوقف":x.status==="تحت الصيانة"?"تحت الصيانة":"يعمل"),duplicate:["FREEZER-02","freezer_2"].includes(id)||["FREEZER-02","freezer_2"].includes(String(x.equipment_number||x.equipmentNumber||""))} as Equipment;
