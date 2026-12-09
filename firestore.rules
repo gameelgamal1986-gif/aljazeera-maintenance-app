@@ -30,6 +30,10 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update, delete: if isAdmin();
     }
+    match /appSettings/{settingId} {
+      allow read: if activeUser();
+      allow create, update, delete: if isAdmin();
+    }
     match /equipment/{id} {
       allow read: if activeUser();
       allow create, update: if canManageMaintenance();
