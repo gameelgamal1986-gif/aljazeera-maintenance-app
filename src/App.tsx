@@ -22,13 +22,15 @@ export default function App(){
  const [store,setStore]=useState<Store>(readStore);
  const [page,setPage]=useState("الرئيسية"); const [query,setQuery]=useState(""); const [online,setOnline]=useState(navigator.onLine); const [showAdd,setShowAdd]=useState(false); const [editingEquipment,setEditingEquipment]=useState<Equipment|null>(null); const [showPlanForm,setShowPlanForm]=useState(false); const [menu,setMenu]=useState(false); const [plans,setPlans]=useState<MaintenancePlan[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-plans-v1")||"[]")}catch{return []}});
  const [authReady,setAuthReady]=useState(false); const [authorized,setAuthorized]=useState(false); const [userEmail,setUserEmail]=useState(""); const [userRole,setUserRole]=useState(""); const [loginEmail,setLoginEmail]=useState(""); const [loginPassword,setLoginPassword]=useState(""); const [loginError,setLoginError]=useState(""); const [loginBusy,setLoginBusy]=useState(false); const [users,setUsers]=useState<{id:string;email:string;username:string;role:string;status:string}[]>([]); const [userCreateError,setUserCreateError]=useState(""); const [userCreateBusy,setUserCreateBusy]=useState(false);
- const [inventoryRequests,setInventoryRequests]=useState<InventoryRequest[]>([]);
- const [purchaseRequests,setPurchaseRequests]=useState<PurchaseRequest[]>([]);
+ const [inventoryRequests,setInventoryRequests]=useState<InventoryRequest[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-inventory-requests-v1")||"[]")}catch{return []}});
+ const [purchaseRequests,setPurchaseRequests]=useState<PurchaseRequest[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-purchase-requests-v1")||"[]")}catch{return []}});
  const [design,setDesign]=useState<{logoUrl:string;backgroundUrl:string;backgroundColor:string;accentColor:string;welcomeTitle:string}>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-design-v1")||"{}")}catch{return {}}});
  const [designSaving,setDesignSaving]=useState(false);
  useEffect(()=>{localStorage.setItem("aljazeera-store-v1",JSON.stringify(store))},[store]);
  useEffect(()=>{localStorage.setItem("aljazeera-plans-v1",JSON.stringify(plans))},[plans]);
  useEffect(()=>{localStorage.setItem("aljazeera-design-v1",JSON.stringify(design))},[design]);
+ useEffect(()=>{localStorage.setItem("aljazeera-inventory-requests-v1",JSON.stringify(inventoryRequests))},[inventoryRequests]);
+ useEffect(()=>{localStorage.setItem("aljazeera-purchase-requests-v1",JSON.stringify(purchaseRequests))},[purchaseRequests]);
  useEffect(()=>{
   const unsubscribe=onAuthStateChanged(auth,async current=>{
    if(!current){setAuthorized(false);setUserEmail("");setUserRole("");setAuthReady(true);return}
@@ -124,8 +126,9 @@ export default function App(){
   const note=prompt("سبب طلب الصرف أو المعدة التي ستُستخدم لها القطعة:")||"";
   const id="IR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
   const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note,requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"};
-  try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});setInventoryRequests(s=>[request,...s]);alert("تم إرسال طلب الصرف للمراجعة. لن يُخصم المخزون قبل الموافقة.");}
-  catch(err){alert("تعذر إرسال الطلب إلى السحابة. تحقق من الاتصال وصلاحيات Firestore.");}
+  setInventoryRequests(s=>[request,...s]);
+  try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});alert("تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الموافقة.");}
+  catch(err){console.warn("تم الاحتفاظ بطلب الصرف على الجهاز؛ ستتم إعادة المحاولة عند الاتصال.",err);alert("حُفظ طلب الصرف على هذا الجهاز، لكن لم يصل إلى السحابة بعد. أبقِ التطبيق مثبتاً واتصل بالإنترنت لإعادة المزامنة.");}
  };
  const approveInventoryRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
