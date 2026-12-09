@@ -11,6 +11,8 @@ const read=(key:string)=>{try{return JSON.parse(localStorage.getItem(key)||"[]")
 const canWrite=(role:string)=>["admin","مدير عام","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(role);
 const isAdmin=(role:string)=>["admin","مدير عام"].includes(role);
 const nowLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+const runtimeHours=(start:string,stop:string)=>{if(!start||!stop)return null;const [sh,sm]=start.split(":").map(Number),[eh,em]=stop.split(":").map(Number);if([sh,sm,eh,em].some(Number.isNaN))return null;let minutes=eh*60+em-(sh*60+sm);if(minutes<0)minutes+=1440;return Math.round(minutes/6)/10};
+const exportCsv=(name:string,rows:Record<string,unknown>[])=>{if(!rows.length){alert("لا توجد بيانات لتصديرها.");return}const keys=Object.keys(rows[0]);const cell=(v:unknown)=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv="\\uFEFF"+[keys.map(cell).join(","),...rows.map(row=>keys.map(k=>cell(row[k])).join(","))].join("\\r\\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)};
 export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Props){
  const [tab,setTab]=useState<"faults"|"shifts">("faults");
  const [faults,setFaults]=useState<Fault[]>(()=>read(FAULTS_KEY));
@@ -30,6 +32,10 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  return <section className="panel">
   <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div>
   <div className="backup-actions"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
+  <div className="backup-actions">
+   <button type="button" className="secondary" onClick={()=>tab==="faults"?exportCsv("aljazeera-faults.csv",faults):exportCsv("aljazeera-freezer-shifts.csv",shifts.map(x=>({...x,runtimeHours:runtimeHours(x.startTime,x.stopTime)??""})))}>تصدير السجل CSV</button>
+   {tab==="shifts"&&<span className="status good">إجمالي الإنتاج: {shifts.reduce((sum,x)=>sum+Number(x.productionKg||0),0).toLocaleString("ar")} كجم</span>}
+  </div>
   {error&&<p className="login-error">{error}</p>}
   {tab==="faults"?<>
    <h3 className="section-title">تسجيل عطل مفاجئ</h3>
@@ -68,7 +74,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
     <label className="field">ملاحظات الوردية<textarea name="notes" rows={3}/></label>
     <button className="primary" disabled={busy}>حفظ سجل الوردية</button>
    </form>}
-   <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المجمدة</th><th>الوردية</th><th>المسؤول</th><th>ضغط السحب / الطرد</th><th>حرارة السحب / الطرد</th><th>الزيت</th><th>وقت التشغيل</th><th>وقت التوقف</th><th>الإنتاج (كجم)</th><th>التشغيل</th><th>ملاحظات</th><th>إدارة</th></tr></thead><tbody>{shifts.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.shift}</td><td>{x.responsible}</td><td>{x.suctionPressure||"—"} / {x.dischargePressure||"—"}</td><td>{x.suctionTemp||"—"} / {x.dischargeTemp||"—"}</td><td>{x.oilLevel||"—"}</td><td>{x.startTime||"—"}</td><td>{x.stopTime||"—"}</td><td>{Number(x.productionKg||0).toLocaleString("ar")}</td><td>{x.operatingStatus} · {x.compressorCondition}</td><td>{x.notes||"—"}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("freezerShiftLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!shifts.length&&<div className="empty">لا توجد ورديات مسجلة.</div>}</div>
+   <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المجمدة</th><th>الوردية</th><th>المسؤول</th><th>ضغط السحب / الطرد</th><th>حرارة السحب / الطرد</th><th>الزيت</th><th>وقت التشغيل</th><th>وقت التوقف</th><th>مدة التشغيل (ساعة)</th><th>الإنتاج (كجم)</th><th>التشغيل</th><th>ملاحظات</th><th>إدارة</th></tr></thead><tbody>{shifts.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.shift}</td><td>{x.responsible}</td><td>{x.suctionPressure||"—"} / {x.dischargePressure||"—"}</td><td>{x.suctionTemp||"—"} / {x.dischargeTemp||"—"}</td><td>{x.oilLevel||"—"}</td><td>{x.startTime||"—"}</td><td>{x.stopTime||"—"}</td><td>{runtimeHours(x.startTime,x.stopTime)??"—"}</td><td>{Number(x.productionKg||0).toLocaleString("ar")}</td><td>{x.operatingStatus} · {x.compressorCondition}</td><td>{x.notes||"—"}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("freezerShiftLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!shifts.length&&<div className="empty">لا توجد ورديات مسجلة.</div>}</div>
   </>}
  </section>;
 }
