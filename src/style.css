@@ -155,3 +155,21 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;}
 .app-shell{height:100vh;height:100dvh;min-height:0;overflow:hidden;}
 .main{height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;}
 @media(max-width:900px){.main{height:100vh;height:100dvh;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;}}
+
+
+/* Release 2.0: clearer mobile drawer, assigned maintenance tasks and touch targets */
+@media(max-width:900px){
+  .sidebar{right:0;left:auto;transform:translate3d(105%,0,0);visibility:hidden;pointer-events:none;will-change:transform;box-shadow:-12px 0 34px #06182730}
+  .sidebar.open{transform:translate3d(0,0,0);visibility:visible;pointer-events:auto}
+  .close-menu{display:grid;place-items:center;width:40px;height:40px;min-width:40px;border-radius:9px;background:#ffffff18;color:#fff}
+  .drawer-backdrop{display:block;position:fixed;inset:0;z-index:19}
+  .sidebar{z-index:20}
+  .main{position:relative;z-index:1}
+  .menu-btn{min-width:42px;min-height:42px;border-radius:9px;background:#eaf1f6;color:#174b6b}
+}
+@media(max-width:520px){
+  .close-menu{min-width:42px;min-height:42px}
+  .nav-item{min-height:48px}
+  button,.small-btn,select{touch-action:manipulation}
+  .table-wrap{overscroll-behavior-x:contain}
+}
