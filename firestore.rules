@@ -30,6 +30,18 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update, delete: if isAdmin();
     }
+    match /faultLogs/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
+      allow delete: if isAdmin();
+    }
+    match /freezerShiftLogs/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
+      allow delete: if isAdmin();
+    }
     match /auditLogs/{entryId} {
       allow read: if isAdmin();
       allow create: if activeUser();
