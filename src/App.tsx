@@ -62,9 +62,9 @@ export default function App(){
     if(plansResult.status==="rejected")console.warn("تعذر تحميل خطط الصيانة؛ تم الاحتفاظ بالبيانات المحلية.",plansResult.reason);
     if(partsResult.status==="rejected")console.warn("تعذر تحميل أصناف المخزن؛ تم الاحتفاظ بالبيانات المحلية.",partsResult.reason);
     if(transactionsResult.status==="rejected")console.warn("تعذر تحميل حركات المخزن؛ تم الاحتفاظ بالبيانات المحلية.",transactionsResult.reason);
-    if(requestsResult.status==="fulfilled")setInventoryRequests(requestsResult.value.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest).sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0)));
+    if(requestsResult.status==="fulfilled")setInventoryRequests(local=>{const cloud=requestsResult.value.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()].sort((x,y)=>Number(y.createdAt?.seconds||0)-Number(x.createdAt?.seconds||0))});
     else console.warn("تعذر تحميل طلبات الصرف؛ تم الاحتفاظ بالبيانات الحالية.",requestsResult.reason);
-    if(purchasesResult.status==="fulfilled")setPurchaseRequests(purchasesResult.value.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest));
+    if(purchasesResult.status==="fulfilled")setPurchaseRequests(local=>{const cloud=purchasesResult.value.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()]});
     else console.warn("تعذر تحميل طلبات الشراء؛ تم الاحتفاظ بالبيانات الحالية.",purchasesResult.reason);
     if(transactionsSnap&&!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction)).sort((a,b)=>b.date.localeCompare(a.date));setStore(s=>({...s,transactions:txs}))}
     if(partsSnap&&!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity??p.balance??0),min:Number(p.min??p.minimumQuantity??0),unit:String(p.unit||"قطعة")} as Part});setStore(s=>({...s,parts:cloudParts}))}
