@@ -96,3 +96,55 @@ html,body,#root,.app-shell{width:100%;max-width:100%;min-width:0;overflow-x:hidd
  .modal-backdrop{align-items:center;overflow-y:auto}
  .modal{max-height:calc(100dvh - 30px);overscroll-behavior:contain}
 }
+
+
+/* Final responsive layout guard: prevent header, cards and action groups from colliding */
+.app-shell{display:flex;min-height:100vh;align-items:stretch}
+.main{flex:1 1 auto;min-width:0;width:calc(100% - 258px)}
+.sidebar{flex:0 0 258px}
+.topbar{min-width:0;gap:12px}
+.topbar-title{flex:1 1 180px;min-width:0}
+.top-actions{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.panel-head{min-width:0;flex-wrap:wrap}
+.panel-head>div{min-width:0}
+.panel-head>button,.panel-head>.print-actions{flex:0 0 auto}
+.inventory-workflow,.subpanel,.table-wrap{min-width:0}
+@media(max-width:900px){
+ .app-shell{display:block}
+ .sidebar{position:fixed;top:0;right:0;bottom:0;left:auto;width:min(300px,88vw);height:100%;max-height:100%;transform:translateX(105%);transition:transform .22s ease;z-index:20}
+ .sidebar.open{transform:translateX(0)}
+ .drawer-backdrop{z-index:19}
+ .main{display:block;width:100%;max-width:100%;margin:0;padding-inline:clamp(10px,3vw,20px)}
+ .topbar{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:8px 10px;height:auto;min-height:0;padding:13px 0;margin-bottom:16px}
+ .menu-btn{grid-column:1;grid-row:1;display:grid;place-items:center;width:38px;height:38px}
+ .topbar-title{grid-column:2;grid-row:1;min-width:0;width:100%}
+ .top-actions{grid-column:2;grid-row:2;justify-content:flex-start;width:100%;flex-wrap:wrap}
+ .top-status,.sync-btn{min-height:34px}
+ .print-header{display:none!important}
+ .panel{width:100%;max-width:100%;overflow:visible}
+ .panel-head{align-items:flex-start}
+}
+@media(max-width:520px){
+ .main{padding-inline:10px}
+ .topbar-title h1{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+ .topbar-title p,.top-en{white-space:normal;overflow-wrap:anywhere}
+ .top-actions{gap:7px}
+ .panel{padding:12px;margin-bottom:12px}
+ .panel-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ .panel-head>button.primary,.panel-head>button.secondary{width:100%;min-height:40px}
+ .panel-head>.print-actions{width:100%;display:flex;flex-wrap:wrap;gap:7px}
+ .panel-head>.print-actions>*{max-width:100%}
+ .table-wrap{width:100%;max-width:100%;overflow-x:auto;touch-action:pan-x}
+ .table-wrap table{width:max-content;min-width:100%}
+ .inventory-workflow{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+ .subpanel{width:100%;max-width:100%;overflow:visible}
+ .stock-actions{display:flex;flex-wrap:wrap;min-width:0}
+ .stock-actions .small-btn{flex:0 0 auto}
+ .welcome{gap:10px;align-items:flex-start}
+ .welcome-copy{min-width:0;overflow-wrap:anywhere}
+ .welcome-icon{flex:0 0 46px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat-card{min-width:0}
+ .user-create-form,.design-grid{grid-template-columns:minmax(0,1fr)}
+ .modal-backdrop{z-index:50}
+}
