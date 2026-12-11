@@ -8,8 +8,8 @@ type Shift = { id:string; equipmentId:string; equipmentName:string; equipmentCod
 type Props = { equipment:Equipment[]; userRole:string; userEmail:string; online:boolean };
 const FAULTS_KEY="aljazeera-fault-logs-v1", SHIFTS_KEY="aljazeera-freezer-shifts-v1", OUTBOX_KEY="aljazeera-fault-shift-outbox-v1";
 const read=(key:string)=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}};
-const canWrite=(role:string)=>["admin","مدير عام","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(role);
-const isAdmin=(role:string)=>["admin","مدير عام"].includes(role);
+const canWrite=(role:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(role);
+const isAdmin=(role:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(role);
 const nowLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Props){
  const [tab,setTab]=useState<"faults"|"shifts">("faults");
