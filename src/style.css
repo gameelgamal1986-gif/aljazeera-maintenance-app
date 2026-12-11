@@ -319,3 +319,28 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
  .chat-video-grid video{height:155px}
  .chat-incoming{align-items:flex-start}
 }
+
+/* Comprehensive upgrade foundation: stable vertical scrolling and touch-safe screens */
+:root{scroll-behavior:smooth}
+html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:clip}
+body{overflow-y:auto;overscroll-behavior-y:auto;touch-action:pan-y}
+.app-shell{min-height:100dvh;height:auto;overflow:visible}
+.main{min-width:0;min-height:100dvh;height:auto;overflow:visible;overflow-x:clip;overflow-y:visible;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.main>*{min-width:0;max-width:100%}
+.panel,.subpanel,.inventory-workflow{min-width:0;max-width:100%}
+.table-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.sidebar{overscroll-behavior:contain;scrollbar-width:thin}
+.sidebar nav{min-width:0}
+.nav-item{min-width:0;overflow-wrap:anywhere}
+button,input,select,textarea{touch-action:manipulation}
+@media(max-width:900px){
+  .app-shell{display:block;height:auto;min-height:100dvh;overflow:visible}
+  .main{display:block;width:100%;height:auto;min-height:100dvh;margin:0;overflow:visible;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+  .sidebar{position:fixed;top:0;right:0;bottom:0;left:auto;height:100dvh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;z-index:30}
+  .drawer-backdrop{position:fixed;inset:0;z-index:29}
+  .main .panel{overflow:visible}
+  .main .table-wrap{overflow-x:auto;overflow-y:visible}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
