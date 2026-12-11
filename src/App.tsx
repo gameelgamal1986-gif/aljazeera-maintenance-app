@@ -27,7 +27,8 @@ export default function App(){
  const [inventoryRequests,setInventoryRequests]=useState<InventoryRequest[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-inventory-requests-v1")||"[]")}catch{return []}});
  const [purchaseRequests,setPurchaseRequests]=useState<PurchaseRequest[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-purchase-requests-v1")||"[]")}catch{return []}});
  const [auditEntries,setAuditEntries]=useState<AuditEntry[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-audit-v1")||"[]")}catch{return []}});
- type DesignSettings={logoUrl:string;backgroundUrl:string;backgroundColor:string;accentColor:string;welcomeTitle:string;theme?:"light"|"dark";sidebarSide?:"right"|"left";fontScale?:"small"|"normal"|"large";density?:"comfortable"|"compact";cardRadius?:"soft"|"rounded"|"square";showEnglish?:"yes"|"no"};\n const [design,setDesign]=useState<DesignSettings>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-design-v1")||"{}")}catch{return {}}});
+ type DesignSettings={logoUrl:string;backgroundUrl:string;backgroundColor:string;accentColor:string;welcomeTitle:string;theme?:"light"|"dark";sidebarSide?:"right"|"left";fontScale?:"small"|"normal"|"large";density?:"comfortable"|"compact";cardRadius?:"soft"|"rounded"|"square";showEnglish?:"yes"|"no"};
+ const [design,setDesign]=useState<DesignSettings>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-design-v1")||"{}")}catch{return {}}});
  const [designSaving,setDesignSaving]=useState(false);
  useEffect(()=>{localStorage.setItem("aljazeera-store-v1",JSON.stringify(store))},[store]);
  useEffect(()=>{localStorage.setItem("aljazeera-plans-v1",JSON.stringify(plans))},[plans]);
