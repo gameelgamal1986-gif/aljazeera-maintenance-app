@@ -69,7 +69,7 @@ service cloud.firestore {
       allow delete: if isSystemAdmin();
     }
     match /technicalReports/{reportId} {
-      allow read: if activeUser();
+      allow read: if isSystemAdmin() || (activeUser() && resource.data.authorUid == request.auth.uid);
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "technician", "فني"])
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.recipient == "مدير النظام"
