@@ -44,13 +44,19 @@ service cloud.firestore {
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"])
         && request.resource.data.createdBy is string
         && request.resource.data.status in ["new", "planned"];
-      allow update: if canManageMaintenance()
-        || (hasRole(["technician", "فني"])
+      allow update: if (resource.data.locked != true && (
+          canManageMaintenance()
+          || (hasRole(["technician", "فني"])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "status", "workDone", "failureCause", "partsUsed", "downtimeStart",
+              "downtimeEnd", "updatedAt", "updatedBy"
+            ])
+            && request.resource.data.status in ["in_progress", "pending_review", "returned"])
+        ))
+        || (isAdmin() && resource.data.locked == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            "status", "workDone", "failureCause", "partsUsed", "downtimeStart",
-            "downtimeEnd", "updatedAt", "updatedBy"
-          ])
-          && request.resource.data.status in ["in_progress", "pending_review", "returned"]);
+            "locked", "status", "reopenReason", "reopenedAt", "reopenedBy", "updatedAt", "updatedBy"
+          ]));
       allow delete: if isAdmin();
     }
     match /faultLogs/{id} {
@@ -177,7 +183,7 @@ service cloud.firestore {
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if (request.resource.data.type == "صرف" && isSystemAdmin())
+      allow create: if (request.resource.data.type == "صرف" && canManageStock())
         || (request.resource.data.type in ["استلام", "جرد"] && canManageStock());
       allow update, delete: if isAdmin();
     }
@@ -186,7 +192,7 @@ service cloud.firestore {
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
-      allow update: if isSystemAdmin() && request.resource.data.status in ["approved", "rejected"]
+      allow update: if canManageStock() && request.resource.data.status in ["approved", "rejected"]
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "approvedBy", "approvedAt", "approvedByUid", "rejectedBy", "rejectionReason", "rejectedAt"]);
       allow delete: if isAdmin();
     }
