@@ -50,22 +50,46 @@ service cloud.firestore {
       allow create: if activeUser()
         && request.resource.data.senderUid == request.auth.uid
         && request.resource.data.recipientUid != request.auth.uid
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 3000
         && exists(/databases/$(database)/documents/users/$(request.resource.data.recipientUid))
         && get(/databases/$(database)/documents/users/$(request.resource.data.recipientUid)).data.status == "active"
         && request.resource.data.participants.size() == 2
         && request.resource.data.participants.hasAll([request.auth.uid, request.resource.data.recipientUid])
+        && request.resource.data.kind in ["text", "image", "audio"]
         && (
-          isSystemAdmin()
-          || hasRole(["storekeeper", "أمين المخزن"])
-          || get(/databases/$(database)/documents/users/$(request.resource.data.recipientUid)).data.role in ["admin", "مدير عام", "storekeeper", "أمين المخزن"]
+          (request.resource.data.kind == "text" && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 3000)
+          || (request.resource.data.kind in ["image", "audio"]
+            && request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.size() > 0)
         );
       allow update: if activeUser()
         && request.auth.uid == resource.data.recipientUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"])
         && request.resource.data.readBy.hasAll(resource.data.readBy);
+      allow delete: if isSystemAdmin();
+    }
+    match /callSessions/{callId} {
+      allow read: if activeUser()
+        && (request.auth.uid == resource.data.callerUid || request.auth.uid == resource.data.calleeUid);
+      allow create: if activeUser()
+        && request.resource.data.callerUid == request.auth.uid
+        && request.resource.data.calleeUid != request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.calleeUid))
+        && get(/databases/$(database)/documents/users/$(request.resource.data.calleeUid)).data.status == "active"
+        && request.resource.data.status == "preparing"
+        && request.resource.data.mode in ["audio", "video"];
+      allow update: if activeUser()
+        && request.resource.data.callerUid == resource.data.callerUid
+        && request.resource.data.calleeUid == resource.data.calleeUid
+        && request.resource.data.mode == resource.data.mode
+        && (
+          (request.auth.uid == resource.data.callerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["offer", "status", "callerCandidates", "updatedAt"])
+            && request.resource.data.status in ["preparing", "ringing", "ended"])
+          ||
+          (request.auth.uid == resource.data.calleeUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["answer", "status", "calleeCandidates", "updatedAt"])
+            && request.resource.data.status in ["ringing", "active", "rejected", "ended"])
+        );
       allow delete: if isSystemAdmin();
     }
     match /technicalReports/{reportId} {
