@@ -68,6 +68,11 @@ service cloud.firestore {
       allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt"]));
       allow delete: if isAdmin();
     }
+    match /equipmentExpenses/{id} {
+      allow read: if activeUser();
+      allow create, update: if canManageMaintenance();
+      allow delete: if isAdmin();
+    }
     match /spareParts/{id} {
       allow read: if activeUser();
       allow create, update: if canManageStock();
