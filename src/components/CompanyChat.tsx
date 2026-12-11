@@ -40,7 +40,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   try{
    const snap=await getDocs(query(collection(db,"users"),where("status","==","active")));
    const all=snap.docs.map(d=>({id:d.id,...d.data()} as Contact)).filter(c=>c.status==="active"&&c.id!==userUid);
-   const allowed=all.filter(c=>meAdmin||meStore||isAdminRole(c.role)||isStoreRole(c.role)||(!isAdminRole(c.role)&&!isStoreRole(c.role)));
+   const allowed=all;
    setContacts(allowed.sort((a,b)=>(isAdminRole(a.role)?-1:isStoreRole(a.role)?1:2)-(isAdminRole(b.role)?-1:isStoreRole(b.role)?1:2)||String(a.username||a.email).localeCompare(String(b.username||b.email))));
    if(!selected&&allowed.length)setSelected((allowed.find(c=>isAdminRole(c.role))||allowed[0]).id);
    setError("");
@@ -61,9 +61,9 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  },[userUid,online]);
  useEffect(()=>{
   if(!online||!userUid)return;
-  const q=query(collection(db,"callSessions"),where("calleeUid","==",userUid),where("status","==","ringing"));
+  const q=query(collection(db,"callSessions"),where("calleeUid","==",userUid));
   return onSnapshot(q,snap=>{
-   const d=snap.docs[0];if(d&&!callId)setIncomingCall({id:d.id,...d.data()} as CallDoc);
+   const d=snap.docs.find(x=>x.data().status==="ringing");if(d&&!callId)setIncomingCall({id:d.id,...d.data()} as CallDoc);
    if(!d)setIncomingCall(null);
   },()=>setError("تعذر استقبال إشعارات المكالمات. تحقق من قواعد Firestore."));
  },[userUid,online,callId]);
@@ -72,7 +72,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   const unsub=onSnapshot(doc(db,"callSessions",callId),async snap=>{
    if(!snap.exists())return;
    const data={id:snap.id,...snap.data()} as CallDoc;
-   if(data.status==="ended"||data.status==="rejected"){setCallStatus(data.status==="rejected"?"تم رفض المكالمة":"انتهت المكالمة");cleanupCall(false);return;}
+   if(data.status==="ended"||data.status==="rejected"){cleanupCall();setCallStatus(data.status==="rejected"?"تم رفض المكالمة":"انتهت المكالمة");return;}
    const pc=peer.current;if(!pc)return;
    if(data.callerUid===userUid&&data.answer&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(data.answer));setCallState("active");setCallStatus("المكالمة متصلة");}
    const incoming=data.callerUid===userUid?(data.calleeCandidates||[]):(data.callerCandidates||[]);
@@ -110,8 +110,9 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   try{
    setError("");setCallMode(mode);setCallState("calling");setCallStatus("جارٍ الاتصال...");
    const callRef=doc(collection(db,"callSessions"));const id=callRef.id;
+   await setDoc(callRef,{callerUid:userUid,calleeUid:activeContact.id,callerName:myName,calleeName:activeContact.username||activeContact.email,mode,status:"preparing",callerCandidates:[],calleeCandidates:[],createdAt:serverTimestamp()});
    const pc=await createPeer(id,true,mode);const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-   await setDoc(callRef,{callerUid:userUid,calleeUid:activeContact.id,callerName:myName,calleeName:activeContact.username||activeContact.email,mode,status:"ringing",offer:pc.localDescription?.toJSON(),callerCandidates:[],calleeCandidates:[],createdAt:serverTimestamp()});
+   await updateDoc(callRef,{offer:pc.localDescription?.toJSON(),status:"ringing"});
    activeCallRef.current=id;setCallId(id);
   }catch(e){cleanupCall();setCallStatus("");setError("تعذر بدء المكالمة. اسمح باستخدام الكاميرا والميكروفون وتحقق من الاتصال.");}
  }
@@ -136,7 +137,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   await sendMessage({kind:"text",text:value});setDraft("");
  };
  async function sendMessage(data:{kind:"text"|"image"|"audio";text:string;mediaUrl?:string;mediaType?:string;fileName?:string}){
-  if(!activeContact||!online||busy)return;
+  if(!activeContact||!online)return;
   setBusy(true);setError("");setNotice("");
   const id="MSG-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
   const msg:Message={id,senderUid:userUid,recipientUid:activeContact.id,senderName:myName,recipientName:activeContact.username||activeContact.email,senderRole:userRole,recipientRole:activeContact.role,text:data.text,participants:[userUid,activeContact.id],readBy:[userUid],kind:data.kind,mediaUrl:data.mediaUrl,mediaType:data.mediaType,fileName:data.fileName};
