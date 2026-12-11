@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { collection, doc, getDocs, query, where, limit, serverTimestamp, setDoc, updateDoc, arrayUnion } from "firebase/firestore";
+import { collection, doc, getDocs, query, where, limit, serverTimestamp, setDoc, updateDoc, arrayUnion, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { MessageCircle, Send, RefreshCw, Search } from "lucide-react";
 
@@ -33,18 +33,19 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
    setError("");
   }catch{setError("تعذر تحميل جهات التواصل. تحقق من صلاحية قراءة دليل الموظفين.");}
  };
- const loadMessages=async()=>{
-  try{
-   const q=query(collection(db,"companyMessages"),where("participants","array-contains",userUid),limit(500));
-   const snap=await getDocs(q);
+ useEffect(()=>{
+  if(!online||!userUid)return;
+  const q=query(collection(db,"companyMessages"),where("participants","array-contains",userUid),limit(500));
+  const unsub=onSnapshot(q,snap=>{
    const rows=snap.docs.map(d=>({id:d.id,...d.data()} as Message));
-   setMessages(rows.sort((a,b)=>{const av=a.createdAt?.toMillis?a.createdAt.toMillis():0;const bv=b.createdAt?.toMillis?b.createdAt.toMillis():0;return av-bv;}));
+   rows.sort((a,b)=>{const av=a.createdAt?.toMillis?a.createdAt.toMillis():0;const bv=b.createdAt?.toMillis?b.createdAt.toMillis():0;return av-bv;});
+   setMessages(rows);
    const unread=rows.filter(m=>m.recipientUid===userUid&&!(m.readBy||[]).includes(userUid));
-   await Promise.all(unread.map(m=>updateDoc(doc(db,"companyMessages",m.id),{readBy:arrayUnion(userUid)}).catch(()=>undefined)));
-  }catch{setError("تعذر تحميل الرسائل. قد تحتاج قاعدة Firestore إلى فهرس للرسائل؛ أعد المحاولة بعد ظهور تعليمات Firebase.");}
- };
- useEffect(()=>{void loadContacts();},[userUid,userRole]);
- useEffect(()=>{if(online){void loadMessages();const t=window.setInterval(()=>void loadMessages(),12000);return()=>window.clearInterval(t);}},[userUid,online]);
+   void Promise.all(unread.map(m=>updateDoc(doc(db,"companyMessages",m.id),{readBy:arrayUnion(userUid)}).catch(()=>undefined)));
+   setError("");
+  },()=>setError("تعذر تحديث الرسائل مباشرة. تحقق من اتصال الإنترنت وصلاحيات الحساب."));
+  return()=>unsub();
+ },[userUid,online]);
  const visibleMessages=useMemo(()=>messages.filter(m=>(m.senderUid===userUid&&m.recipientUid===selected)||(m.senderUid===selected&&m.recipientUid===userUid)),[messages,userUid,selected]);
  const filteredContacts=contacts.filter(c=>(c.username+" "+c.email+" "+roleName(c.role)).toLowerCase().includes(search.toLowerCase()));
  const send=async(e:FormEvent<HTMLFormElement>)=>{
@@ -60,7 +61,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  };
  const unreadFor=(id:string)=>messages.filter(m=>m.senderUid===id&&m.recipientUid===userUid&&!(m.readBy||[]).includes(userUid)).length;
  return <section className="company-chat panel">
-  <div className="panel-head"><div><h3><MessageCircle size={19}/> مراسلات الشركة</h3><p>تواصل آمن بين الموظفين ومدير النظام وأمين المخزن</p></div><button className="secondary no-print" type="button" onClick={()=>{void loadContacts();void loadMessages();}}><RefreshCw size={15}/> تحديث</button></div>
+  <div className="panel-head"><div><h3><MessageCircle size={19}/> مراسلات الشركة</h3><p>تواصل آمن بين الموظفين ومدير النظام وأمين المخزن</p></div><button className="secondary no-print" type="button" onClick={()=>{void loadContacts();}}><RefreshCw size={15}/> تحديث</button></div>
   {!online&&<div className="chat-offline">الدردشة تحتاج إلى اتصال بالإنترنت لإرسال واستقبال الرسائل.</div>}
   <div className="chat-layout">
    <aside className={"chat-contacts"+(mobileContacts?" mobile-show":"")}>
