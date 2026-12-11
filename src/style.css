@@ -181,3 +181,55 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
 .main{height:auto!important;min-height:100dvh!important;overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;touch-action:pan-y!important;-webkit-overflow-scrolling:auto!important;overscroll-behavior-y:auto!important}
 @media(max-width:900px){.app-shell{display:block!important;height:auto!important;min-height:100dvh!important;overflow:visible!important}.main{display:block!important;width:100%!important;height:auto!important;min-height:100dvh!important;overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}.sidebar{position:fixed!important;inset:0 0 0 auto!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important}.drawer-backdrop{position:fixed!important;inset:0!important}}
 @media(max-width:520px){.panel,.subpanel{overflow:visible!important}.table-wrap{overflow-x:auto!important;overflow-y:visible!important;touch-action:pan-x pan-y!important}.table-wrap table{min-width:max-content}.topbar{position:relative!important}}
+
+
+/* 2.2 official A4 print layout and technical report workflow */
+.technical-reports{display:grid;gap:16px;margin-top:20px}
+.technical-report-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.technical-report-form .field{margin:0;min-width:0}
+.technical-report-form .field:nth-child(n+4){grid-column:1/-1}
+.technical-report-form input,.technical-report-form textarea{width:100%;box-sizing:border-box}
+.technical-submit-row{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.technical-submit-row small{color:#718296;font-size:11px}
+.technical-report-card{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:16px;margin:12px 0;break-inside:avoid}
+.technical-report-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #e5ebf0;padding-bottom:10px}
+.technical-report-title h4{margin:0 0 5px;color:#173f59;font-size:15px}
+.technical-report-title small,.technical-report-meta{color:#738497;font-size:10px}
+.technical-report-meta{display:flex;gap:14px;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed #dce5ec}
+.technical-report-body{display:grid;gap:10px;padding:12px 0}
+.technical-report-body b{display:block;color:#234b65;font-size:11px;margin-bottom:4px}
+.technical-report-body p{margin:0;white-space:pre-wrap;line-height:1.8;font-size:12px;color:#263b4d}
+.technical-report-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #e8edf1;padding-top:10px}
+.technical-report-actions button{min-height:36px}
+@media(max-width:600px){
+ .technical-report-form{grid-template-columns:1fr}
+ .technical-report-form .field,.technical-report-form .field:nth-child(n+4){grid-column:1}
+ .technical-submit-row{align-items:stretch;flex-direction:column}
+ .technical-submit-row button{width:100%}
+ .technical-report-title{flex-direction:column}
+ .technical-report-meta{gap:6px 12px}
+}
+@media print{
+ @page{size:A4 portrait;margin:34mm 12mm 25mm}
+ .print-header{display:flex!important;position:fixed!important;top:-27mm!important;left:0!important;right:0!important;height:23mm!important;align-items:center!important;gap:12px!important;border-bottom:2px solid #173f59!important;padding:0 0 5mm!important;background:#fff!important;z-index:1000}
+ .print-header img{display:block!important;width:78px!important;height:55px!important;object-fit:contain!important}
+ .print-header div{display:flex!important;flex-direction:column!important;gap:2px!important;color:#173f59!important}
+ .print-header strong{font-size:14pt!important}
+ .print-header span{font-size:9pt!important;direction:ltr!important;text-align:right!important}
+ .print-header small{font-size:8pt!important;color:#555!important}
+ .print-footer{display:flex!important;position:fixed!important;bottom:-19mm!important;left:0!important;right:0!important;height:14mm!important;border-top:1px solid #173f59!important;padding-top:3mm!important;flex-direction:column!important;justify-content:center!important;gap:2px!important;text-align:center!important;font-size:7.5pt!important;color:#333!important;background:#fff!important;z-index:1000}
+ .technical-form,.technical-report-actions,.no-print{display:none!important}
+ .technical-report-card{border:1px solid #9aaab6!important;box-shadow:none!important;margin:0 0 8mm!important;padding:8mm!important}
+ .technical-report-card:not(.printing){display:none!important}
+ .technical-report-card.printing{display:block!important}
+ .technical-report-title h4{font-size:13pt!important}
+ .technical-report-body p{font-size:10pt!important}
+ .technical-report-body b{font-size:10pt!important}
+ .technical-report-meta{font-size:8pt!important}
+ .panel,.subpanel{overflow:visible!important}
+ .table-wrap{overflow:visible!important}
+ table{width:100%!important;white-space:normal!important;font-size:8pt!important}
+ th,td{white-space:normal!important;overflow-wrap:anywhere!important}
+ tr{break-inside:avoid!important}
+ .print-header,.print-footer{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
