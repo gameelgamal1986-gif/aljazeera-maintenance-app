@@ -118,7 +118,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  async function acceptCall(){
   if(!incomingCall||!online)return;
   try{
-   const call=incomingCall;setCallMode(call.mode);setCallStatus("جارٍ تجهيز المكالمة...");
+   const call=incomingCall;setCallMode(call.mode);setCallState("calling");setCallStatus("جارٍ تجهيز المكالمة...");
    const pc=await createPeer(call.id,false,call.mode);
    await pc.setRemoteDescription(new RTCSessionDescription(call.offer!));
    const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
