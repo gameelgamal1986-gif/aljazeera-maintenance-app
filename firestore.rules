@@ -30,7 +30,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || (activeUser() && resource.data.status == "active"));
       allow create, update, delete: if isSystemAdmin();
     }
     match /faultLogs/{id} {
@@ -44,6 +44,24 @@ service cloud.firestore {
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
       allow delete: if isAdmin();
+    }
+    match /companyMessages/{messageId} {
+      allow read: if activeUser() && request.auth.uid in resource.data.participants;
+      allow create: if activeUser()
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([request.auth.uid, request.resource.data.recipientUid])
+        && (
+          isSystemAdmin()
+          || hasRole(["storekeeper", "أمين المخزن"])
+          || get(/databases/$(database)/documents/users/$(request.resource.data.recipientUid)).data.role in ["admin", "مدير عام", "storekeeper", "أمين المخزن"]
+        );
+      allow update: if activeUser()
+        && request.auth.uid == resource.data.recipientUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"])
+        && request.resource.data.readBy.hasAll(resource.data.readBy);
+      allow delete: if isSystemAdmin();
     }
     match /technicalReports/{reportId} {
       allow read: if activeUser();
