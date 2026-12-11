@@ -123,7 +123,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
    await pc.setRemoteDescription(new RTCSessionDescription(call.offer!));
    const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
    await updateDoc(doc(db,"callSessions",call.id),{answer:pc.localDescription?.toJSON(),status:"active"});
-   activeCallRef.current=call.id;setCallId(call.id);setCallState("active");setIncomingCall(null);
+   setCallId(call.id);setCallState("active");setIncomingCall(null);
   }catch{cleanupCall();setError("تعذر قبول المكالمة. تحقق من إذن الكاميرا والميكروفون.");}
  }
  async function endCall(){
