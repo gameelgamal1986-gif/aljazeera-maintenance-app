@@ -205,25 +205,5 @@ service cloud.firestore {
       allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow delete: if isAdmin();
     }
-    match /workOrders/{orderId} {
-      allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"])
-        && ((request.resource.data.createdBy == request.auth.token.email && request.resource.data.status == "new")
-          || (request.resource.data.createdBy == "النظام الآلي" && request.resource.data.status == "planned" && canManageMaintenance()));
-      allow update: if isSystemAdmin()
-        || (canManageMaintenance() && request.resource.data.status != "closed" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]))
-        || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]) && request.resource.data.status in ["in_progress", "pending_review", "returned"]);
-      allow delete: if isAdmin();
-    }
-    match /workOrders/{orderId} {
-      allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"])
-        && request.resource.data.reportedBy == request.auth.token.email
-        && request.resource.data.status == "new";
-      allow update: if isSystemAdmin()
-        || (canManageMaintenance() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]))
-        || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]) && request.resource.data.status in ["in_progress", "pending_review", "returned"]);
-      allow delete: if isAdmin();
-    }
   }
 }
