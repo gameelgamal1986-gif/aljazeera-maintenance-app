@@ -10,7 +10,6 @@ import TechnicalReports from "./components/TechnicalReports";
 import CompanyChat from "./components/CompanyChat";
 import MaintenanceExecution from "./components/MaintenanceExecution";
 import WorkOrders from "./components/WorkOrders";
-import WorkOrders from "./components/WorkOrders";
 
 type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:"يعمل"|"متوقف"|"تحت الصيانة"; duplicate?:boolean };
 type Task = { id:string; title:string; equipment:string; due:string; assignedTo?:string; status:"مجدولة"|"قيد التنفيذ"|"مكتملة"|"متأخرة"; result?:string; planId?:string; intervalDays?:number };
