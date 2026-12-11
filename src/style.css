@@ -280,3 +280,11 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
  .chat-compose button{padding:0 10px}
 }
 @media(min-width:681px){.chat-contacts{display:block!important}}
+
+
+/* Ensure the company letterhead survives while the rest of the top navigation is hidden in print */
+@media print{
+ .topbar{display:block!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:visible!important}
+ .topbar>*:not(.print-header){display:none!important}
+ .topbar .print-header{display:flex!important;position:fixed!important;top:-27mm!important;left:0!important;right:0!important;height:23mm!important;overflow:visible!important}
+}
