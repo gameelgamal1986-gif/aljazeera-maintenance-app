@@ -12,7 +12,7 @@ export default function MaintenanceExecution({plans,tasks,userRole,userEmail,isS
  const [reports,setReports]=useState<Report[]>(()=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}});
  const [active,setActive]=useState<Plan|null>(null);const [notes,setNotes]=useState("");const [parts,setParts]=useState("");const [managerNotes,setManagerNotes]=useState("");
  const isTech=canUpdateTasks&&!isSystemAdmin;
- useEffect(()=>{getDocs(collection(db,"maintenanceExecutionReports")).then(snap=>{const cloud=snap.docs.filter(d=>d.data().recordType==="maintenanceExecutionReport").map(d=>({...d.data(),id:d.id} as Report));setReports(local=>{const map=new Map(local.map(r=>[r.id,r]));cloud.forEach(r=>map.set(r.id,r));return [...map.values()]})}).catch(err=>console.warn("تعذر تحميل تقارير تنفيذ الصيانة",err))},[]);
+ useEffect(()=>{Promise.all([getDocs(collection(db,"maintenanceExecutionReports")),getDocs(collection(db,"maintenanceTasks"))]).then(([current,legacy])=>{const cloud=[...current.docs,...legacy.docs.filter(d=>d.data().recordType==="maintenanceExecutionReport")].map(d=>({...d.data(),id:d.id} as Report));setReports(local=>{const map=new Map(local.map(r=>[r.id,r]));cloud.forEach(r=>map.set(r.id,r));return [...map.values()]})}).catch(err=>console.warn("تعذر تحميل تقارير تنفيذ الصيانة",err))},[]);
  useEffect(()=>{localStorage.setItem(key,JSON.stringify(reports))},[reports]);
  const upcoming=useMemo(()=>plans.filter(p=>p.nextDueDate===addDay(today(),1)),[plans]);
  const planTasks=(p:Plan)=>tasks.filter(t=>t.planId===p.id&&t.due===p.nextDueDate);
