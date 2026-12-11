@@ -56,7 +56,8 @@ export default function App(){
      getDocs(collection(db,"spareParts")),
      getDocs(collection(db,"inventoryTransactions")),
      getDocs(collection(db,"inventoryRequests")),
-     getDocs(collection(db,"purchaseRequests"))
+     getDocs(collection(db,"purchaseRequests")),
+     getDocs(collection(db,"equipmentExpenses"))
     ]);
     const equipmentSnap=equipmentResult.status==="fulfilled"?equipmentResult.value:null;
     const plansSnap=plansResult.status==="fulfilled"?plansResult.value:null;
@@ -69,7 +70,7 @@ export default function App(){
     if(requestsResult.status==="fulfilled")setInventoryRequests(local=>{const cloud=requestsResult.value.docs.map(d=>({...d.data(),id:d.id}) as InventoryRequest);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()].sort((x,y)=>Number(y.createdAt?.seconds||0)-Number(x.createdAt?.seconds||0))});
     else console.warn("تعذر تحميل طلبات الصرف؛ تم الاحتفاظ بالبيانات الحالية.",requestsResult.reason);
     if(purchasesResult.status==="fulfilled")setPurchaseRequests(local=>{const cloud=purchasesResult.value.docs.map(d=>({...d.data(),id:d.id}) as PurchaseRequest);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()]});
-    if(expensesResult.status==="fulfilled")setExpenses(local=>{const cloud=expensesResult.value.docs.map(d=>({...d.data(),id:d.id}) as EquipmentExpense);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()].sort((a,b)=>b.date.localeCompare(a.date))});
+    if(expensesResult.status==="fulfilled")setExpenses(local=>{const cloud=expensesResult.value.docs.filter(d=>d.data().deleted!==true).map(d=>({...d.data(),id:d.id}) as EquipmentExpense);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()].sort((a,b)=>b.date.localeCompare(a.date))});
     else console.warn("تعذر تحميل طلبات الشراء؛ تم الاحتفاظ بالبيانات الحالية.",purchasesResult.reason);
     if(transactionsSnap&&!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction)).sort((a,b)=>b.date.localeCompare(a.date));setStore(s=>({...s,transactions:txs}))}
     if(partsSnap&&!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity??p.balance??0),min:Number(p.min??p.minimumQuantity??0),unit:String(p.unit||"قطعة")} as Part});setStore(s=>({...s,parts:cloudParts}))}
