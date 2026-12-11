@@ -37,9 +37,9 @@ export default function DailyWorkLogs({equipment,userRole,userEmail,online}:Prop
  const labels=tab==="station"?fieldsStation:fieldsFreezer;
  return <section className="panel">
   <div className="panel-head"><div><h3>العمل اليومي · DAILY LOG BOOK</h3><p>سجل محطة التبريد وسجل المجمدة رقم 3 — ثلاث ورديات يومياً</p></div><div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>طباعة السجل</button><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div></div>
-  <div className="backup-actions"><button type="button" className={tab==="station"?"primary":"secondary"} onClick={()=>{setTab("station");setValues({});setEditingId("");setError("")}}>سجل محطة التبريد</button><button type="button" className={tab==="freezer3"?"primary":"secondary"} onClick={()=>{setTab("freezer3");setValues({});setEditingId("");setError("")}}>سجل المجمدة رقم 3</button></div>
+  <div className="backup-actions no-print"><button type="button" className={tab==="station"?"primary":"secondary"} onClick={()=>{setTab("station");setValues({});setEditingId("");setError("")}}>سجل محطة التبريد</button><button type="button" className={tab==="freezer3"?"primary":"secondary"} onClick={()=>{setTab("freezer3");setValues({});setEditingId("");setError("")}}>سجل المجمدة رقم 3</button></div>
   <div className="subpanel"><h3>{tab==="station"?"محطة التبريد والتجميد":"المجمدة رقم 3 · SABROE TSMC 108E · R717"}</h3>{tab==="freezer3"&&<p>المعدة: {freezer3?freezer3.name+" ("+freezer3.code+")":"Freezer 3"} · ضاغط أمونيا R717</p>}
-   {canWrite(userRole)&&<form className="user-create-form" onSubmit={save}>
+   {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={save}>
     <label className="field">التاريخ<input type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
     <label className="field">الوردية<select value={shift} onChange={e=>setShift(e.target.value)}>{shifts.map(s=><option key={s}>{s}</option>)}</select></label>
     <label className="field">وقت القراءة<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
