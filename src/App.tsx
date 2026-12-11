@@ -104,7 +104,7 @@ export default function App(){
  const visibleNav=[...nav.filter(([label])=>label!=="المستخدمون"||isAdmin),...(isAdmin?[[ "تصميم التطبيق", LayoutDashboard] as const]:[])];
  const canManageEquipment=["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة"].includes(userRole);
  const canManageStock=["admin","مدير عام","delegatedAdmin","مدير مفوض","storekeeper","أمين المخزن"].includes(userRole);
- const canUpdateTasks=["admin","supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
+ const canUpdateTasks=["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","technician","مشرف الصيانة","فني"].includes(userRole);
  const canManageTasks=canManageEquipment;
  const counts=useMemo(()=>({equipment:store.equipment.length,tasks:store.tasks.length,done:store.tasks.filter(t=>t.status==="مكتملة").length,late:store.tasks.filter(t=>t.status==="متأخرة").length,low:store.parts.filter(p=>p.quantity<=p.min).length}),[store]);
  const saveDesign=async()=>{if(!isAdmin)return;setDesignSaving(true);try{localStorage.setItem("aljazeera-design-v1",JSON.stringify(design));if(online)await setDoc(doc(db,"appSettings","design"),{...design,updatedBy:userEmail,updatedAt:serverTimestamp()},{merge:true});alert(online?"تم حفظ التصميم ومزامنته مع السحابة.":"تم حفظ التصميم على هذا الجهاز، وستحتاج لمزامنته عند الاتصال.");}catch{alert("تم الاحتفاظ بالتصميم محلياً، لكن تعذرت مزامنته.");}finally{setDesignSaving(false)}};
