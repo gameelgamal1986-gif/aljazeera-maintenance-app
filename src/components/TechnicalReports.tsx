@@ -6,7 +6,7 @@ type TechnicalReport = {
   id:string; title:string; reportDate:string; equipment:string; problem:string; findings:string;
   actions:string; spareParts:string; recommendation:string; author:string; authorRole:string;
   authorUid:string; recipient:string; status:"submitted"|"reviewed"|"returned";
-  createdAt?:any; adminNotes?:string; repliedBy?:string; repliedAt?:any;
+  createdAt?:any; updatedAt?:any; lastEditedBy?:string; reviewedBy?:string; reviewedAt?:any; adminNotes?:string; repliedBy?:string; repliedAt?:any;
 };
 const allowedRoles=["admin","مدير عام","delegatedAdmin","مدير مفوض","technician","فني"];
 const roleLabel=(role:string)=>({admin:"مدير النظام","مدير عام":"مدير النظام",delegatedAdmin:"مدير مفوض","مدير مفوض":"مدير مفوض",technician:"فني","فني":"فني"} as Record<string,string>)[role]||role;
