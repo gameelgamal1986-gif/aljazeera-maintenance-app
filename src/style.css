@@ -335,3 +335,12 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
  .reports-pdf-area .no-print,.reports-pdf-area .no-pdf{display:none!important}
  .reports-pdf-area .technical-report-card,.reports-pdf-area .subpanel{break-inside:avoid;page-break-inside:avoid}
 }
+
+
+.pdf-company-header{display:flex;align-items:center;gap:12px;padding:10px 4px 14px;border-bottom:2px solid #1f526a;margin-bottom:14px;color:#183c50}
+.pdf-company-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:14px;background:#164b63;color:#fff;font-size:23px;font-weight:900;letter-spacing:-1px;flex:0 0 auto}
+.pdf-company-header>div:nth-child(2){display:flex;flex-direction:column;gap:3px}
+.pdf-company-header strong{font-size:20px}
+.pdf-company-header span,.pdf-company-header small{font-size:11px;color:#526a78}
+.pdf-company-header .pdf-date{margin-inline-start:auto;white-space:nowrap}
+@media(max-width:560px){.pdf-company-header{align-items:flex-start;flex-wrap:wrap}.pdf-company-header .pdf-date{margin-inline-start:66px}}
