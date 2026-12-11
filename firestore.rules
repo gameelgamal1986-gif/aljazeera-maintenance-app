@@ -20,7 +20,7 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام"]);
     }
     function isAdmin() {
-      return isSystemAdmin() || (hasRole(["delegatedAdmin", "مدير مفوض"]) && get(userPath()).data.permissions.canDeleteAll == true);
+      return isSystemAdmin() || (hasRole(["delegatedAdmin", "مدير مفوض"]) && get(userPath()).data.get("permissions", {}).get("canDeleteAll", false) == true);
     }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
@@ -33,7 +33,13 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || (activeUser() && resource.data.status == "active"));
       allow create, update, delete: if isSystemAdmin();
     }
-    match /maintenanceExecutionReports/{id} {\n      allow read: if activeUser();\n      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email;\n      allow update: if isSystemAdmin() || (hasRole(["technician", "فني"]) && resource.data.status == "returned" && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email);\n      allow delete: if isAdmin();\n    }\n    match /faultLogs/{id} {
+    match /maintenanceExecutionReports/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email;
+      allow update: if isSystemAdmin() || (hasRole(["technician", "فني"]) && resource.data.status == "returned" && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email);
+      allow delete: if isAdmin();
+    }
+    match /faultLogs/{id} {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
