@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { collection, doc, getDocs, query, where, limit, serverTimestamp, setDoc, updateDoc, arrayUnion, onSnapshot } from "firebase/firestore";
+import { collection, doc, getDocs, query, where, serverTimestamp, setDoc, updateDoc, arrayUnion, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { MessageCircle, Send, RefreshCw, Search } from "lucide-react";
 
@@ -35,7 +35,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  };
  useEffect(()=>{
   if(!online||!userUid)return;
-  const q=query(collection(db,"companyMessages"),where("participants","array-contains",userUid),limit(500));
+  const q=query(collection(db,"companyMessages"),where("participants","array-contains",userUid));
   const unsub=onSnapshot(q,snap=>{
    const rows=snap.docs.map(d=>({id:d.id,...d.data()} as Message));
    rows.sort((a,b)=>{const av=a.createdAt?.toMillis?a.createdAt.toMillis():0;const bv=b.createdAt?.toMillis?b.createdAt.toMillis():0;return av-bv;});
