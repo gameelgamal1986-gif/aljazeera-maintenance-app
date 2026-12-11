@@ -84,7 +84,7 @@ service cloud.firestore {
         && (
           (request.auth.uid == resource.data.callerUid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["offer", "status", "callerCandidates", "updatedAt"])
-            && request.resource.data.status in ["preparing", "ringing", "ended"])
+            && request.resource.data.status in ["preparing", "ringing", "active", "ended"])
           ||
           (request.auth.uid == resource.data.calleeUid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["answer", "status", "calleeCandidates", "updatedAt"])
