@@ -1,17 +1,16 @@
 name: Build Android APK
-# Build APK on every relevant source update
-# Manual verification build requested
-# CI build for the offline-first Android application
 on:
   workflow_dispatch:
   push:
     branches: [main, "release/**"]
     paths:
       - 'src/**'
+      - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
-      - 'firestore.rules'\n      - 'storage.rules'\n      - 'scripts/**'
+      - 'firestore.rules'
+      - 'storage.rules'
       - 'README.md'
       - '.github/workflows/android-apk.yml'
 jobs:
@@ -29,6 +28,7 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npx cap add android
+      - run: node scripts/patch-android-permissions.mjs
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
