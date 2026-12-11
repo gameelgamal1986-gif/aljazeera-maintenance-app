@@ -16,8 +16,11 @@ service cloud.firestore {
     function hasRole(roles) {
       return activeUser() && userRole() in roles;
     }
+    function isSystemAdmin() {
+      return hasRole(["admin", "مدير عام"]);
+    }
     function isAdmin() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      return isSystemAdmin() || hasRole(["delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
@@ -28,7 +31,7 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if isSystemAdmin();
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
@@ -80,20 +83,31 @@ service cloud.firestore {
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if canManageStock();
-      allow update, delete: if isAdmin();
+      allow create: if isSystemAdmin();
+      allow update, delete: if isSystemAdmin();
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
-      allow update: if canManageStock();
+      allow update: if isSystemAdmin() && request.resource.data.status in ["approved", "rejected"]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "approvedBy", "approvedAt", "approvedByUid", "rejectedBy", "rejectionReason", "rejectedAt"]);
       allow delete: if isAdmin();
     }
     match /purchaseRequests/{id} {
       allow read: if activeUser();
       allow create, update: if canManageStock();
+      allow delete: if isAdmin();
+    }
+    match /coolingStationLogs/{id} {
+      allow read: if activeUser();
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow delete: if isAdmin();
+    }
+    match /freezer3DailyLogs/{id} {
+      allow read: if activeUser();
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow delete: if isAdmin();
     }
   }
