@@ -16,8 +16,11 @@ service cloud.firestore {
     function hasRole(roles) {
       return activeUser() && userRole() in roles;
     }
+    function isSystemAdmin() {
+      return hasRole(["admin", "مدير عام"]);
+    }
     function isAdmin() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      return isSystemAdmin() || hasRole(["delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
@@ -27,8 +30,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, update, delete: if isAdmin();
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || (activeUser() && resource.data.status == "active"));
+      allow create, update, delete: if isSystemAdmin();
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
@@ -41,6 +44,80 @@ service cloud.firestore {
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
       allow delete: if isAdmin();
+    }
+    match /companyMessages/{messageId} {
+      allow read: if activeUser() && request.auth.uid in resource.data.participants;
+      allow create: if activeUser()
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.recipientUid != request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.recipientUid))
+        && get(/databases/$(database)/documents/users/$(request.resource.data.recipientUid)).data.status == "active"
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([request.auth.uid, request.resource.data.recipientUid])
+        && request.resource.data.kind in ["text", "image", "audio"]
+        && (
+          (request.resource.data.kind == "text" && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 3000)
+          || (request.resource.data.kind in ["image", "audio"]
+            && request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.size() > 0)
+        );
+      allow update: if activeUser()
+        && request.auth.uid == resource.data.recipientUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"])
+        && request.resource.data.readBy.hasAll(resource.data.readBy);
+      allow delete: if isSystemAdmin();
+    }
+    match /callSessions/{callId} {
+      allow read: if activeUser()
+        && (request.auth.uid == resource.data.callerUid || request.auth.uid == resource.data.calleeUid);
+      allow create: if activeUser()
+        && request.resource.data.callerUid == request.auth.uid
+        && request.resource.data.calleeUid != request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.calleeUid))
+        && get(/databases/$(database)/documents/users/$(request.resource.data.calleeUid)).data.status == "active"
+        && request.resource.data.status == "preparing"
+        && request.resource.data.mode in ["audio", "video"];
+      allow update: if activeUser()
+        && request.resource.data.callerUid == resource.data.callerUid
+        && request.resource.data.calleeUid == resource.data.calleeUid
+        && request.resource.data.mode == resource.data.mode
+        && (
+          (request.auth.uid == resource.data.callerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["offer", "status", "callerCandidates", "updatedAt"])
+            && request.resource.data.status in ["preparing", "ringing", "active", "ended"])
+          ||
+          (request.auth.uid == resource.data.calleeUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["answer", "status", "calleeCandidates", "updatedAt"])
+            && request.resource.data.status in ["ringing", "active", "rejected", "ended"])
+        );
+      allow delete: if isSystemAdmin();
+    }
+    match /technicalReports/{reportId} {
+      allow read: if isSystemAdmin() || (activeUser() && resource.data.authorUid == request.auth.uid);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "technician", "فني"])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.recipient == "مدير النظام"
+        && request.resource.data.status == "submitted";
+      allow update: if (
+        isSystemAdmin()
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "title", "reportDate", "equipment", "problem", "findings", "actions",
+          "spareParts", "recommendation", "status", "reviewedBy", "reviewedAt",
+          "adminNotes", "repliedBy", "repliedAt", "updatedAt", "lastEditedBy"
+        ])
+      ) || (
+        activeUser()
+        && request.auth.uid == resource.data.authorUid
+        && resource.data.status == "returned"
+        && request.resource.data.status == "submitted"
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "title", "reportDate", "equipment", "problem", "findings", "actions",
+          "spareParts", "recommendation", "status", "updatedAt", "lastEditedBy"
+        ])
+      );
+      allow delete: if isSystemAdmin();
     }
     match /auditLogs/{entryId} {
       allow read: if isAdmin();
@@ -80,7 +157,8 @@ service cloud.firestore {
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if canManageStock();
+      allow create: if (request.resource.data.type == "صرف" && isSystemAdmin())
+        || (request.resource.data.type in ["استلام", "جرد"] && canManageStock());
       allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
@@ -88,12 +166,23 @@ service cloud.firestore {
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
-      allow update: if canManageStock();
+      allow update: if isSystemAdmin() && request.resource.data.status in ["approved", "rejected"]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "approvedBy", "approvedAt", "approvedByUid", "rejectedBy", "rejectionReason", "rejectedAt"]);
       allow delete: if isAdmin();
     }
     match /purchaseRequests/{id} {
       allow read: if activeUser();
       allow create, update: if canManageStock();
+      allow delete: if isAdmin();
+    }
+    match /coolingStationLogs/{id} {
+      allow read: if activeUser();
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow delete: if isAdmin();
+    }
+    match /freezer3DailyLogs/{id} {
+      allow read: if activeUser();
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow delete: if isAdmin();
     }
   }
