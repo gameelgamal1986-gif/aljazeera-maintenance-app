@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { collection, doc, getDocs, query, where, limit, serverTimestamp, setDoc, updateDoc, arrayUnion } from "firebase/firestore";
 import { db } from "../firebase";
-import { MessageCircle, Send, RefreshCw, Search, CheckCheck } from "lucide-react";
+import { MessageCircle, Send, RefreshCw, Search } from "lucide-react";
 
 type Contact={id:string;email:string;username:string;role:string;status:string};
 type Message={id:string;senderUid:string;recipientUid:string;senderName:string;recipientName:string;senderRole:string;recipientRole:string;text:string;participants:string[];createdAt?:any;readBy?:string[]};
