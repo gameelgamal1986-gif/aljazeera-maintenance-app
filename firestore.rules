@@ -154,13 +154,13 @@ service cloud.firestore {
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if (request.resource.data.type == "صرف" && isSystemAdmin())
-        || (request.resource.data.type in ["استلام", "جرد"] && canManageStock());
+      allow create: if (request.resource.data.type in ["صرف", "استلام", "جرد"] && canManageStock());
       allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
+      allow create: if activeUser()
+        && hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
       allow update: if canManageStock() && request.resource.data.status in ["approved", "rejected"]
