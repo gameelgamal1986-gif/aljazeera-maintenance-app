@@ -28,12 +28,12 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  const submitShift=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();if(!canWrite(userRole))return;const f=new FormData(e.currentTarget);const equipmentId=String(f.get("equipmentId")||"");const item=equipment.find(x=>x.id===equipmentId);if(!item){setError("اختر المجمدة.");return}const id="SHF-"+Date.now();const data:Shift={id,equipmentId,equipmentName:item.name,equipmentCode:item.code,date:String(f.get("date")||new Date().toISOString().slice(0,10)),shift:String(f.get("shift")||"صباحية"),responsible:String(f.get("responsible")||userEmail),suctionPressure:String(f.get("suctionPressure")||""),dischargePressure:String(f.get("dischargePressure")||""),suctionTemp:String(f.get("suctionTemp")||""),dischargeTemp:String(f.get("dischargeTemp")||""),oilLevel:String(f.get("oilLevel")||""),refrigerant:String(f.get("refrigerant")||""),compressorCondition:String(f.get("compressorCondition")||"طبيعي"),operatingStatus:String(f.get("operatingStatus")||"يعمل"),notes:String(f.get("notes")||""),createdBy:userEmail};save("freezerShiftLogs",id,data);recordOk();e.currentTarget.reset()};
  const recordOk=()=>{setError("");setBusy(false)};
  return <section className="panel">
-  <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div>
-  <div className="backup-actions"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
+  <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>طباعة السجل</button><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div></div>
+  <div className="backup-actions no-print"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
   {error&&<p className="login-error">{error}</p>}
   {tab==="faults"?<>
    <h3 className="section-title">تسجيل عطل مفاجئ</h3>
-   {canWrite(userRole)&&<form className="user-create-form" onSubmit={submitFault}>
+   {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitFault}>
     <label className="field">المعدة<select name="equipmentId" required defaultValue=""><option value="" disabled>اختر المعدة</option>{equipment.map(x=><option key={x.id} value={x.id}>{x.name} - {x.code}</option>)}</select></label>
     <label className="field">تاريخ ووقت العطل<input name="occurredAt" type="datetime-local" defaultValue={nowLocal()} required/></label>
     <label className="field">درجة الخطورة<select name="severity"><option>متوسط</option><option>منخفض</option><option>مرتفع</option><option>حرج</option></select></label>
@@ -49,7 +49,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
    <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المعدة</th><th>الخطورة</th><th>وصف العطل</th><th>الإجراء</th><th>الفني</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>{faults.map(x=><tr key={x.id}><td>{x.occurredAt?.replace("T"," ")}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.severity}</td><td>{x.description}</td><td>{x.action||"—"}</td><td>{x.technician}</td><td>{x.status}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("faultLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!faults.length&&<div className="empty">لا توجد أعطال مسجلة.</div>}</div>
   </>:<>
    <h3 className="section-title">تسجيل وردية مجمدة</h3>
-   {canWrite(userRole)&&<form className="user-create-form" onSubmit={submitShift}>
+   {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitShift}>
     <label className="field">المجمدة<select name="equipmentId" required defaultValue=""><option value="" disabled>اختر المجمدة</option>{(freezers.length?freezers:equipment).map(x=><option key={x.id} value={x.id}>{x.name} - {x.code}</option>)}</select></label>
     <label className="field">التاريخ<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/></label>
     <label className="field">الوردية<select name="shift"><option>صباحية</option><option>مسائية</option><option>ليلية</option></select></label>
