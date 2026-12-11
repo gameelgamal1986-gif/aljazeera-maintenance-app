@@ -475,3 +475,48 @@ td{line-height:1.65}
   .technical-report-card { break-inside:avoid-page; border:1px solid #aab4be!important; margin-bottom:8mm!important; }
   .print-header,.print-footer { color:#111!important; }
 }
+
+
+/* Dedicated touch scrolling for the long User Management screen on Android */
+.users-management-panel{
+  display:block!important;
+  height:auto!important;
+  max-height:calc(100dvh - 118px)!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;
+  scrollbar-width:thin;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;
+}
+.users-management-panel .user-create-form,
+.users-management-panel .table-wrap{
+  min-width:0;
+  max-width:100%;
+}
+.users-management-panel .table-wrap{
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  touch-action:pan-x pan-y!important;
+  -webkit-overflow-scrolling:touch;
+}
+.users-management-panel table{min-width:760px}
+@media(max-width:900px){
+  .users-management-panel{
+    max-height:calc(100dvh - 105px)!important;
+    margin-bottom:20px;
+    overscroll-behavior-y:contain;
+  }
+  .users-management-panel .user-create-form{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  .users-management-panel .user-create-form .field{min-width:0}
+  .users-management-panel .panel-head{position:sticky;top:0;z-index:3;background:#fff;padding:8px 0 12px}
+}
+@media(max-width:520px){
+  .users-management-panel{max-height:calc(100dvh - 92px)!important;padding:13px!important}
+}
