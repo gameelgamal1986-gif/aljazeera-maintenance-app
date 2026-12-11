@@ -45,6 +45,17 @@ service cloud.firestore {
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
       allow delete: if isAdmin();
     }
+    match /technicalReports/{reportId} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "technician", "فني"])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.recipient == "مدير النظام"
+        && request.resource.data.status == "submitted";
+      allow update: if isSystemAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "reviewedBy", "reviewedAt", "adminNotes"])
+        && request.resource.data.status == "reviewed";
+      allow delete: if isSystemAdmin();
+    }
     match /auditLogs/{entryId} {
       allow read: if isAdmin();
       allow create: if activeUser();
