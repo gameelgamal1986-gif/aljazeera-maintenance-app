@@ -319,3 +319,19 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
  .chat-video-grid video{height:155px}
  .chat-incoming{align-items:flex-start}
 }
+
+
+/* Stock request selection and shareable report PDF */
+.stock-request-modal{width:min(560px,calc(100vw - 28px));max-height:88vh;overflow-y:auto}
+.stock-request-modal .selected-stock{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:12px;border:1px solid #d9e5eb;border-radius:10px;background:#f5f9fb;color:#244355}
+.stock-request-modal .selected-stock span{font-size:13px;color:#496273}
+.stock-request-modal .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.reports-pdf-area{background:#fff;color:#1d2935;direction:rtl}
+.reports-pdf-area .report-grid,.reports-pdf-area .technical-report-card,.reports-pdf-area .subpanel{break-inside:avoid;page-break-inside:avoid}
+.reports-pdf-area .panel-head{border-bottom:1px solid #dbe3e8;padding-bottom:12px;margin-bottom:14px}
+.reports-pdf-area .technical-report-card{margin-bottom:14px}
+@media print{
+ .reports-pdf-area{background:#fff!important;color:#111!important;box-shadow:none!important}
+ .reports-pdf-area .no-print,.reports-pdf-area .no-pdf{display:none!important}
+ .reports-pdf-area .technical-report-card,.reports-pdf-area .subpanel{break-inside:avoid;page-break-inside:avoid}
+}
