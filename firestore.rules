@@ -211,7 +211,7 @@ service cloud.firestore {
         && ((request.resource.data.createdBy == request.auth.token.email && request.resource.data.status == "new")
           || (request.resource.data.createdBy == "النظام الآلي" && request.resource.data.status == "planned" && canManageMaintenance()));
       allow update: if isSystemAdmin()
-        || (canManageMaintenance() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]))
+        || (canManageMaintenance() && request.resource.data.status != "closed" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]))
         || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedBy", "action", "rootCause", "downtimeHours", "updatedAt"]) && request.resource.data.status in ["in_progress", "pending_review", "returned"]);
       allow delete: if isAdmin();
     }
