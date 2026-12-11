@@ -453,3 +453,25 @@ td{line-height:1.65}
 @media(prefers-reduced-motion:reduce){
  .nav-item,.stat-card,.primary,tbody tr{transition:none!important}
 }
+
+
+/* PDF / A4 output: preserve all rows and hide editing controls, not record content. */
+@media print {
+  @page { size: A4 landscape; margin: 18mm 10mm 18mm; }
+  html, body, #root, .app-shell, .main { height:auto!important; min-height:0!important; overflow:visible!important; background:#fff!important; }
+  .main { width:100%!important; max-width:none!important; padding:0!important; }
+  .user-create-form, .technical-form, .search, .backup-actions, .modal-backdrop,
+  .stock-actions, .technical-admin-controls, .technical-report-actions,
+  .design-previews, .design-grid, .login-error, .hint { display:none!important; }
+  .subpanel { break-inside:avoid-page; box-shadow:none!important; border:1px solid #d7dee5!important; }
+  .table-wrap { overflow:visible!important; width:100%!important; }
+  table { width:100%!important; border-collapse:collapse!important; table-layout:auto!important; }
+  thead { display:table-header-group!important; }
+  tfoot { display:table-footer-group!important; }
+  tr { break-inside:avoid!important; page-break-inside:avoid!important; }
+  th, td { border:1px solid #aab4be!important; color:#111!important; padding:5px!important; white-space:normal!important; overflow-wrap:anywhere!important; }
+  h1,h2,h3,h4,p,span,b,small { color:#111!important; }
+  .panel-head { break-after:avoid-page; }
+  .technical-report-card { break-inside:avoid-page; border:1px solid #aab4be!important; margin-bottom:8mm!important; }
+  .print-header,.print-footer { color:#111!important; }
+}
