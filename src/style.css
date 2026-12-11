@@ -173,3 +173,38 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;}
   button,.small-btn,select{touch-action:manipulation}
   .table-wrap{overscroll-behavior-x:contain}
 }
+
+
+/* App Designer: live theme and layout controls */
+.app-shell{font-size:var(--app-font-size,14px)}
+.app-shell .primary,.app-shell .nav-item.active{background-color:var(--app-accent,#174b6b)}
+.app-shell .panel,.app-shell .subpanel,.app-shell .stat-card,.app-shell .welcome,.app-shell .modal{border-radius:var(--app-radius,13px)}
+.app-shell .welcome{background:linear-gradient(110deg,var(--app-accent,#153b59),#1e5570)}
+.app-shell .sidebar-left{right:auto;left:0}
+.app-shell .sidebar-left~.main{margin-right:0;margin-left:258px}
+.app-shell .sidebar-left .nav-item.active{border-right:0;border-left:3px solid #d5a84d}
+.app-shell.hide-nav-en .nav-en,.app-shell.hide-nav-en .top-en,.app-shell.hide-nav-en .welcome-en{display:none!important}
+.app-shell.design-compact .panel{padding:14px}
+.app-shell.design-compact th,.app-shell.design-compact td{padding:8px 9px}
+.app-shell[data-theme="dark"]{background-color:#111d2a!important;color:#e7eef5}
+.app-shell[data-theme="dark"] .main{color:#e7eef5}
+.app-shell[data-theme="dark"] .topbar{border-color:#314354}
+.app-shell[data-theme="dark"] .panel,.app-shell[data-theme="dark"] .subpanel,.app-shell[data-theme="dark"] .stat-card,.app-shell[data-theme="dark"] .top-status,.app-shell[data-theme="dark"] .modal{background:#1b2b3b;border-color:#34495c;color:#e7eef5}
+.app-shell[data-theme="dark"] .panel h3,.app-shell[data-theme="dark"] .panel h4,.app-shell[data-theme="dark"] td,.app-shell[data-theme="dark"] td b,.app-shell[data-theme="dark"] .stat-card b{color:#e7eef5}
+.app-shell[data-theme="dark"] th{background:#24384a;color:#c1d0dc}
+.app-shell[data-theme="dark"] td{border-color:#304456}
+.app-shell[data-theme="dark"] .field,.app-shell[data-theme="dark"] .hint,.app-shell[data-theme="dark"] .panel-head p{color:#b5c5d3}
+.app-shell[data-theme="dark"] input,.app-shell[data-theme="dark"] select,.app-shell[data-theme="dark"] textarea{background:#132333;color:#e7eef5;border-color:#40576b}
+.app-shell[data-theme="dark"] .secondary,.app-shell[data-theme="dark"] .small-btn{background:#30475b;color:#e7eef5}
+.designer-panel .designer-section{padding:16px 0;border-top:1px solid #e8edf2}
+.designer-panel .designer-section h4{margin:0 0 12px;color:#214e6b;font-size:14px}
+.designer-actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 8px}
+.designer-actions button{min-height:43px}
+.app-shell[data-theme="dark"] .designer-panel .designer-section{border-color:#34495c}
+.app-shell[data-theme="dark"] .designer-panel .designer-section h4{color:#d8e8f4}
+@media(max-width:900px){
+ .app-shell .sidebar-left{left:auto;right:0}
+ .app-shell .sidebar-left~.main{margin-left:0;margin-right:0}
+ .app-shell .sidebar.sidebar-left{transform:translate3d(-105%,0,0)}
+ .app-shell .sidebar.sidebar-left.open{transform:translate3d(0,0,0)}
+}
