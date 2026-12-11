@@ -25,7 +25,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  const activeContact=contacts.find(c=>c.id===selected);
  const loadContacts=async()=>{
   try{
-   const snap=await getDocs(collection(db,"users"));
+   const snap=await getDocs(query(collection(db,"users"),where("status","==","active")));
    const all=snap.docs.map(d=>({id:d.id,...d.data()} as Contact)).filter(c=>c.status==="active"&&c.id!==userUid);
    const allowed=all.filter(c=>meAdmin||meStore||isAdminRole(c.role)||isStoreRole(c.role));
    setContacts(allowed.sort((a,b)=>(isAdminRole(a.role)?-1:isStoreRole(a.role)?1:2)-(isAdminRole(b.role)?-1:isStoreRole(b.role)?1:2)||String(a.username||a.email).localeCompare(String(b.username||b.email))));
