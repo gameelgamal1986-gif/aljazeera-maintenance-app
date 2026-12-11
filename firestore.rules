@@ -51,9 +51,25 @@ service cloud.firestore {
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.recipient == "مدير النظام"
         && request.resource.data.status == "submitted";
-      allow update: if isSystemAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "reviewedBy", "reviewedAt", "adminNotes"])
-        && request.resource.data.status == "reviewed";
+      allow update: if (
+        isSystemAdmin()
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "title", "reportDate", "equipment", "problem", "findings", "actions",
+          "spareParts", "recommendation", "status", "reviewedBy", "reviewedAt",
+          "adminNotes", "repliedBy", "repliedAt", "updatedAt", "lastEditedBy"
+        ])
+      ) || (
+        activeUser()
+        && request.auth.uid == resource.data.authorUid
+        && resource.data.status == "returned"
+        && request.resource.data.status == "submitted"
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "title", "reportDate", "equipment", "problem", "findings", "actions",
+          "spareParts", "recommendation", "status", "updatedAt", "lastEditedBy"
+        ])
+      );
       allow delete: if isSystemAdmin();
     }
     match /auditLogs/{entryId} {
