@@ -4,7 +4,7 @@ import { db } from "../firebase";
 import { MessageCircle, Send, RefreshCw, Search } from "lucide-react";
 
 type Contact={id:string;email:string;username:string;role:string;status:string};
-type Message={id:string;senderUid:string;recipientUid:string;senderName:string;recipientName:string;senderRole:string;recipientRole:string;text:string;participants:string[];createdAt?:any;readBy?:string[];kind?:"text"|"image"|"audio"};
+type Message={id:string;senderUid:string;recipientUid:string;senderName:string;recipientName:string;senderRole:string;recipientRole:string;text:string;participants:string[];createdAt?:any;readBy?:string[];kind?:"text"};
 const adminRoles=["admin","مدير عام"], storeRoles=["storekeeper","أمين المخزن"];
 const isAdminRole=(r:string)=>adminRoles.includes(r);
 const isStoreRole=(r:string)=>storeRoles.includes(r);
