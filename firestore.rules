@@ -20,7 +20,7 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام"]);
     }
     function isAdmin() {
-      return isSystemAdmin() || hasRole(["delegatedAdmin", "مدير مفوض"]);
+      return isSystemAdmin() || (hasRole(["delegatedAdmin", "مدير مفوض"]) && get(userPath()).data.permissions.canDeleteAll == true);
     }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
