@@ -17,13 +17,13 @@ service cloud.firestore {
       return activeUser() && userRole() in roles;
     }
     function isAdmin() {
-      return hasRole(["admin", "مدير عام"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
     }
     function canManageStock() {
-      return hasRole(["admin", "مدير عام", "storekeeper", "أمين المخزن"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
     }
 
     match /users/{uid} {
