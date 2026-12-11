@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
+import { getStorage } from "firebase/storage";
 import {
   initializeFirestore,
   persistentLocalCache
@@ -22,6 +23,8 @@ const adminUserCreationApp = initializeApp(firebaseConfig, "AljazeeraAdminUserCr
 export const adminUserCreationAuth = getAuth(adminUserCreationApp);
 
 // Firestore persistent cache enables offline reads and queued writes on this device.
+export const storage = getStorage(app);
+
 export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({})
 });
