@@ -233,3 +233,10 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
  tr{break-inside:avoid!important}
  .print-header,.print-footer{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+
+.technical-admin-controls{margin-top:12px;padding:12px;border:1px solid #d9e4ed;border-radius:10px;background:#f7fafc}
+.technical-admin-controls .field{display:block;margin:0 0 10px}
+.technical-admin-controls textarea{width:100%;box-sizing:border-box}
+.technical-admin-reply{padding:12px;border-right:3px solid #d28a25;background:#fff8ed;border-radius:8px}
+.technical-admin-reply small{display:block;margin-top:6px;color:#738497;font-size:10px}
