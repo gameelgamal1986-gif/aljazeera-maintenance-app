@@ -39,6 +39,20 @@ service cloud.firestore {
       allow update: if isSystemAdmin() || (hasRole(["technician", "فني"]) && resource.data.status == "returned" && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email);
       allow delete: if isAdmin();
     }
+    match /workOrders/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"])
+        && request.resource.data.createdBy is string
+        && request.resource.data.status in ["new", "planned"];
+      allow update: if canManageMaintenance()
+        || (hasRole(["technician", "فني"])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "status", "workDone", "failureCause", "partsUsed", "downtimeStart",
+            "downtimeEnd", "updatedAt", "updatedBy"
+          ])
+          && request.resource.data.status in ["in_progress", "pending_review", "returned"]);
+      allow delete: if isAdmin();
+    }
     match /faultLogs/{id} {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
