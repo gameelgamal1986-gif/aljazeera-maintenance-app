@@ -8,10 +8,10 @@ const permissions = [
   "android.permission.RECORD_AUDIO",
   "android.permission.MODIFY_AUDIO_SETTINGS"
 ];
-const missing = permissions.filter((permission) => !xml.includes(\`android:name="\${permission}"\`));
+const missing = permissions.filter((permission) => !xml.includes('android:name="' + permission + '"'));
 if (missing.length) {
-  const tags = missing.map((permission) => \`    <uses-permission android:name="\${permission}" />\`).join("\n");
-  xml = xml.replace(/(<manifest\b[^>]*>)/, \`$1\n\${tags}\`);
+  const tags = missing.map((permission) => '    <uses-permission android:name="' + permission + '" />').join("\n");
+  xml = xml.replace(/(<manifest\b[^>]*>)/, "$1\n" + tags);
   await writeFile(path, xml, "utf8");
 }
 console.log("Android camera, microphone and network permissions configured.");
