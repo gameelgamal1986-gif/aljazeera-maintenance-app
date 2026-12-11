@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { collection, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDocs, query, where, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
 type TechnicalReport = {
@@ -27,7 +27,8 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
 
  const load=async()=>{
   try{
-   const snap=await getDocs(collection(db,"technicalReports"));
+   const reportsRef=collection(db,"technicalReports");
+    const snap=await getDocs(isSystemAdmin?reportsRef:query(reportsRef,where("authorUid","==",userUid)));
    const rows=snap.docs.map(d=>({id:d.id,...d.data()} as TechnicalReport));
    setReports(rows.filter(r=>isSystemAdmin||r.authorUid===userUid).sort((a,b)=>String(b.reportDate||"").localeCompare(String(a.reportDate||""))||String(b.id).localeCompare(String(a.id))));
    setError("");
