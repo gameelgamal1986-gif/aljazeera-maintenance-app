@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent 
 import { collection, doc, getDocs, query, where, serverTimestamp, setDoc, updateDoc, arrayUnion, onSnapshot } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "../firebase";
-import { MessageCircle, Send, RefreshCw, Search, ImagePlus, Mic, MicOff, Phone, Video, PhoneOff, Camera, X, Paperclip } from "lucide-react";
+import { MessageCircle, Send, RefreshCw, Search, ImagePlus, Mic, MicOff, Phone, Video, PhoneOff, Camera } from "lucide-react";
 
 type Contact={id:string;email:string;username:string;role:string;status:string};
 type Message={id:string;senderUid:string;recipientUid:string;senderName:string;recipientName:string;senderRole:string;recipientRole:string;text:string;participants:string[];createdAt?:any;readBy?:string[];kind?:"text"|"image"|"audio";mediaUrl?:string;mediaType?:string;fileName?:string};
@@ -32,8 +32,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  const localVideo=useRef<HTMLVideoElement>(null), remoteVideo=useRef<HTMLVideoElement>(null);
  const localStream=useRef<MediaStream|null>(null), remoteStream=useRef<MediaStream|null>(null);
  const peer=useRef<RTCPeerConnection|null>(null), recorder=useRef<MediaRecorder|null>(null);
- const chunks=useRef<BlobPart[]>([]), seenCandidates=useRef<Set<string>>(new Set()), activeCallRef=useRef("");
- const meAdmin=isAdminRole(userRole), meStore=isStoreRole(userRole);
+ const chunks=useRef<BlobPart[]>([]), seenCandidates=useRef<Set<string>>(new Set());
  const activeContact=contacts.find(c=>c.id===selected);
  const myName=userEmail;
  const loadContacts=async()=>{
@@ -89,7 +88,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   localStream.current?.getTracks().forEach(t=>t.stop());localStream.current=null;
   remoteStream.current?.getTracks().forEach(t=>t.stop());remoteStream.current=null;
   if(localVideo.current)localVideo.current.srcObject=null;if(remoteVideo.current)remoteVideo.current.srcObject=null;
-  seenCandidates.current.clear();activeCallRef.current="";
+  seenCandidates.current.clear();
   if(updateState){setCallId("");setCallState("idle");setIncomingCall(null);}
  }
  async function createPeer(id:string,asCaller:boolean,mode:"audio"|"video"){
@@ -113,7 +112,7 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
    await setDoc(callRef,{callerUid:userUid,calleeUid:activeContact.id,callerName:myName,calleeName:activeContact.username||activeContact.email,mode,status:"preparing",callerCandidates:[],calleeCandidates:[],createdAt:serverTimestamp()});
    const pc=await createPeer(id,true,mode);const offer=await pc.createOffer();await pc.setLocalDescription(offer);
    await updateDoc(callRef,{offer:pc.localDescription?.toJSON(),status:"ringing"});
-   activeCallRef.current=id;setCallId(id);
+   setCallId(id);
   }catch(e){cleanupCall();setCallStatus("");setError("تعذر بدء المكالمة. اسمح باستخدام الكاميرا والميكروفون وتحقق من الاتصال.");}
  }
  async function acceptCall(){
