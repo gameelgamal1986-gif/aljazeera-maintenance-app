@@ -11,7 +11,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
-      - 'firestore.rules'
+      - 'firestore.rules'\n      - 'storage.rules'\n      - 'scripts/**'
       - 'README.md'
       - '.github/workflows/android-apk.yml'
 jobs:
