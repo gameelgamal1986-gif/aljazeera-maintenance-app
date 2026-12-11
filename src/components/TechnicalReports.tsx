@@ -3,134 +3,120 @@ import { collection, doc, getDocs, serverTimestamp, setDoc } from "firebase/fire
 import { db } from "../firebase";
 
 type TechnicalReport = {
-  id: string;
-  title: string;
-  reportDate: string;
-  equipment: string;
-  problem: string;
-  findings: string;
-  actions: string;
-  spareParts: string;
-  recommendation: string;
-  author: string;
-  authorRole: string;
-  authorUid: string;
-  recipient: string;
-  status: "submitted" | "reviewed";
-  createdAt?: any;
-  adminNotes?: string;
+  id:string; title:string; reportDate:string; equipment:string; problem:string; findings:string;
+  actions:string; spareParts:string; recommendation:string; author:string; authorRole:string;
+  authorUid:string; recipient:string; status:"submitted"|"reviewed"|"returned";
+  createdAt?:any; adminNotes?:string; repliedBy?:string; repliedAt?:any;
 };
+const allowedRoles=["admin","مدير عام","delegatedAdmin","مدير مفوض","technician","فني"];
+const roleLabel=(role:string)=>({admin:"مدير النظام","مدير عام":"مدير النظام",delegatedAdmin:"مدير مفوض","مدير مفوض":"مدير مفوض",technician:"فني","فني":"فني"} as Record<string,string>)[role]||role;
+const blank={title:"",reportDate:"",equipment:"",problem:"",findings:"",actions:"",spareParts:"",recommendation:""};
 
-const allowedRoles = ["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "technician", "فني"];
-const roleLabel = (role: string) => ({
-  admin: "مدير النظام", "مدير عام": "مدير النظام",
-  delegatedAdmin: "مدير مفوض", "مدير مفوض": "مدير مفوض",
-  technician: "فني", "فني": "فني"
-} as Record<string,string>)[role] || role;
+export default function TechnicalReports({userRole,userEmail,userUid,online}:{userRole:string;userEmail:string;userUid:string;online:boolean}){
+ const canWrite=allowedRoles.includes(userRole);
+ const isSystemAdmin=["admin","مدير عام"].includes(userRole);
+ const [reports,setReports]=useState<TechnicalReport[]>([]);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [printingId,setPrintingId]=useState("");
+ const [editing,setEditing]=useState<TechnicalReport|null>(null);
+ const [draft,setDraft]=useState(blank);
+ const [replies,setReplies]=useState<Record<string,string>>({});
+ const today=new Date().toISOString().slice(0,10);
 
-export default function TechnicalReports({ userRole, userEmail, userUid, online }:{
-  userRole:string; userEmail:string; userUid:string; online:boolean;
-}) {
-  const canWrite = allowedRoles.includes(userRole);
-  const isSystemAdmin = ["admin", "مدير عام"].includes(userRole);
-  const [reports,setReports] = useState<TechnicalReport[]>([]);
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
-  const [printingId,setPrintingId] = useState("");
-  const today = new Date().toISOString().slice(0,10);
+ const load=async()=>{
+  try{
+   const snap=await getDocs(collection(db,"technicalReports"));
+   const rows=snap.docs.map(d=>({id:d.id,...d.data()} as TechnicalReport));
+   setReports(rows.filter(r=>isSystemAdmin||r.authorUid===userUid).sort((a,b)=>String(b.reportDate||"").localeCompare(String(a.reportDate||""))||String(b.id).localeCompare(String(a.id))));
+   setError("");
+  }catch{setError("تعذر تحميل التقارير الفنية. تحقق من الاتصال وصلاحيات الحساب.");}
+ };
+ useEffect(()=>{void load();},[userUid,userRole]);
 
-  const load = async () => {
-    try {
-      const snap = await getDocs(collection(db,"technicalReports"));
-      const rows = snap.docs.map(d => ({id:d.id,...d.data()} as TechnicalReport));
-      setReports(rows.filter(r => isSystemAdmin || r.authorUid === userUid).sort((a,b) => String(b.reportDate||"").localeCompare(String(a.reportDate||"")) || String(b.id).localeCompare(String(a.id))));
-      setError("");
-    } catch {
-      setError("تعذر تحميل التقارير الفنية. تحقق من الاتصال وصلاحيات الحساب.");
-    }
+ const startEdit=(r?:TechnicalReport)=>{
+  if(r&&!isSystemAdmin&&!(r.authorUid===userUid&&r.status==="returned"))return;
+  setEditing(r||null);
+  setDraft(r?{title:r.title,reportDate:r.reportDate,equipment:r.equipment,problem:r.problem,findings:r.findings,actions:r.actions,spareParts:r.spareParts||"",recommendation:r.recommendation||""}:{...blank,reportDate:today});
+  setError("");setNotice("");
+  document.querySelector(".technical-form")?.scrollIntoView({behavior:"smooth",block:"start"});
+ };
+ const submit=async(e:FormEvent<HTMLFormElement>)=>{
+  e.preventDefault();
+  if(!canWrite||!online){setError("يلزم حساب مخول واتصال بالإنترنت لحفظ التقرير أو إرساله.");return;}
+  if(editing&&!isSystemAdmin&&!(editing.authorUid===userUid&&editing.status==="returned")){setError("يمكن للفني تعديل التقرير بعد إرجاعه إليه فقط.");return;}
+  if(!draft.title.trim()||!draft.equipment.trim()||!draft.problem.trim()||!draft.findings.trim()||!draft.actions.trim()){setError("أكمل عنوان التقرير والمعدة ووصف المشكلة والفحص والإجراءات.");return;}
+  const id=editing?.id||"TR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+  const report:TechnicalReport={
+   ...(editing||{} as TechnicalReport),id,...draft,title:draft.title.trim(),equipment:draft.equipment.trim(),
+   author:editing?.author||userEmail,authorRole:editing?.authorRole||roleLabel(userRole),authorUid:editing?.authorUid||userUid,
+   recipient:"مدير النظام",status:"submitted",lastEditedBy:userEmail,updatedAt:serverTimestamp()
   };
-  useEffect(()=>{ void load(); },[userUid,userRole]);
-
-  const submit = async (e:FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if(!canWrite){setError("هذا القسم متاح للفني ومدير النظام والمدير المفوض فقط.");return;}
-    if(!online){setError("إرسال التقرير إلى مدير النظام يتطلب اتصالاً بالإنترنت. لم يتم إرسال التقرير.");return;}
-    const form = new FormData(e.currentTarget);
-    const title = String(form.get("title")||"").trim();
-    const equipment = String(form.get("equipment")||"").trim();
-    const problem = String(form.get("problem")||"").trim();
-    const findings = String(form.get("findings")||"").trim();
-    const actions = String(form.get("actions")||"").trim();
-    const spareParts = String(form.get("spareParts")||"").trim();
-    const recommendation = String(form.get("recommendation")||"").trim();
-    const reportDate = String(form.get("reportDate")||today);
-    if(!title||!equipment||!problem||!findings||!actions){setError("أكمل عنوان التقرير والمعدة ووصف المشكلة والفحص والإجراءات.");return;}
-    const id = "TR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-    const report:TechnicalReport = {id,title,equipment,problem,findings,actions,spareParts,recommendation,reportDate,author:userEmail,authorRole:roleLabel(userRole),authorUid:userUid,recipient:"مدير النظام",status:"submitted"};
-    setBusy(true);setError("");setNotice("");
-    try {
-      await setDoc(doc(db,"technicalReports",id),{...report,createdAt:serverTimestamp()});
-      setReports(v=>[report,...v]);
-      e.currentTarget.reset();
-      setNotice("تم إرسال التقرير الفني إلى صندوق وارد مدير النظام بنجاح.");
-    } catch {
-      setError("لم يتم تأكيد الإرسال إلى مدير النظام. لم يُسجل التقرير كمرسل؛ تحقق من الاتصال وحاول مجدداً.");
-    } finally {setBusy(false);}
-  };
-
-  const markReviewed = async (report:TechnicalReport) => {
-    if(!isSystemAdmin || !online) return;
-    try {
-      await setDoc(doc(db,"technicalReports",report.id),{status:"reviewed",reviewedBy:userEmail,reviewedAt:serverTimestamp()},{merge:true});
-      setReports(v=>v.map(x=>x.id===report.id?{...x,status:"reviewed"}:x));
-    } catch { setError("تعذر تحديث حالة مراجعة التقرير."); }
-  };
-
-  const printOne = (id:string) => {
-    setPrintingId(id);
-    window.setTimeout(()=>window.print(),120);
-  };
-  useEffect(()=>{
-    const after = ()=>setPrintingId("");
-    window.addEventListener("afterprint",after);
-    return ()=>window.removeEventListener("afterprint",after);
-  },[]);
-
-  const sorted = useMemo(()=>reports,[reports]);
-  return <section className="technical-reports">
-    <section className="subpanel technical-form no-print">
-      <div className="panel-head"><div><h3>إعداد تقرير فني</h3><p>يُرسل التقرير بعد الحفظ إلى مدير النظام للمراجعة والمتابعة.</p></div><span className="status info">المستلم: مدير النظام</span></div>
-      {!canWrite && <p className="login-error">إنشاء التقارير متاح للفني ومدير النظام والمدير المفوض.</p>}
-      <form className="technical-report-form" onSubmit={submit}>
-        <label className="field">عنوان التقرير<input name="title" required placeholder="مثال: تقرير فحص ضاغط المجمدة رقم 3" disabled={!canWrite}/></label>
-        <label className="field">تاريخ التقرير<input name="reportDate" type="date" defaultValue={today} required disabled={!canWrite}/></label>
-        <label className="field">المعدة / الموقع<input name="equipment" required placeholder="اسم المعدة أو رقمها" disabled={!canWrite}/></label>
-        <label className="field">وصف العطل أو موضوع التقرير<textarea name="problem" rows={3} required placeholder="اشرح سبب إعداد التقرير..." disabled={!canWrite}/></label>
-        <label className="field">الفحص والنتائج<textarea name="findings" rows={3} required placeholder="القراءات والملاحظات ونتائج الفحص..." disabled={!canWrite}/></label>
-        <label className="field">الأعمال والإجراءات المنفذة<textarea name="actions" rows={3} required placeholder="الأعمال التي قام بها الفني..." disabled={!canWrite}/></label>
-        <label className="field">قطع الغيار والمواد المستخدمة<textarea name="spareParts" rows={2} placeholder="اسم القطعة والكمية، إن وجدت" disabled={!canWrite}/></label>
-        <label className="field">التوصيات والملاحظات<textarea name="recommendation" rows={3} placeholder="التوصيات المطلوبة من الإدارة..." disabled={!canWrite}/></label>
-        <div className="technical-submit-row"><small>معد التقرير: {userEmail} · {roleLabel(userRole)}</small><button className="primary" type="submit" disabled={!canWrite||busy||!online}>{busy?"جارٍ الإرسال...":"إرسال إلى مدير النظام"}</button></div>
-      </form>
-      {!online&&<p className="muted">أنت غير متصل؛ الإرسال متوقف حتى لا يظهر تقرير غير مستلم على أنه وصل للمدير.</p>}
-      {error&&<p className="login-error">{error}</p>}{notice&&<p className="status good">{notice}</p>}
-    </section>
-    <section className="subpanel">
-      <div className="panel-head"><div><h3>{isSystemAdmin?"صندوق وارد التقارير الفنية":"تقاريري الفنية"}</h3><p>{isSystemAdmin?"التقارير المرسلة من الفنيين والمدير المفوض":"التقارير التي أنشأتها وأرسلتها إلى مدير النظام"}</p></div><button type="button" className="secondary no-print" onClick={()=>void load()}>تحديث القائمة</button></div>
-      {sorted.map(r=><article key={r.id} className={"technical-report-card"+(printingId===r.id?" printing":"")}>
-        <div className="technical-report-title"><div><h4>{r.title}</h4><small>{r.reportDate} · {r.equipment}</small></div><span className={r.status==="reviewed"?"status good":"status info"}>{r.status==="reviewed"?"تمت المراجعة":"مرسل إلى مدير النظام"}</span></div>
-        <div className="technical-report-meta"><span>إعداد: {r.author}</span><span>الصفة: {r.authorRole}</span><span>المستلم: مدير النظام</span></div>
-        <div className="technical-report-body">
-          <div><b>موضوع التقرير / العطل</b><p>{r.problem}</p></div>
-          <div><b>الفحص والنتائج</b><p>{r.findings}</p></div>
-          <div><b>الإجراءات المنفذة</b><p>{r.actions}</p></div>
-          {r.spareParts&&<div><b>قطع الغيار والمواد</b><p>{r.spareParts}</p></div>}
-          {r.recommendation&&<div><b>التوصيات</b><p>{r.recommendation}</p></div>}
-        </div>
-        <div className="technical-report-actions no-print"><button className="secondary" type="button" onClick={()=>printOne(r.id)}>طباعة التقرير</button>{isSystemAdmin&&r.status!=="reviewed"&&<button className="small-btn" type="button" disabled={!online} onClick={()=>void markReviewed(r)}>تأكيد المراجعة</button>}</div>
-      </article>)}
-      {!sorted.length&&<div className="empty">لا توجد تقارير فنية مسجلة حتى الآن.</div>}
-    </section>
-  </section>;
+  setBusy(true);setError("");setNotice("");
+  try{
+   await setDoc(doc(db,"technicalReports",id),editing?report:{...report,createdAt:serverTimestamp()},{merge:!!editing});
+   setReports(v=>editing?v.map(x=>x.id===id?{...report,status:"submitted"}:x):[report,...v]);
+   setEditing(null);setDraft({...blank,reportDate:today});
+   setNotice(editing?"تم تحديث التقرير وإعادة إرساله إلى مدير النظام.":"تم إرسال التقرير الفني إلى مدير النظام بنجاح.");
+  }catch{setError("لم يتم تأكيد الحفظ أو الإرسال. تحقق من الاتصال والصلاحيات ثم حاول مجدداً.");}
+  finally{setBusy(false);}
+ };
+ const reply=async(r:TechnicalReport,decision:"returned"|"reviewed")=>{
+  if(!isSystemAdmin||!online)return;
+  const note=(replies[r.id]||"").trim();
+  if(decision==="returned"&&!note){setError("اكتب ملاحظة توضح سبب إرجاع التقرير للفني.");return;}
+  setBusy(true);setError("");setNotice("");
+  try{
+   const update={status:decision,adminNotes:note,repliedBy:userEmail,repliedAt:serverTimestamp(),reviewedBy:decision==="reviewed"?userEmail:"",reviewedAt:decision==="reviewed"?serverTimestamp():null};
+   await setDoc(doc(db,"technicalReports",r.id),update,{merge:true});
+   setReports(v=>v.map(x=>x.id===r.id?{...x,...update,status:decision,adminNotes:note,repliedBy:userEmail}:x));
+   setNotice(decision==="returned"?"تم إرجاع التقرير إلى الفني مع الملاحظة.":"تم اعتماد مراجعة التقرير.");
+  }catch{setError("تعذر إرسال الرد أو تحديث حالة التقرير.");}
+  finally{setBusy(false);}
+ };
+ const printOne=(id:string)=>{setPrintingId(id);window.setTimeout(()=>window.print(),120);};
+ useEffect(()=>{const after=()=>setPrintingId("");window.addEventListener("afterprint",after);return()=>window.removeEventListener("afterprint",after);},[]);
+ const sorted=useMemo(()=>reports,[reports]);
+ return <section className="technical-reports">
+  <section className="subpanel technical-form no-print">
+   <div className="panel-head"><div><h3>{editing?(isSystemAdmin?"تعديل التقرير الفني":"تعديل التقرير المُعاد"):"إعداد تقرير فني"}</h3><p>يُرسل إلى مدير النظام، ويمكنه الرد أو إرجاعه للفني لاستكماله.</p></div><span className="status info">المستلم: مدير النظام</span></div>
+   {!canWrite&&<p className="login-error">إنشاء التقارير متاح للفني ومدير النظام والمدير المفوض.</p>}
+   {editing&&!isSystemAdmin&&<p className="status warn">هذا التقرير أُعيد إليك للتعديل؛ بعد الحفظ سيعود إلى مدير النظام.</p>}
+   <form className="technical-report-form" onSubmit={submit}>
+    <label className="field">عنوان التقرير<input value={draft.title} onChange={e=>setDraft(v=>({...v,title:e.target.value}))} required disabled={!canWrite}/></label>
+    <label className="field">تاريخ التقرير<input type="date" value={draft.reportDate} onChange={e=>setDraft(v=>({...v,reportDate:e.target.value}))} required disabled={!canWrite}/></label>
+    <label className="field">المعدة / الموقع<input value={draft.equipment} onChange={e=>setDraft(v=>({...v,equipment:e.target.value}))} required disabled={!canWrite}/></label>
+    <label className="field">وصف العطل أو موضوع التقرير<textarea rows={3} value={draft.problem} onChange={e=>setDraft(v=>({...v,problem:e.target.value}))} required disabled={!canWrite}/></label>
+    <label className="field">الفحص والنتائج<textarea rows={3} value={draft.findings} onChange={e=>setDraft(v=>({...v,findings:e.target.value}))} required disabled={!canWrite}/></label>
+    <label className="field">الأعمال والإجراءات المنفذة<textarea rows={3} value={draft.actions} onChange={e=>setDraft(v=>({...v,actions:e.target.value}))} required disabled={!canWrite}/></label>
+    <label className="field">قطع الغيار والمواد المستخدمة<textarea rows={2} value={draft.spareParts} onChange={e=>setDraft(v=>({...v,spareParts:e.target.value}))} disabled={!canWrite}/></label>
+    <label className="field">التوصيات والملاحظات<textarea rows={3} value={draft.recommendation} onChange={e=>setDraft(v=>({...v,recommendation:e.target.value}))} disabled={!canWrite}/></label>
+    <div className="technical-submit-row"><small>معد التقرير: {editing?.author||userEmail} · {editing?.authorRole||roleLabel(userRole)}</small><div className="technical-report-actions"><button className="primary" type="submit" disabled={!canWrite||busy||!online}>{busy?"جارٍ الحفظ...":editing?"حفظ التعديلات وإعادة الإرسال":"إرسال إلى مدير النظام"}</button>{editing&&<button className="secondary" type="button" onClick={()=>startEdit()}>إلغاء</button>}</div></div>
+   </form>
+   {!online&&<p className="muted">الإرسال والتعديل يتطلبان اتصالاً حتى لا يظهر تقرير غير محفوظ على أنه أُرسل.</p>}
+   {error&&<p className="login-error">{error}</p>}{notice&&<p className="status good">{notice}</p>}
+  </section>
+  <section className="subpanel">
+   <div className="panel-head"><div><h3>{isSystemAdmin?"صندوق وارد التقارير الفنية":"تقاريري الفنية"}</h3><p>{isSystemAdmin?"راجع التقارير، اكتب ردك، أو أعد التقرير للفني لاستكماله.":"تابع حالة تقاريرك ورد مدير النظام، وعدّل التقارير التي أُعيدت إليك."}</p></div><button type="button" className="secondary no-print" onClick={()=>void load()}>تحديث القائمة</button></div>
+   {sorted.map(r=><article key={r.id} className={"technical-report-card"+(printingId===r.id?" printing":"")}>
+    <div className="technical-report-title"><div><h4>{r.title}</h4><small>{r.reportDate} · {r.equipment}</small></div><span className={r.status==="reviewed"?"status good":r.status==="returned"?"status warn":"status info"}>{r.status==="reviewed"?"تمت المراجعة":r.status==="returned"?"مُعاد إلى الفني":"بانتظار مراجعة المدير"}</span></div>
+    <div className="technical-report-meta"><span>إعداد: {r.author}</span><span>الصفة: {r.authorRole}</span><span>المستلم: مدير النظام</span></div>
+    <div className="technical-report-body">
+     <div><b>موضوع التقرير / العطل</b><p>{r.problem}</p></div><div><b>الفحص والنتائج</b><p>{r.findings}</p></div><div><b>الإجراءات المنفذة</b><p>{r.actions}</p></div>
+     {r.spareParts&&<div><b>قطع الغيار والمواد</b><p>{r.spareParts}</p></div>}{r.recommendation&&<div><b>التوصيات</b><p>{r.recommendation}</p></div>}
+     {r.adminNotes&&<div className="technical-admin-reply"><b>رد مدير النظام / ملاحظات المراجعة</b><p>{r.adminNotes}</p><small>الرد بواسطة: {r.repliedBy||"مدير النظام"}</small></div>}
+    </div>
+    <div className="technical-report-actions no-print">
+     <button className="secondary" type="button" onClick={()=>printOne(r.id)}>طباعة التقرير</button>
+     {(isSystemAdmin||(r.authorUid===userUid&&r.status==="returned"))&&<button className="secondary" type="button" onClick={()=>startEdit(r)}>تعديل التقرير</button>}
+    </div>
+    {isSystemAdmin&&r.status==="submitted"&&<div className="technical-admin-controls no-print">
+     <label className="field">رد المدير / سبب الإرجاع<textarea rows={2} value={replies[r.id]||""} onChange={e=>setReplies(v=>({...v,[r.id]:e.target.value}))} placeholder="اكتب الملاحظات أو المطلوب من الفني..."/></label>
+     <div className="technical-report-actions"><button type="button" className="secondary" disabled={!online||busy} onClick={()=>void reply(r,"returned")}>إرجاع إلى الفني مع الرد</button><button type="button" className="primary" disabled={!online||busy} onClick={()=>void reply(r,"reviewed")}>اعتماد المراجعة</button></div>
+    </div>}
+   </article>)}
+   {!sorted.length&&<div className="empty">لا توجد تقارير فنية مسجلة حتى الآن.</div>}
+  </section>
+ </section>;
 }
