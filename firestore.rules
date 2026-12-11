@@ -83,8 +83,9 @@ service cloud.firestore {
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if isSystemAdmin();
-      allow update, delete: if isSystemAdmin();
+      allow create: if (request.resource.data.type == "صرف" && isSystemAdmin())
+        || (request.resource.data.type in ["استلام", "جرد"] && canManageStock());
+      allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
