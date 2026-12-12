@@ -9,10 +9,21 @@ const KEY_STATION="aljazeera-cooling-station-daily-v1", KEY_FREEZER3="aljazeera-
 const read=(key:string):LogRow[]=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}};
 const readQueue=():any[]=>{try{return JSON.parse(localStorage.getItem(OUTBOX)||"[]")}catch{return []}};
 const fieldsStation=[
- ["cold1","Cold Store 1 °C"],["cold2","Cold Store 2 °C"],["cold3a","Cold Store 3-1 °C"],["cold3b","Cold Store 3-2 °C"],["cold8a","Cold Store 8-1 °C"],["cold8b","Cold Store 8-2 °C"],["cold16a","Cold Store 16-1 °C"],["cold16b","Cold Store 16-2 °C"],["cold17a","Cold Store 17-1 °C"],["cold17b","Cold Store 17-2 °C"],
- ["suctPress1","Compressor 1 Suction Press"],["intermediate1","Compressor 1 Intermediate Press"],["oilPress1","Compressor 1 Oil Press"],["dischPress1","Compressor 1 Discharge Press"],["oilLevel1","Compressor 1 Oil Level"],["motorAmp1","Compressor 1 Motor Amp"],["capacity1","Compressor 1 Capacity %"],
- ["suctPress2","Compressor 2 Suction Press"],["intermediate2","Compressor 2 Intermediate Press"],["oilPress2","Compressor 2 Oil Press"],["dischPress2","Compressor 2 Discharge Press"],["oilLevel2","Compressor 2 Oil Level"],["motorAmp2","Compressor 2 Motor Amp"],["capacity2","Compressor 2 Capacity %"],
- ["flakeSuction","Flake Ice Maker Suction Press"],["flakeDischarge","Flake Ice Maker Discharge Press"],["flakeOil","Flake Ice Maker Oil Press"],["flakeOilLevel","Flake Ice Maker Oil Level"],["flakeAmp","Flake Ice Maker Motor Amp"],["flakeCapacity","Flake Ice Maker Capacity %"],["plateSuction1","Plate Freezer 1 Suction Press"],["plateDischarge1","Plate Freezer 1 Discharge Press"],["plateOil1","Plate Freezer 1 Oil Level"],["plateSuction2","Plate Freezer 2 Suction Press"],["plateDischarge2","Plate Freezer 2 Discharge Press"],["plateOil2","Plate Freezer 2 Oil Level"],["roomTemp","Room Temperature °C"],["oilAdded","Oil Added"],["maintenance","Maintenance Remark"]
+ // Cold-store temperatures shown in the company Daily Log Book
+ ["cold1","Cold Store 1 Temperature °C"],["cold2","Cold Store 2 Temperature °C"],
+ ["cold3a","Cold Store 3 · Unit 1 Temperature °C"],["cold3b","Cold Store 3 · Unit 2 Temperature °C"],
+ ["cold8a","Cold Store 8 · Unit 1 Temperature °C"],["cold8b","Cold Store 8 · Unit 2 Temperature °C"],
+ ["cold16a","Cold Store 16 · Unit 1 Temperature °C"],["cold16b","Cold Store 16 · Unit 2 Temperature °C"],
+ ["chillerTemp","Chiller Temperature °C"],
+ // Plate Freezer — Unit 1 and Unit 2
+ ["plateUnit1Suction","Plate Freezer Unit 1 · Suction Pressure"],["plateUnit1Discharge","Plate Freezer Unit 1 · Discharge Pressure"],["plateUnit1OilLevel","Plate Freezer Unit 1 · Oil Level"],
+ ["plateUnit2Suction","Plate Freezer Unit 2 · Suction Pressure"],["plateUnit2Discharge","Plate Freezer Unit 2 · Discharge Pressure"],["plateUnit2OilLevel","Plate Freezer Unit 2 · Oil Level"],
+ // Plate Freezer operating readings
+ ["plateRoomTemp","Plate Freezer · Room Temperature °C"],["plateSuction","Plate Freezer · Suction Pressure"],["plateLMPress","Plate Freezer · L.M. Pressure"],["plateOilPress","Plate Freezer · Oil Pressure"],["plateDischarge","Plate Freezer · Discharge Pressure"],["plateMotorAmp","Plate Freezer · Motor Amp"],["plateCapacity","Plate Freezer · Capacity %"],["plateOilLevel","Plate Freezer · Oil Level"],["plateInletTemp","Plate Freezer · Inlet Temperature °C"],
+ // Flake Ice Maker
+ ["flakeSuction","Flake Ice Maker · Suction Pressure"],["flakeDischarge","Flake Ice Maker · Discharge Pressure"],["flakeOilPress","Flake Ice Maker · Oil Pressure"],["flakeOilLevel","Flake Ice Maker · Oil Level"],["flakeMotorAmp","Flake Ice Maker · Motor Amp"],["flakeCapacity","Flake Ice Maker · Capacity %"],
+ // Oil added and maintenance record
+ ["oilMachineCode","Oil Added · Machine Code"],["oilType","Oil Added · Oil Type"],["oilQuantity","Oil Added · Quantity"],["maintenance","Maintenance Remark"]
 ] as const;
 const fieldsFreezer=[
  ["suctionTemp","Suction Temperature °C"],["suctionPress","Suction Pressure"],["dischargeTemp","Discharge Temperature °C"],["dischargePress","Discharge Pressure"],["oilPress","Oil Pressure"],["oilTemp","Oil Temperature °C"],["oilLevel","Oil Level"],["interInlet","Intermediate Cooler Inlet Temp °C"],["interOutlet","Intermediate Cooler Outlet Temp °C"],["interPressure","Intermediate Cooler Pressure"],["capacity","Capacity %"],["current","Motor Current A"],["hours","Running Hours"],["roomTemp","Freezing Room Temperature °C"]
