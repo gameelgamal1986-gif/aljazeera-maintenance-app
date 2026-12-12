@@ -51,7 +51,6 @@ export default function DailyCondenserChecks({userRole,userEmail,userUid,online}
  <button className="primary" type="submit">{editing?"حفظ التعديل":"حفظ فحص الوردية"}</button>{editing&&<button type="button" className="secondary" onClick={()=>setEditing("")}>إلغاء التعديل</button>}
  </form>}
  {message&&<p className="hint">{message}</p>}
- </div>
  <h3 className="section-title">السجلات المحفوظة ({shown.length})</h3>
  <div className="table-wrap"><table><thead><tr><th>Date</th><th>Shift</th><th>Operator</th><th>Readings</th><th>Maintenance Remark</th><th>Actions</th></tr></thead><tbody>{shown.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.shift}</td><td>{x.operatorName}</td><td>{x.readings?.length||0} · {x.readings?.map(v=>v.time).join(", ")}</td><td>{x.maintenanceRemark||"—"}</td><td>{admin&&<><button type="button" className="small-btn" onClick={()=>edit(x)}>تعديل</button> <button type="button" className="small-btn danger-btn" onClick={()=>remove(x)}>حذف</button></>}</td></tr>)}</tbody></table>{!shown.length&&<div className="empty">لا توجد فحوصات مسجلة.</div>}</div>
  <p className="hint">TDS المثالي: 300–500. عند تجاوز 800 يظهر تنبيه بضرورة تصريف جزء من مياه الحوض. Supervisor: عرض فقط.</p>
