@@ -3,7 +3,7 @@ import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc } from "fi
 import { db } from "../firebase";
 
 type Reading = { id:string; time:string; c1:Record<string,string>; c2:Record<string,string>; ro:Record<string,string> };
-type Check = { id:string; date:string; shift:string; operatorName:string; operatorEmail:string; readings:Reading[]; maintenanceRemark:string; chemicalAdded:string; chemicalQuantity:string; signature:string; createdAt?:unknown };
+type Check = { id:string; ownerUid?:string; date:string; shift:string; operatorName:string; operatorEmail:string; readings:Reading[]; maintenanceRemark:string; chemicalAdded:string; chemicalQuantity:string; signature:string; createdAt?:unknown };
 const COLLECTION="dailyCondenserChecks", CACHE="aljazeera-daily-condenser-checks-v1";
 const shiftOptions=[{value:"1",label:"1 · 08:00 - 16:00"},{value:"2",label:"2 · 16:00 - 00:00"},{value:"3",label:"3 · 00:00 - 08:00"}];
 const cFields=[["tds","Water TDS"],["ph","Water pH"],["level","Water Level in Basin"],["inlet","Inlet Water Temp (C)"],["outlet","Outlet Water Temp (C)"],["pressure","Condensing Pressure (Bar)"]] as const;
@@ -12,7 +12,7 @@ const blankReading=(time="08:00"):Reading=>({id:Date.now().toString(36)+Math.ran
 const today=()=>new Date().toISOString().slice(0,10);
 const readCache=():Check[]=>{try{return JSON.parse(localStorage.getItem(CACHE)||"[]")}catch{return []}};
 const roleIs=(role:string,values:string[])=>values.includes(role.trim().toLowerCase());
-export default function DailyCondenserChecks({userRole,userEmail,online}:{userRole:string;userEmail:string;online:boolean}){
+export default function DailyCondenserChecks({userRole,userEmail,userUid,online}:{userRole:string;userEmail:string;userUid:string;online:boolean}){
  const admin=roleIs(userRole,["admin","مدير عام","delegatedadmin","مدير مفوض"]);
  const operator=roleIs(userRole,["operator","مشغل","technician","فني"]);
  const supervisor=roleIs(userRole,["supervisor","مشرف الصيانة","maintenanceSupervisor"]);
@@ -23,7 +23,7 @@ export default function DailyCondenserChecks({userRole,userEmail,online}:{userRo
  useEffect(()=>{if(!online)return;let live=true;(async()=>{try{const snap=await getDocs(collection(db,COLLECTION));if(!live)return;const remote=snap.docs.map(d=>({...d.data(),id:d.id} as Check));setRecords(old=>{const map=new Map(old.map(x=>[x.id,x]));remote.forEach(x=>map.set(x.id,x));return [...map.values()].sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift))})}catch(e){console.warn("تعذر تحميل فحوصات الكندنسر",e);setMessage("تعذر تحميل السجلات السحابية؛ البيانات المحلية محفوظة.")}})();return()=>{live=false}},[online]);
  const updateReading=(id:string,group:"c1"|"c2"|"ro",key:string,value:string)=>setReadings(old=>old.map(r=>r.id===id?{...r,[group]:{...r[group],[key]:value}}:r));
  const save=async(e:FormEvent)=>{e.preventDefault();if(!canAdd)return;if(!date||!shift||!operatorName.trim()){setMessage("أكمل التاريخ والوردية واسم المشغل.");return}if(operator&&!admin&&records.some(x=>x.date===date&&x.shift===shift&&x.operatorEmail!==userEmail)){setMessage("هذه الوردية مسجلة بالفعل. لا يمكنك إضافة وردية مستخدم آخر.");return}
- const id=editing||date+"_SHIFT_"+shift;const item:Check={id,date,shift,operatorName:operatorName.trim(),operatorEmail:userEmail,readings,maintenanceRemark:remark,chemicalAdded:chemical,chemicalQuantity:chemicalQty,signature,createdAt:new Date().toISOString()};
+ const id=editing||date+"_SHIFT_"+shift;const item:Check={id,date,shift,operatorName:operatorName.trim(),operatorEmail:userEmail,ownerUid:userUid,readings,maintenanceRemark:remark,chemicalAdded:chemical,chemicalQuantity:chemicalQty,signature,createdAt:new Date().toISOString()};
  setRecords(old=>[item,...old.filter(x=>x.id!==id)]);setEditing("");
  try{if(!online)throw new Error("offline");await setDoc(doc(db,COLLECTION,id),{...item,updatedAt:serverTimestamp()},{merge:true});setMessage("تم حفظ فحص الوردية في السحابة.")}catch(err){if(!online){setMessage("حُفظ محلياً لعدم توفر الإنترنت، وستحتاج مزامنته عند عودة الاتصال.");}else{setRecords(old=>old.filter(x=>x.id!==id));setMessage("رفض Firebase حفظ الفحص: "+(err instanceof Error?err.message:"صلاحيات غير كافية"));return}}
  setReadings([blankReading()]);setRemark("");setChemical("");setChemicalQty("");setSignature("");
@@ -44,7 +44,7 @@ export default function DailyCondenserChecks({userRole,userEmail,online}:{userRo
  <div className="design-grid"><div><h4>Condenser 1</h4>{cFields.map(([k,l])=><label className="field" key={k}>{l}<input value={r.c1[k]||""} onChange={e=>updateReading(r.id,"c1",k,e.target.value)}/></label>)}<label className="field">Fan Running<select value={r.c1.fan||""} onChange={e=>updateReading(r.id,"c1","fan",e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select></label><label className="field">Spray Pump Running<select value={r.c1.pump||""} onChange={e=>updateReading(r.id,"c1","pump",e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select></label></div>
  <div><h4>Condenser 2</h4>{cFields.map(([k,l])=><label className="field" key={k}>{l}<input value={r.c2[k]||""} onChange={e=>updateReading(r.id,"c2",k,e.target.value)}/></label>)}<label className="field">Fan Running<select value={r.c2.fan||""} onChange={e=>updateReading(r.id,"c2","fan",e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select></label><label className="field">Spray Pump Running<select value={r.c2.pump||""} onChange={e=>updateReading(r.id,"c2","pump",e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select></label></div>
  <div><h4>RO Plant</h4>{roFields.map(([k,l])=><label className="field" key={k}>{l}<input value={r.ro[k]||""} onChange={e=>updateReading(r.id,"ro",k,e.target.value)}/></label>)}</div></div>
- {[["c1",r.c1],["c2",r.c2]].map(([g,v]:any)=>Number(v.tds)>800&&<p className="login-error" key={g}>تنبيه: {g==="c1"?"Condenser 1":"Condenser 2"} TDS أعلى من 800 — يجب تصريف جزء من مياه الحوض.</p>)}
+ {[["c1",r.c1],["c2",r.c2]].map(([g,v]:any)=>Number(v.tds)>800?<p className="login-error" key={g}>تنبيه: {g==="c1"?"Condenser 1":"Condenser 2"} TDS أعلى من 800 — يجب تصريف جزء من مياه الحوض.</p>:Number(v.tds)>500?<p className="hint" key={g}>{g==="c1"?"Condenser 1":"Condenser 2"} TDS خارج المجال المثالي 300–500.</p>:null)}
  </div>)}
  <button type="button" className="secondary" onClick={()=>setReadings(old=>[...old,blankReading()])}>＋ إضافة قراءة بوقت آخر</button>
  <div className="design-grid"><label className="field">Maintenance Remark<textarea rows={4} value={remark} onChange={e=>setRemark(e.target.value)}/></label><div><label className="field">Chemical Added (Anti-scale / Anti-rust)<input value={chemical} onChange={e=>setChemical(e.target.value)} placeholder="مانع ترسيب / مانع صدأ"/></label><label className="field">Quantity<input value={chemicalQty} onChange={e=>setChemicalQty(e.target.value)}/></label><label className="field">Operator Signature<input value={signature} onChange={e=>setSignature(e.target.value)}/></label></div></div>
