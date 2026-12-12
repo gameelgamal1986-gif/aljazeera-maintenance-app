@@ -140,7 +140,10 @@ export default function App(){
   if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن حالياً.");return}
   const partId=prompt("أدخل رمز الصنف المطلوب كما يظهر في جدول المخزن:\n"+store.parts.map(p=>p.code+" - "+p.name).join("\n"));
   if(!partId)return;
-  const normalizePartCode=(v:string)=>v.normalize("NFKC").replace(/[\\s\\u200e\\u200f-]/g,"").toUpperCase();\n  const entered=normalizePartCode(partId.trim());\n  const part=store.parts.find(p=>p.id===partId.trim()||normalizePartCode(p.code)===entered||normalizePartCode(p.name)===entered);
+  const normalizePartCode=(v:string)=>v.normalize("NFKC").replace(/[\s\u200e\u200f-]/g,"").toUpperCase();
+  const entered=normalizePartCode(partId.trim());
+  const part=store.parts.find(p=>p.id===partId.trim()||normalizePartCode(p.code)===entered||normalizePartCode(p.name)===entered);
+  
   if(!part){alert("لم يتم العثور على الصنف. استخدم رمز الصنف الصحيح.");return}
   const raw=prompt("الكمية المطلوبة من "+part.name+":");
   if(raw===null)return;
@@ -189,7 +192,10 @@ export default function App(){
   if(!canManageStock){alert("إنشاء طلب شراء متاح لأمين المخزن أو الإدارة المخوّلة.");return}
   if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن.");return}
   const partId=prompt("أدخل رمز الصنف المطلوب شراؤه:\n"+store.parts.map(p=>p.code+" - "+p.name).join("\n"));if(!partId)return;
-  const normalizePartCode=(v:string)=>v.normalize("NFKC").replace(/[\\s\\u200e\\u200f-]/g,"").toUpperCase();\n  const entered=normalizePartCode(partId.trim());\n  const part=store.parts.find(p=>p.id===partId.trim()||normalizePartCode(p.code)===entered||normalizePartCode(p.name)===entered);if(!part){alert("لم يتم العثور على الصنف.");return}
+  const normalizePartCode=(v:string)=>v.normalize("NFKC").replace(/[\s\u200e\u200f-]/g,"").toUpperCase();
+  const entered=normalizePartCode(partId.trim());
+  const part=store.parts.find(p=>p.id===partId.trim()||normalizePartCode(p.code)===entered||normalizePartCode(p.name)===entered);
+  if(!part){alert("لم يتم العثور على الصنف.");return}
   const raw=prompt("الكمية المطلوب شراؤها من "+part.name+":");if(raw===null)return;const quantity=Number(raw);if(!Number.isInteger(quantity)||quantity<=0){alert("أدخل كمية صحيحة أكبر من صفر.");return}
   const note=prompt("سبب الشراء أو رقم طلب الصرف المرتبط (اختياري):")||"";const id="MAN-"+Date.now();const item:PurchaseRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,status:"pending",trigger:"manual",requestedBy:userEmail};
   try{await setDoc(doc(db,"purchaseRequests",id),{...item,note,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});setPurchaseRequests(v=>[item,...v]);recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+note);alert("تم إنشاء طلب الشراء اليدوي ومزامنته.");}
