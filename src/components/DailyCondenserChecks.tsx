@@ -14,7 +14,7 @@ const readCache=():Check[]=>{try{return JSON.parse(localStorage.getItem(CACHE)||
 const roleIs=(role:string,values:string[])=>values.includes(role.trim().toLowerCase());
 export default function DailyCondenserChecks({userRole,userEmail,userUid,online}:{userRole:string;userEmail:string;userUid:string;online:boolean}){
  const admin=roleIs(userRole,["admin","مدير عام","delegatedadmin","مدير مفوض"]);
- const operator=roleIs(userRole,["operator","مشغل","technician","فني"]);
+ const operator=roleIs(userRole,["operator","مشغل"]);
  const supervisor=roleIs(userRole,["supervisor","مشرف الصيانة","maintenanceSupervisor"]);
  const canAdd=admin||operator;
  const [records,setRecords]=useState<Check[]>(readCache);
