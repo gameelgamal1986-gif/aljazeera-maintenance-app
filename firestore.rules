@@ -206,6 +206,14 @@ service cloud.firestore {
       allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow delete: if isAdmin();
     }
+    match /dailyCondenserChecks/{id} {
+      allow read: if activeUser();
+      allow create: if isSystemAdmin()
+        || (hasRole(["operator", "مشغل"])
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.operatorEmail == request.auth.token.email);
+      allow update, delete: if isSystemAdmin();
+    }
     match /freezer3DailyLogs/{id} {
       allow read: if activeUser();
       allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
