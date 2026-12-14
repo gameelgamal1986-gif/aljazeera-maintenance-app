@@ -174,7 +174,7 @@ export default function App(){
     transaction.set(txRef,{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,requestId:id,date:new Date().toISOString(),createdAt:serverTimestamp()});
     const minimum=Math.max(1,Number(partSnap.data().min??partSnap.data().minimumQuantity??0));
     if(after<=minimum&&(!purchaseSnap.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
-     transaction.set(purchaseRef,{id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),sourceRequestId:id},{merge:true});
+     transaction.set(purchaseRef,{id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_minimum_two",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),sourceRequestId:id},{merge:true});
      createPurchase=true;
     }
    });
