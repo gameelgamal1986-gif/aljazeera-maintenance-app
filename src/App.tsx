@@ -263,9 +263,8 @@ export default function App(){
     if(!Number.isFinite(before)||before<0)throw new Error("رصيد الصنف المخزن غير صالح.");
     after=kind==="جرد"?amount:before+amount;
     changed=kind==="جرد"?Math.abs(after-before):amount;
-    const minimum=Math.max(1,Number(data.min??data.minimumQuantity??data.minQuantity??data.minimum??data.reorderLevel??part.min??0));
-    let purchaseSnap=null;
-    if(after<=minimum)purchaseSnap=await transaction.get(purchaseRef);
+    const rawMinimum=Number(data.min??data.minimumQuantity??data.minQuantity??data.minimum??data.reorderLevel??part.min??0);const minimum=Number.isFinite(rawMinimum)?Math.max(1,rawMinimum):1;
+    const purchaseSnap=await transaction.get(purchaseRef);
     transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
     transaction.set(txRef,{id:txId,partId:part.id,partName:part.name,type:kind,quantity:changed,before,after,by:userEmail,date:new Date().toISOString(),createdAt:serverTimestamp()});
     if(after<=minimum&&(!purchaseSnap?.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
