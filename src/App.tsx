@@ -172,14 +172,15 @@ export default function App(){
     transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
     transaction.update(requestRef,{status:"approved",approvedBy:userEmail,approvedAt:serverTimestamp(),approvedByUid:auth.currentUser?.uid||""});
     transaction.set(txRef,{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,requestId:id,date:new Date().toISOString(),createdAt:serverTimestamp()});
-    if(after===0&&(!purchaseSnap.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
+    const minimum=Math.max(1,Number(partSnap.data().min??partSnap.data().minimumQuantity??0));
+    if(after<=minimum&&(!purchaseSnap.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
      transaction.set(purchaseRef,{id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),sourceRequestId:id},{merge:true});
      createPurchase=true;
     }
    });
    setStore(s=>({...s,parts:s.parts.map(p=>p.id===request.partId?{...p,quantity:after}:p),transactions:[{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,date:new Date().toISOString()},...s.transactions]}));
    setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"approved",approvedBy:userEmail}:r));recordAudit("اعتماد طلب صرف",request.partCode,request.quantity+" "+request.unit);
-   if(createPurchase){const pr:PurchaseRequest={id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==pr.id)]);alert("تم اعتماد الصرف وخصم المخزون. وصل الرصيد إلى صفر، فتم إنشاء طلب شراء تلقائي بكمية 2.");}
+   if(createPurchase){const pr:PurchaseRequest={id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_minimum_two"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==pr.id)]);alert("تم اعتماد الصرف وخصم المخزون. وصل الرصيد إلى الحد الأدنى، فتم إنشاء طلب شراء تلقائي بكمية 2.");}
    else alert("تم اعتماد الطلب وخصم الكمية وتسجيل حركة المخزن.");
   }catch(err){alert(err instanceof Error?err.message:"تعذر اعتماد الطلب. لم يتم تغيير الرصيد.");}
  };
