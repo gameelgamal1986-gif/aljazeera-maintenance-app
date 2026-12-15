@@ -39,7 +39,7 @@ service cloud.firestore {
     match /maintenanceExecutionReports/{id} {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email;
-      allow update: if isSystemAdmin() || (hasRole(["technician", "فني"]) && resource.data.status == "returned" && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email);
+      allow update: if canReviewTechnicalReports() || (hasRole(["technician", "فني"]) && resource.data.status == "returned" && request.resource.data.status == "pending_manager" && request.resource.data.technicianEmail == request.auth.token.email);
       allow delete: if isAdmin();
     }
     match /workOrders/{id} {
@@ -211,11 +211,11 @@ service cloud.firestore {
     }
     match /dailyCondenserChecks/{id} {
       allow read: if activeUser();
-      allow create: if isSystemAdmin()
+      allow create: if canReviewTechnicalReports()
         || (hasRole(["operator", "مشغل"])
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.operatorEmail == request.auth.token.email);
-      allow update, delete: if isSystemAdmin();
+      allow update, delete: if canReviewTechnicalReports();
     }
     match /freezer3DailyLogs/{id} {
       allow read: if activeUser();
