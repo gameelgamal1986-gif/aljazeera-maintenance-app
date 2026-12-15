@@ -5,8 +5,13 @@ import { Printer } from "@bcyesil/capacitor-plugin-printer";
  * Uses Android's native PrintManager inside the Capacitor APK.
  * In a normal browser, keep the standard browser print dialog.
  */
-export async function printCurrentPage(name = "تقرير الجزيرة"): Promise<void> {
+export async function printCurrentPage(name = "تقرير الجزيرة", selector?: string): Promise<void> {
   const main = document.querySelector<HTMLElement>(".main");
+  const selected = selector ? document.querySelector<HTMLElement>(selector) : null;
+  if (selector && !selected) {
+    alert("تعذر العثور على القسم المطلوب طباعته. حدّث الصفحة وحاول مجدداً.");
+    return;
+  }
   if (!main) {
     window.print();
     return;
@@ -20,6 +25,7 @@ export async function printCurrentPage(name = "تقرير الجزيرة"): Prom
     }
   }).join("\n");
 
+  const printableContent = selected ? `<main class="main">${selected.outerHTML}</main>` : main.outerHTML;
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -49,7 +55,7 @@ tr { break-inside: avoid !important; page-break-inside: avoid !important; }
 .no-print { display: none !important; }
 </style>
 </head>
-<body>${main.outerHTML}</body>
+<body>${printableContent}</body>
 </html>`;
 
   if (Capacitor.isNativePlatform()) {
