@@ -16,6 +16,7 @@ const blank={title:"",reportDate:"",equipment:"",problem:"",findings:"",actions:
 export default function TechnicalReports({userRole,userEmail,userUid,online}:{userRole:string;userEmail:string;userUid:string;online:boolean}){
  const canWrite=allowedRoles.includes(userRole);
  const isSystemAdmin=["admin","مدير عام"].includes(userRole);
+ const canReviewReports=isSystemAdmin||["delegatedAdmin","مدير مفوض"].includes(userRole);
  const [reports,setReports]=useState<TechnicalReport[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -29,16 +30,16 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
  const load=async()=>{
   try{
    const reportsRef=collection(db,"technicalReports");
-    const snap=await getDocs(isSystemAdmin?reportsRef:query(reportsRef,where("authorUid","==",userUid)));
+    const snap=await getDocs(canReviewReports?reportsRef:query(reportsRef,where("authorUid","==",userUid)));
    const rows=snap.docs.map(d=>({id:d.id,...d.data()} as TechnicalReport));
-   setReports(rows.filter(r=>isSystemAdmin||r.authorUid===userUid).sort((a,b)=>String(b.reportDate||"").localeCompare(String(a.reportDate||""))||String(b.id).localeCompare(String(a.id))));
+   setReports(rows.filter(r=>canReviewReports||r.authorUid===userUid).sort((a,b)=>String(b.reportDate||"").localeCompare(String(a.reportDate||""))||String(b.id).localeCompare(String(a.id))));
    setError("");
   }catch{setError("تعذر تحميل التقارير الفنية. تحقق من الاتصال وصلاحيات الحساب.");}
  };
  useEffect(()=>{void load();},[userUid,userRole]);
 
  const startEdit=(r?:TechnicalReport)=>{
-  if(r&&!isSystemAdmin&&!(r.authorUid===userUid&&r.status==="returned"))return;
+  if(r&&!canReviewReports&&!(r.authorUid===userUid&&r.status==="returned"))return;
   setEditing(r||null);
   setDraft(r?{title:r.title,reportDate:r.reportDate,equipment:r.equipment,problem:r.problem,findings:r.findings,actions:r.actions,spareParts:r.spareParts||"",recommendation:r.recommendation||""}:{...blank,reportDate:today});
   setError("");setNotice("");
@@ -47,7 +48,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();
   if(!canWrite||!online){setError("يلزم حساب مخول واتصال بالإنترنت لحفظ التقرير أو إرساله.");return;}
-  if(editing&&!isSystemAdmin&&!(editing.authorUid===userUid&&editing.status==="returned")){setError("يمكن للفني تعديل التقرير بعد إرجاعه إليه فقط.");return;}
+  if(editing&&!canReviewReports&&!(editing.authorUid===userUid&&editing.status==="returned")){setError("يمكن للفني تعديل التقرير بعد إرجاعه إليه فقط.");return;}
   if(!draft.title.trim()||!draft.equipment.trim()||!draft.problem.trim()||!draft.findings.trim()||!draft.actions.trim()){setError("أكمل عنوان التقرير والمعدة ووصف المشكلة والفحص والإجراءات.");return;}
   const id=editing?.id||"TR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
   const report:TechnicalReport={
@@ -65,7 +66,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
   finally{setBusy(false);}
  };
  const reply=async(r:TechnicalReport,decision:"returned"|"reviewed")=>{
-  if(!isSystemAdmin||!online)return;
+  if(!canReviewReports||!online)return;
   const note=(replies[r.id]||"").trim();
   if(decision==="returned"&&!note){setError("اكتب ملاحظة توضح سبب إرجاع التقرير للفني.");return;}
   setBusy(true);setError("");setNotice("");
@@ -82,9 +83,9 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
  const sorted=useMemo(()=>reports,[reports]);
  return <section className="technical-reports">
   <section className="subpanel technical-form no-print">
-   <div className="panel-head"><div><h3>{editing?(isSystemAdmin?"تعديل التقرير الفني":"تعديل التقرير المُعاد"):"إعداد تقرير فني"}</h3><p>يُرسل إلى مدير النظام، ويمكنه الرد أو إرجاعه للفني لاستكماله.</p></div><span className="status info">المستلم: مدير النظام</span></div>
+   <div className="panel-head"><div><h3>{editing?(canReviewReports?"تعديل التقرير الفني":"تعديل التقرير المُعاد"):"إعداد تقرير فني"}</h3><p>يُرسل إلى مدير النظام، ويمكنه الرد أو إرجاعه للفني لاستكماله.</p></div><span className="status info">المستلم: مدير النظام</span></div>
    {!canWrite&&<p className="login-error">إنشاء التقارير متاح للفني ومدير النظام والمدير المفوض.</p>}
-   {editing&&!isSystemAdmin&&<p className="status warn">هذا التقرير أُعيد إليك للتعديل؛ بعد الحفظ سيعود إلى مدير النظام.</p>}
+   {editing&&!canReviewReports&&<p className="status warn">هذا التقرير أُعيد إليك للتعديل؛ بعد الحفظ سيعود إلى مدير النظام.</p>}
    <form className="technical-report-form" onSubmit={submit}>
     <label className="field">عنوان التقرير<input value={draft.title} onChange={e=>setDraft(v=>({...v,title:e.target.value}))} required disabled={!canWrite}/></label>
     <label className="field">تاريخ التقرير<input type="date" value={draft.reportDate} onChange={e=>setDraft(v=>({...v,reportDate:e.target.value}))} required disabled={!canWrite}/></label>
