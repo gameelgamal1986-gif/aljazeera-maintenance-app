@@ -2,6 +2,7 @@ name: Android APK build
 on:
   push:
     branches:
+      - main
       - feature/faults-freezer-shifts
   workflow_dispatch:
 permissions:
