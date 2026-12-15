@@ -149,7 +149,7 @@ service cloud.firestore {
       allow delete: if isSystemAdmin();
     }
     match /auditLogs/{entryId} {
-      allow read: if isAdmin();
+      allow read: if canReviewTechnicalReports();
       allow create: if activeUser();
       allow update, delete: if isAdmin();
     }
