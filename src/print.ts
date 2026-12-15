@@ -26,6 +26,7 @@ export async function printCurrentPage(name = "تقرير الجزيرة", selec
   }).join("\n");
 
   const printableContent = selected ? `<main class="main">${selected.outerHTML}</main>` : main.outerHTML;
+  const printDate = new Date().toLocaleString("ar-YE");
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -55,7 +56,7 @@ tr { break-inside: avoid !important; page-break-inside: avoid !important; }
 .no-print { display: none !important; }
 </style>
 </head>
-<body>${printableContent}</body>
+<body><div class="pdf-header"><div><strong>شركة الجزيرة للموارد البحرية المحدودة</strong><small>Al-Jazira Marine Resources Company · إدارة الصيانة والمخزون · الحديدة - اليمن</small></div><div><strong>${name}</strong><small>تاريخ الطباعة: ${printDate}</small></div></div>${printableContent}<div class="pdf-footer">شركة الجزيرة للموارد البحرية المحدودة · نظام الجزيرة للصيانة · الحديدة - اليمن</div></body>
 </html>`;
 
   if (Capacitor.isNativePlatform()) {
