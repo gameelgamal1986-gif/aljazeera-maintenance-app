@@ -17,13 +17,13 @@ service cloud.firestore {
       return activeUser() && userRole() in roles;
     }
     function isAdmin() {
-      return hasRole(["admin", "مدير عام"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
     }
     function canManageStock() {
-      return hasRole(["admin", "مدير عام", "storekeeper", "أمين المخزن"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
     }
 
     match /users/{uid} {
@@ -84,6 +84,25 @@ service cloud.firestore {
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
       allow update: if canManageStock();
+      allow delete: if isAdmin();
+    }
+
+    match /coolingStationLogs/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      allow delete: if isAdmin();
+    }
+    match /freezer3DailyLogs/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      allow delete: if isAdmin();
+    }
+    match /workOrders/{id} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
       allow delete: if isAdmin();
     }
     match /purchaseRequests/{id} {
