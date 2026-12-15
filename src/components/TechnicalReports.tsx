@@ -77,7 +77,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
   }catch{setError("تعذر إرسال الرد أو تحديث حالة التقرير.");}
   finally{setBusy(false);}
  };
- const printOne=(id:string)=>{setPrintingId(id);window.setTimeout(()=>void printCurrentPage("التقرير الفني"),120);};
+ const printOne=(id:string)=>{setPrintingId(id);window.setTimeout(()=>void printCurrentPage("التقرير الفني",".technical-report-card.printing"),120);};
  useEffect(()=>{const after=()=>setPrintingId("");window.addEventListener("afterprint",after);return()=>window.removeEventListener("afterprint",after);},[]);
  const sorted=useMemo(()=>reports,[reports]);
  return <section className="technical-reports">
