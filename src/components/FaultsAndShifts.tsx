@@ -9,7 +9,7 @@ type Props = { equipment:Equipment[]; userRole:string; userEmail:string; online:
 const FAULTS_KEY="aljazeera-fault-logs-v1", SHIFTS_KEY="aljazeera-freezer-shifts-v1", OUTBOX_KEY="aljazeera-fault-shift-outbox-v1";
 const read=(key:string)=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}};
 const canWrite=(role:string)=>["admin","مدير عام","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(role);
-const isAdmin=(role:string)=>["admin","مدير عام"].includes(role);
+const isAdmin=(role:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(role);
 const nowLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Props){
  const [tab,setTab]=useState<"faults"|"shifts">("faults");
@@ -29,11 +29,11 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  const recordOk=()=>{setError("");setBusy(false)};
  return <section className="panel">
   <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div>
-  <div className="backup-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>{tab==="faults"?"طباعة سجل الأعطال PDF":"طباعة سجل الورديات PDF"}</button><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
+  <div className="backup-actions no-print"><button type="button" className="secondary no-print" onClick={()=>window.print()}>{tab==="faults"?"طباعة سجل الأعطال PDF":"طباعة سجل الورديات PDF"}</button><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
   {error&&<p className="login-error">{error}</p>}
   {tab==="faults"?<>
    <h3 className="section-title">تسجيل عطل مفاجئ</h3>
-   {canWrite(userRole)&&<form className="user-create-form" onSubmit={submitFault}>
+   {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitFault}>
     <label className="field">المعدة<select name="equipmentId" required defaultValue=""><option value="" disabled>اختر المعدة</option>{equipment.map(x=><option key={x.id} value={x.id}>{x.name} - {x.code}</option>)}</select></label>
     <label className="field">تاريخ ووقت العطل<input name="occurredAt" type="datetime-local" defaultValue={nowLocal()} required/></label>
     <label className="field">درجة الخطورة<select name="severity"><option>متوسط</option><option>منخفض</option><option>مرتفع</option><option>حرج</option></select></label>
@@ -49,7 +49,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
    <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المعدة</th><th>الخطورة</th><th>وصف العطل</th><th>الإجراء</th><th>الفني</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>{faults.map(x=><tr key={x.id}><td>{x.occurredAt?.replace("T"," ")}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.severity}</td><td>{x.description}</td><td>{x.action||"—"}</td><td>{x.technician}</td><td>{x.status}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("faultLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!faults.length&&<div className="empty">لا توجد أعطال مسجلة.</div>}</div>
   </>:<>
    <h3 className="section-title">تسجيل وردية مجمدة</h3>
-   {canWrite(userRole)&&<form className="user-create-form" onSubmit={submitShift}>
+   {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitShift}>
     <label className="field">المجمدة<select name="equipmentId" required defaultValue=""><option value="" disabled>اختر المجمدة</option>{(freezers.length?freezers:equipment).map(x=><option key={x.id} value={x.id}>{x.name} - {x.code}</option>)}</select></label>
     <label className="field">التاريخ<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/></label>
     <label className="field">الوردية<select name="shift"><option>صباحية</option><option>مسائية</option><option>ليلية</option></select></label>
