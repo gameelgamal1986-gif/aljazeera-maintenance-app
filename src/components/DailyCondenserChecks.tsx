@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { printCurrentPage } from "../print";
 
 type Reading = { id:string; time:string; c1:Record<string,string>; c2:Record<string,string>; ro:Record<string,string> };
 type Check = { id:string; ownerUid?:string; date:string; shift:string; operatorName:string; operatorEmail:string; readings:Reading[]; maintenanceRemark:string; chemicalAdded:string; chemicalQuantity:string; signature:string; createdAt?:unknown };
@@ -32,7 +33,7 @@ export default function DailyCondenserChecks({userRole,userEmail,userUid,online}
  const remove=async(x:Check)=>{if(!admin||!confirm("تأكيد حذف فحص الوردية؟"))return;setRecords(old=>old.filter(v=>v.id!==x.id));if(!online){setMessage("الحذف محلي فقط؛ اتصل بالإنترنت لإتمام الحذف السحابي.");return}try{await deleteDoc(doc(db,COLLECTION,x.id));setMessage("تم حذف السجل.")}catch(e){setMessage("تعذر حذف السجل من السحابة: "+(e instanceof Error?e.message:"رفض الصلاحية"))}};
  const shown=admin||supervisor?records:records.filter(x=>x.operatorEmail===userEmail);
  return <section className="panel">
- <div className="panel-head"><div><h3>فحص الكندنسرات اليومي</h3><p>AL-JAZIRA MARINE RESOURSE CO. LTD. · Daily Condenser Check</p></div><button type="button" className="secondary no-print" onClick={()=>window.print()}>طباعة</button></div>
+ <div className="panel-head"><div><h3>فحص الكندنسرات اليومي</h3><p>AL-JAZIRA MARINE RESOURSE CO. LTD. · Daily Condenser Check</p></div><button type="button" className="secondary no-print" onClick={()=>void printCurrentPage("فحص الكندنسرات اليومي")}>طباعة</button></div>
  <div className="subpanel"><p><b>الموقع:</b> KILO 4 - HODEIDAH - R.Y · <b>القسم:</b> MAINT DEPT. 2</p><p><b>المعدات:</b> Evaporative Condenser 1 &amp; 2 · مرتبطان بكمبريسورات TSMC 108E</p></div>
  {canAdd&&<form className="user-create-form no-print" onSubmit={save}>
  <div className="design-grid">
