@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { collection, doc, getDocs, query, where, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { printCurrentPage } from "../print";
 
 type TechnicalReport = {
   id:string; title:string; reportDate:string; equipment:string; problem:string; findings:string;
@@ -76,7 +77,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
   }catch{setError("تعذر إرسال الرد أو تحديث حالة التقرير.");}
   finally{setBusy(false);}
  };
- const printOne=(id:string)=>{setPrintingId(id);window.setTimeout(()=>window.print(),120);};
+ const printOne=(id:string)=>{setPrintingId(id);window.setTimeout(()=>void printCurrentPage("التقرير الفني"),120);};
  useEffect(()=>{const after=()=>setPrintingId("");window.addEventListener("afterprint",after);return()=>window.removeEventListener("afterprint",after);},[]);
  const sorted=useMemo(()=>reports,[reports]);
  return <section className="technical-reports">
