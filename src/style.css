@@ -263,3 +263,20 @@ body{
   tr { page-break-inside:avoid; page-break-after:auto; }
   .table-wrap { overflow:visible!important; max-height:none!important; }
 }
+
+
+/* Reliable A4 printing in Android WebView: keep the company masthead visible and print only records. */
+@media print {
+  .topbar { display:block!important; height:0!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:visible!important; }
+  .topbar > *:not(.print-header) { display:none!important; }
+  .topbar .print-header { display:flex!important; position:fixed!important; top:-27mm!important; left:0!important; right:0!important; z-index:9999!important; }
+  .user-create-form,.backup-actions,.search,.quick-access,.offline-note,.modal-backdrop { display:none!important; }
+  .main > .print-footer { display:flex!important; }
+  .panel,.subpanel { overflow:visible!important; }
+  .table-wrap { overflow:visible!important; }
+  table { table-layout:auto!important; }
+  thead { display:table-header-group!important; }
+  tfoot { display:table-footer-group!important; }
+  tr,td,th { break-inside:avoid!important; page-break-inside:avoid!important; }
+  .panel-head { break-after:avoid!important; }
+}
