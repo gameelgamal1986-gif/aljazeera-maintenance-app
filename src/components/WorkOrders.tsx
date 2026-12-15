@@ -18,7 +18,7 @@ const priorityLabels:Record<string,string>={P1:"P1 حرج",P2:"P2 عالٍ",P3:"
 const today=()=>new Date().toISOString().slice(0,10);
 const toMillis=(value:unknown):number=>{if(!value)return 0;if(value instanceof Date)return value.getTime();if(typeof value==="string")return Date.parse(value)||0;if(typeof value==="object"&&value!==null&&"toDate" in value&&typeof (value as {toDate?:unknown}).toDate==="function"){const d=(value as {toDate:()=>Date}).toDate();return d instanceof Date?d.getTime():0}if(typeof value==="object"&&value!==null&&"seconds" in value&&typeof (value as {seconds?:unknown}).seconds==="number")return (value as {seconds:number}).seconds*1000;return 0;};
 const isSupervisor=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة"].includes(r);
-const isManager=(r:string)=>["admin","مدير عام"].includes(r);
+const isManager=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(r);
 export default function WorkOrders({equipment,plans,userRole,userEmail,online}:{equipment:Equipment[];plans:Plan[];userRole:string;userEmail:string;online:boolean}){
  const [orders,setOrders]=useState<WorkOrder[]>([]);
  const [loading,setLoading]=useState(true);
