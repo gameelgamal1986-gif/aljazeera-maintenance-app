@@ -29,6 +29,7 @@ export default function App(){
  const [auditEntries,setAuditEntries]=useState<AuditEntry[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-audit-v1")||"[]")}catch{return []}});
  const [design,setDesign]=useState<{logoUrl:string;backgroundUrl:string;backgroundColor:string;accentColor:string;welcomeTitle:string}>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-design-v1")||"{}")}catch{return {}}});
  const [designSaving,setDesignSaving]=useState(false);
+ const [stockPickerMode,setStockPickerMode]=useState<"issue"|"purchase"|null>(null); const [stockPickerSearch,setStockPickerSearch]=useState(""); const [stockPickerPartId,setStockPickerPartId]=useState(""); const [stockPickerQuantity,setStockPickerQuantity]=useState("1"); const [stockPickerNote,setStockPickerNote]=useState(""); const [stockPickerBusy,setStockPickerBusy]=useState(false);
  useEffect(()=>{localStorage.setItem("aljazeera-store-v1",JSON.stringify(store))},[store]);
  useEffect(()=>{localStorage.setItem("aljazeera-plans-v1",JSON.stringify(plans))},[plans]);
  useEffect(()=>{localStorage.setItem("aljazeera-design-v1",JSON.stringify(design))},[design]);
@@ -118,23 +119,36 @@ export default function App(){
  const deletePart=async(part:Part)=>{if(!isAdmin)return;if(!confirm("تأكيد حذف الصنف «"+part.name+"»؟ لن يُحذف سجل حركاته السابق."))return;setStore(v=>({...v,parts:v.parts.filter(x=>x.id!==part.id)}));recordAudit("حذف صنف مخزني",part.code,part.name);try{await deleteDoc(doc(db,"spareParts",part.id))}catch{alert("تعذر مزامنة الحذف؛ بقي الصنف محفوظاً في السحابة.")}};
  const deleteEquipment=async(item:Equipment)=>{if(!isAdmin)return;if(!confirm("تأكيد حذف المعدة «"+item.name+"»؟ سيبقى سجل الصيانة السابق كما هو."))return;setStore(v=>({...v,equipment:v.equipment.filter(x=>x.id!==item.id)}));recordAudit("حذف معدة",item.code,item.name);try{await deleteDoc(doc(db,"equipment",item.id))}catch{alert("تعذر مزامنة الحذف مع السحابة.")}};
  const canRequestStock=["admin","supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
- const submitInventoryRequest=async()=>{
-  if(!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}
-  if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن حالياً.");return}
-  const partId=prompt("أدخل رمز الصنف المطلوب كما يظهر في جدول المخزن:\n"+store.parts.map(p=>p.code+" - "+p.name).join("\n"));
-  if(!partId)return;
-  const part=store.parts.find(p=>p.id===partId.trim()||p.code.toLowerCase()===partId.trim().toLowerCase());
-  if(!part){alert("لم يتم العثور على الصنف. استخدم رمز الصنف الصحيح.");return}
-  const raw=prompt("الكمية المطلوبة من "+part.name+":");
-  if(raw===null)return;
-  const quantity=Number(raw);
+ const openStockPicker=(mode:"issue"|"purchase")=>{if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن حالياً.");return}setStockPickerMode(mode);setStockPickerSearch("");setStockPickerPartId("");setStockPickerQuantity("1");setStockPickerNote("");};
+ const submitInventoryRequest=async()=>{if(!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}openStockPicker("issue")};
+ const submitStockPicker=async()=>{
+  if(!stockPickerMode||stockPickerBusy)return;
+  const part=store.parts.find(p=>p.id===stockPickerPartId);const quantity=Number(stockPickerQuantity);
+  if(!part){alert("اختر الصنف من القائمة أولاً.");return}
   if(!Number.isInteger(quantity)||quantity<=0){alert("أدخل كمية صحيحة أكبر من صفر.");return}
-  const note=prompt("سبب طلب الصرف أو المعدة التي ستُستخدم لها القطعة:")||"";
-  const id="IR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-  const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note,requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"};
-  setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,request.quantity+" "+request.unit+" - "+request.note);
-  try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});alert("تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الموافقة.");}
-  catch(err){try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"inventoryRequests",id,data:request});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q))}catch{}console.warn("تم الاحتفاظ بطلب الصرف على الجهاز وإضافته لقائمة المزامنة.",err);alert("حُفظ طلب الصرف على الجهاز وأُضيف لقائمة المزامنة. سيُعاد إرساله عند توفر الإنترنت.");}
+  if(stockPickerMode==="issue"&&!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}
+  if(stockPickerMode==="purchase"&&!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
+  setStockPickerBusy(true);
+  const mode=stockPickerMode;
+  const id=(mode==="issue"?"IR-":"MAN-")+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+  try{
+   if(mode==="issue"){
+    const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"};
+    if(!request.requesterUid)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+    if(online){await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});}
+    else {const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"inventoryRequests",id,data:request});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));}
+    setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,quantity+" "+part.unit+" - "+request.note);
+    alert(online?"تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الاعتماد.":"حُفظ طلب الصرف محلياً وسيُزامن عند عودة الاتصال.");
+   }else{
+    const purchase:PurchaseRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,status:"pending",trigger:"manual",requestedBy:userEmail};
+    if(online){await setDoc(doc(db,"purchaseRequests",id),{...purchase,note:stockPickerNote.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
+    else {const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"purchaseRequests",id,data:{...purchase,note:stockPickerNote.trim()}});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));}
+    setPurchaseRequests(v=>[purchase,...v]);recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+stockPickerNote.trim());
+    alert(online?"تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.":"حُفظ طلب الشراء محلياً وسيُزامن عند عودة الاتصال.");
+   }
+   setStockPickerMode(null);
+  }catch(err){alert("تعذر حفظ الطلب: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
+  finally{setStockPickerBusy(false)}
  };
  const approveInventoryRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
@@ -168,25 +182,7 @@ export default function App(){
   try{await setDoc(doc(db,"inventoryRequests",id),{status:"rejected",rejectedBy:userEmail,rejectionReason:reason,rejectedAt:serverTimestamp()},{merge:true});setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"rejected",rejectedBy:userEmail}:r));recordAudit("رفض طلب صرف",request.partCode,reason);}
   catch{alert("تعذر تسجيل رفض الطلب.")}
  };
- const createManualPurchaseRequest=async()=>{
-  if(!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
-  if(!store.parts.length){alert("أضف أصناف المخزن أولاً.");return}
-  const selected=prompt("أدخل رمز الصنف المطلوب شراءه:\\n"+store.parts.map(p=>p.code+" - "+p.name+" (الرصيد: "+p.quantity+")").join("\\n"));
-  if(!selected)return;
-  const part=store.parts.find(p=>p.id===selected.trim()||p.code.toLowerCase()===selected.trim().toLowerCase());
-  if(!part){alert("لم يتم العثور على الصنف. تحقق من الرمز.");return}
-  const raw=prompt("الكمية المطلوب شراؤها من "+part.name+":");
-  if(raw===null)return;
-  const quantity=Number(raw);
-  if(!Number.isInteger(quantity)||quantity<=0){alert("أدخل كمية صحيحة أكبر من صفر.");return}
-  const note=prompt("ملاحظات أو سبب الشراء (اختياري):")||"";
-  const id="MAN-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-  const purchase:PurchaseRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,status:"pending",trigger:"manual",requestedBy:userEmail};
-  setPurchaseRequests(v=>[purchase,...v]);
-  recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+note);
-  try{await setDoc(doc(db,"purchaseRequests",id),{...purchase,note,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});alert("تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.");}
-  catch(err){try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"purchaseRequests",id,data:{...purchase,note}});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q))}catch{}alert("حُفظ طلب الشراء محلياً وسيعاد إرساله عند عودة الاتصال.");}
- };
+ const createManualPurchaseRequest=async()=>{if(!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}openStockPicker("purchase")};
  const markPurchaseOrdered=async(id:string)=>{
   if(!canManageStock||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="pending")return;
@@ -290,6 +286,7 @@ export default function App(){
  {page==="التقارير"&&<section className="panel"><div className="panel-head"><div><h3>التقارير والنسخ الاحتياطي</h3><p>احفظ نسخة من بيانات هذا الجهاز أو استعد نسخة سابقة</p></div><div className="print-actions"><button className="secondary no-print" onClick={()=>window.print()}>طباعة التقرير</button><Download/></div></div><div className="backup-actions"><button className="primary" onClick={exportData}><Download size={17}/> تصدير نسخة احتياطية</button><label className="secondary"><Upload size={17}/> استيراد نسخة<input type="file" accept="application/json" hidden onChange={e=>importData(e.target.files?.[0])}/></label></div><div className="report-grid"><div><b>{counts.equipment}</b><span>معدة</span></div><div><b>{counts.tasks}</b><span>مهمة</span></div><div><b>{counts.done}</b><span>مكتملة</span></div><div><b>{counts.late}</b><span>متأخرة</span></div></div>{isAdmin&&<section className="subpanel"><div className="panel-head"><div><h3>سجل التدقيق الإداري</h3><p>آخر العمليات الحساسة المسجلة على النظام</p></div><span>{auditEntries.length} عملية</span></div><div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>العملية</th><th>العنصر</th><th>التفاصيل</th><th>بواسطة</th></tr></thead><tbody>{auditEntries.slice(0,100).map(a=><tr key={a.id}><td>{new Date(a.at).toLocaleString("ar")}</td><td>{a.action}</td><td>{a.entity}</td><td>{a.details}</td><td>{a.by}</td></tr>)}</tbody></table>{!auditEntries.length&&<div className="empty">لا توجد عمليات مسجلة بعد.</div>}</div></section>}</section>}
  <footer className="app-footer">© شركة الجزيرة للموارد البحرية - نظام الجزيرة للصيانة</footer>{(page==="مهام الصيانة"||page==="التقارير")&&<div className="print-footer"><span>شركة الجزيرة للموارد البحرية المحدودة · الحديدة - اليمن</span><span>AMRCO@Y.NET.YE · WWW.HSAGROUP.COM · EU Approval N° 11</span></div>}</main>
  {showPlanForm&&<div className="modal-backdrop" onClick={()=>setShowPlanForm(false)}><form className="modal" onClick={e=>e.stopPropagation()} onSubmit={createMaintenancePlan}><div className="panel-head"><h3>إنشاء خطة صيانة</h3><button type="button" className="icon-btn" onClick={()=>setShowPlanForm(false)}><X/></button></div><label className="field">المعدة<select name="equipmentId" required defaultValue=""><option value="" disabled>اختر المعدة</option>{store.equipment.map(x=><option key={x.id} value={x.id}>{x.name} - {x.code}</option>)}</select></label><label className="field">اسم الخطة<input name="planName" required placeholder="مثال: الصيانة الشهرية"/></label><label className="field">الفترة بالأيام<input name="intervalDays" type="number" min="1" defaultValue="30" required/></label><label className="field">التكرار<select name="frequency" defaultValue="monthly"><option value="monthly">شهري</option><option value="weekly">أسبوعي</option><option value="quarterly">كل ثلاثة أشهر</option><option value="yearly">سنوي</option></select></label><label className="field">الفني المسؤول (اختياري)<input name="assignedTo" placeholder="اسم الفني أو بريده"/></label><label className="field">بنود الصيانة - كل بند في سطر<textarea name="tasks" rows={6} required placeholder="فحص الضاغط\nفحص مستوى الزيت\nفحص التسربات"/></label><button className="primary full" type="submit">حفظ الخطة</button></form></div>}
+ {stockPickerMode&&<div className="modal-backdrop" onClick={()=>!stockPickerBusy&&setStockPickerMode(null)}><section className="modal stock-picker-modal" role="dialog" aria-modal="true" aria-label={stockPickerMode==="issue"?"اختيار صنف للصرف":"اختيار صنف للشراء"} onClick={e=>e.stopPropagation()}><div className="panel-head"><div><h3>{stockPickerMode==="issue"?"اختيار صنف لطلب الصرف":"اختيار صنف لطلب الشراء اليدوي"}</h3><p>المس الصنف المطلوب من القائمة</p></div><button type="button" className="icon-btn" disabled={stockPickerBusy} onClick={()=>setStockPickerMode(null)}><X/></button></div><label className="field">بحث بالرمز أو اسم الصنف<input autoFocus value={stockPickerSearch} onChange={e=>setStockPickerSearch(e.target.value)} placeholder="مثال: NEW-8361 أو R22"/></label><div className="stock-picker-list">{store.parts.filter(p=>(p.name+" "+p.code).toLowerCase().includes(stockPickerSearch.trim().toLowerCase())).map(p=><button type="button" key={p.id} className={"stock-picker-item"+(stockPickerPartId===p.id?" selected":"")} onClick={()=>setStockPickerPartId(p.id)}><span><b>{p.code}</b><strong>{p.name}</strong><small>الرصيد الحالي: {p.quantity} {p.unit}</small></span><span className="picker-check">{stockPickerPartId===p.id?"✓":"اختيار"}</span></button>)}{!store.parts.some(p=>(p.name+" "+p.code).toLowerCase().includes(stockPickerSearch.trim().toLowerCase()))&&<div className="empty">لا توجد أصناف مطابقة للبحث</div>}</div><label className="field">الكمية المطلوبة<input type="number" min="1" step="1" value={stockPickerQuantity} onChange={e=>setStockPickerQuantity(e.target.value)}/></label><label className="field">{stockPickerMode==="issue"?"سبب طلب الصرف / المعدة":"ملاحظات أو سبب الشراء"}<textarea rows={2} value={stockPickerNote} onChange={e=>setStockPickerNote(e.target.value)} placeholder="اختياري"/></label><div className="stock-picker-actions"><button type="button" className="secondary" disabled={stockPickerBusy} onClick={()=>setStockPickerMode(null)}>إلغاء</button><button type="button" className="primary" disabled={stockPickerBusy||!stockPickerPartId} onClick={submitStockPicker}>{stockPickerBusy?"جارٍ الحفظ...":stockPickerMode==="issue"?"إرسال طلب الصرف":"حفظ طلب الشراء"}</button></div></section></div>}
  {showAdd&&<div className="modal-backdrop" onClick={()=>setShowAdd(false)}><form className="modal" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();addEquipment(new FormData(e.currentTarget))}}><div className="panel-head"><h3>{editingEquipment?"تعديل بيانات المعدة":"إضافة معدة جديدة"}</h3><button type="button" className="icon-btn" onClick={()=>{setShowAdd(false);setEditingEquipment(null)}}><X/></button></div>{[["name","اسم المعدة"],["code","رقم المعدة"],["model","الموديل"],["refrigerant","غاز التبريد"],["location","الموقع"]].map(([n,l])=><label className="field" key={n}>{l}<input name={n} required placeholder={l} defaultValue={editingEquipment?({name:editingEquipment.name,code:editingEquipment.code,model:editingEquipment.model,refrigerant:editingEquipment.refrigerant,location:editingEquipment.location} as Record<string,string>)[n]:""}/></label>)}<button className="primary full" type="submit">{editingEquipment?"حفظ التعديلات":"حفظ المعدة"}</button></form></div>}
  </div>
 }
