@@ -520,3 +520,13 @@ td{line-height:1.65}
 @media(max-width:520px){
   .users-management-panel{max-height:calc(100dvh - 92px)!important;padding:13px!important}
 }
+
+/* Warehouse item picker dialogs */
+.stock-select-row{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;border-bottom:1px solid #e7edf2;background:#fff;color:#183247;text-align:right;cursor:pointer;font:inherit}
+.stock-select-row span{flex:1;min-width:0}
+.stock-select-row small{color:#65798a;white-space:nowrap}
+.stock-select-row:hover,.stock-select-row.selected-part{background:#eaf3f8}
+.stock-select-row.selected-part{outline:2px solid #27617e;outline-offset:-2px}
+.modal .table-wrap{border:1px solid #e1e8ee;border-radius:10px;margin:6px 0 14px}
+.modal .field textarea{resize:vertical}
+@media(max-width:520px){.modal{max-height:calc(100dvh - 28px);overflow-y:auto}.stock-select-row{flex-wrap:wrap;gap:6px}.stock-select-row small{width:100%}}
