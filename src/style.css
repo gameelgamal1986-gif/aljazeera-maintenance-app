@@ -250,3 +250,16 @@ body{
 @media print{
   html,body,#root,.app-shell,.main{height:auto!important;min-height:0!important;overflow:visible!important}
 }
+
+/* Clean A4 PDF output for all operational registers */
+@media print {
+  .user-create-form,.search,.backup-actions,.design-grid,.design-previews,.modal-backdrop,.stock-picker-modal,.offline-note { display:none!important; }
+  .panel-head .print-actions { display:flex!important; }
+  .panel-head .print-actions .no-print { display:none!important; }
+  .panel, .subpanel { break-inside:auto; }
+  thead { display:table-header-group; }
+  tfoot { display:table-footer-group; }
+  table { page-break-inside:auto; }
+  tr { page-break-inside:avoid; page-break-after:auto; }
+  .table-wrap { overflow:visible!important; max-height:none!important; }
+}
