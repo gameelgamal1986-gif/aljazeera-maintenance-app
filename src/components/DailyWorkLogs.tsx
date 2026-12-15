@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { printCurrentPage } from "../print";
 
 type Equipment = {id:string;name:string;code:string};
 type LogRow = {id:string;date:string;shift:string;time:string;by:string;values:Record<string,string>;notes:string};
@@ -47,7 +48,7 @@ export default function DailyWorkLogs({equipment,userRole,userEmail,online}:Prop
  const remove=async(item:LogRow)=>{if(!canManage(userRole)||!confirm("تأكيد حذف سجل الوردية؟"))return;const coll=tab==="station"?"coolingStationLogs":"freezer3DailyLogs";(tab==="station"?setStation:setFreezer)(v=>v.filter(x=>x.id!==item.id));if(!online){const q=readQueue();q.push({operation:"delete",collection:coll,id:item.id});localStorage.setItem(OUTBOX,JSON.stringify(q));setError("حُذف السجل من هذا الجهاز، وسيُزامن الحذف عند عودة الإنترنت.");return}try{await deleteDoc(doc(db,coll,item.id));setError("")}catch{const q=readQueue();q.push({operation:"delete",collection:coll,id:item.id});localStorage.setItem(OUTBOX,JSON.stringify(q));setError("حُذف السجل محلياً وتعذرت مزامنة الحذف؛ سيُعاد تلقائياً عند الاتصال.")}};
  const labels=tab==="station"?fieldsStation:fieldsFreezer;
  return <section className="panel">
-  <div className="panel-head"><div><h3>العمل اليومي · DAILY LOG BOOK</h3><p>سجل محطة التبريد وسجل المجمدة رقم 3 — ثلاث ورديات يومياً</p></div><div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>طباعة السجل</button><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div></div>
+  <div className="panel-head"><div><h3>العمل اليومي · DAILY LOG BOOK</h3><p>سجل محطة التبريد وسجل المجمدة رقم 3 — ثلاث ورديات يومياً</p></div><div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>void printCurrentPage("سجل العمل اليومي")}>طباعة السجل</button><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div></div>
   <div className="backup-actions no-print"><button type="button" className={tab==="station"?"primary":"secondary"} onClick={()=>{setTab("station");setValues({});setEditingId("");setError("")}}>سجل محطة التبريد</button><button type="button" className={tab==="freezer3"?"primary":"secondary"} onClick={()=>{setTab("freezer3");setValues({});setEditingId("");setError("")}}>سجل المجمدة رقم 3</button></div>
   <div className="subpanel"><h3>{tab==="station"?"محطة التبريد والتجميد":"المجمدة رقم 3 · SABROE TSMC 108E · R717"}</h3>{tab==="freezer3"&&<p>المعدة: {freezer3?freezer3.name+" ("+freezer3.code+")":"Freezer 3"} · ضاغط أمونيا R717</p>}
    {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={save}>
