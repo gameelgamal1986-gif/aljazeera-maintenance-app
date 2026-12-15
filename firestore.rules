@@ -25,6 +25,9 @@ service cloud.firestore {
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
     }
+    function canReviewTechnicalReports() {
+      return activeUser() && hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+    }
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
     }
@@ -119,13 +122,13 @@ service cloud.firestore {
       allow delete: if isSystemAdmin();
     }
     match /technicalReports/{reportId} {
-      allow read: if isSystemAdmin() || (activeUser() && resource.data.authorUid == request.auth.uid);
+      allow read: if canReviewTechnicalReports() || (activeUser() && resource.data.authorUid == request.auth.uid);
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "technician", "فني"])
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.recipient == "مدير النظام"
         && request.resource.data.status == "submitted";
       allow update: if (
-        isSystemAdmin()
+        canReviewTechnicalReports()
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "title", "reportDate", "equipment", "problem", "findings", "actions",
