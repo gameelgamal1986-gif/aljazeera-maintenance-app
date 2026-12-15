@@ -29,7 +29,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  const recordOk=()=>{setError("");setBusy(false)};
  return <section className="panel">
   <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div>
-  <div className="backup-actions"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
+  <div className="backup-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>{tab==="faults"?"طباعة سجل الأعطال PDF":"طباعة سجل الورديات PDF"}</button><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
   {error&&<p className="login-error">{error}</p>}
   {tab==="faults"?<>
    <h3 className="section-title">تسجيل عطل مفاجئ</h3>
