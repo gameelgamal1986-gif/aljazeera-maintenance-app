@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { printCurrentPage } from "../print";
 
 type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:string };
 type Fault = { id:string; equipmentId:string; equipmentName:string; equipmentCode:string; occurredAt:string; severity:string; description:string; action:string; technician:string; stoppedAt:string; restoredAt:string; notes:string; status:string; createdBy:string };
@@ -28,7 +29,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  const submitShift=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();if(!canWrite(userRole))return;const f=new FormData(e.currentTarget);const equipmentId=String(f.get("equipmentId")||"");const item=equipment.find(x=>x.id===equipmentId);if(!item){setError("اختر المجمدة.");return}const id="SHF-"+Date.now();const data:Shift={id,equipmentId,equipmentName:item.name,equipmentCode:item.code,date:String(f.get("date")||new Date().toISOString().slice(0,10)),shift:String(f.get("shift")||"صباحية"),responsible:String(f.get("responsible")||userEmail),suctionPressure:String(f.get("suctionPressure")||""),dischargePressure:String(f.get("dischargePressure")||""),suctionTemp:String(f.get("suctionTemp")||""),dischargeTemp:String(f.get("dischargeTemp")||""),oilLevel:String(f.get("oilLevel")||""),refrigerant:String(f.get("refrigerant")||""),compressorCondition:String(f.get("compressorCondition")||"طبيعي"),operatingStatus:String(f.get("operatingStatus")||"يعمل"),notes:String(f.get("notes")||""),createdBy:userEmail};save("freezerShiftLogs",id,data);recordOk();e.currentTarget.reset()};
  const recordOk=()=>{setError("");setBusy(false)};
  return <section className="panel">
-  <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>طباعة السجل</button><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div></div>
+  <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>void printCurrentPage(tab==="faults"?"سجل الأعطال":"سجل ورديات المجمدات")}>طباعة السجل</button><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div></div>
   <div className="backup-actions no-print"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div>
   {error&&<p className="login-error">{error}</p>}
   {tab==="faults"?<>
