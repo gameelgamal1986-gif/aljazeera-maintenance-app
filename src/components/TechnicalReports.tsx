@@ -101,7 +101,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
    {error&&<p className="login-error">{error}</p>}{notice&&<p className="status good">{notice}</p>}
   </section>
   <section className="subpanel">
-   <div className="panel-head"><div><h3>{isSystemAdmin?"صندوق وارد التقارير الفنية":"تقاريري الفنية"}</h3><p>{isSystemAdmin?"راجع التقارير، اكتب ردك، أو أعد التقرير للفني لاستكماله.":"تابع حالة تقاريرك ورد مدير النظام، وعدّل التقارير التي أُعيدت إليك."}</p></div><button type="button" className="secondary no-print" onClick={()=>void load()}>تحديث القائمة</button></div>
+   <div className="panel-head"><div><h3>{canReviewReports?"صندوق وارد التقارير الفنية":"تقاريري الفنية"}</h3><p>{canReviewReports?"راجع التقارير، اكتب ردك، أو أعد التقرير للفني لاستكماله.":"تابع حالة تقاريرك ورد الإدارة، وعدّل التقارير التي أُعيدت إليك."}</p></div><button type="button" className="secondary no-print" onClick={()=>void load()}>تحديث القائمة</button></div>
    {sorted.map(r=><article key={r.id} className={"technical-report-card"+(printingId===r.id?" printing":"")}>
     <div className="technical-report-title"><div><h4>{r.title}</h4><small>{r.reportDate} · {r.equipment}</small></div><span className={r.status==="reviewed"?"status good":r.status==="returned"?"status warn":"status info"}>{r.status==="reviewed"?"تمت المراجعة":r.status==="returned"?"مُعاد إلى الفني":"بانتظار مراجعة المدير"}</span></div>
     <div className="technical-report-meta"><span>إعداد: {r.author}</span><span>الصفة: {r.authorRole}</span><span>المستلم: مدير النظام</span></div>
@@ -112,9 +112,9 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
     </div>
     <div className="technical-report-actions no-print">
      <button className="secondary" type="button" onClick={()=>printOne(r.id)}>طباعة التقرير</button>
-     {(isSystemAdmin||(r.authorUid===userUid&&r.status==="returned"))&&<button className="secondary" type="button" onClick={()=>startEdit(r)}>تعديل التقرير</button>}
+     {(canReviewReports||(r.authorUid===userUid&&r.status==="returned"))&&<button className="secondary" type="button" onClick={()=>startEdit(r)}>تعديل التقرير</button>}
     </div>
-    {isSystemAdmin&&r.status==="submitted"&&<div className="technical-admin-controls no-print">
+    {canReviewReports&&r.status==="submitted"&&<div className="technical-admin-controls no-print">
      <label className="field">رد المدير / سبب الإرجاع<textarea rows={2} value={replies[r.id]||""} onChange={e=>setReplies(v=>({...v,[r.id]:e.target.value}))} placeholder="اكتب الملاحظات أو المطلوب من الفني..."/></label>
      <div className="technical-report-actions"><button type="button" className="secondary" disabled={!online||busy} onClick={()=>void reply(r,"returned")}>إرجاع إلى الفني مع الرد</button><button type="button" className="primary" disabled={!online||busy} onClick={()=>void reply(r,"reviewed")}>اعتماد المراجعة</button></div>
     </div>}
