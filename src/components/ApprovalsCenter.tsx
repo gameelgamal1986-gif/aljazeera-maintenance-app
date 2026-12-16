@@ -45,9 +45,9 @@ export default function ApprovalsCenter(p:Props){
    try{
     const snap=await getDocs(collection(db,source));
     snap.docs.forEach(s=>{
-     const d=s.data();if(!needsApproval(source,d)&&!isApproved(d)&&!isRejected(d))return;
-     const approved=isApproved(d), rejected=isRejected(d);
-     collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||""),status:approved?"approved":rejected?"returned":"pending",data:d});
+     const d=s.data();
+     const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=readKeys.includes(source+":"+s.id);
+     collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d});
     });
    }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
   }
@@ -93,7 +93,7 @@ export default function ApprovalsCenter(p:Props){
    <div style={{padding:14,borderRadius:12,background:"#fff8e9",border:"1px solid #ecd7a3",color:"#805500"}}><b>{counts.returned}</b><div>معاد للمراجعة</div></div>
   </div>
   <div className="search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث برقم السند أو المعدة أو القسم أو مقدم الطلب"/></div>
-  <div className="stock-actions" style={{margin:"12px 0"}}><button className={filter==="pending"?"primary":"secondary"} onClick={()=>setFilter("pending")}>بانتظار الاعتماد ({counts.pending})</button><button className={filter==="new"?"primary":"secondary"} onClick={()=>setFilter("new")}>إشعارات جديدة ({counts.new})</button><button className={filter==="approved"?"primary":"secondary"} onClick={()=>setFilter("approved")}>المعتمدة ({counts.approved})</button><button className={filter==="all"?"primary":"secondary"} onClick={()=>setFilter("all")}>الكل</button></div>
+  <div className="stock-actions" style={{margin:"12px 0"}}><button className={filter==="pending"?"primary":"secondary"} onClick={()=>setFilter("pending")}>بانتظار الاعتماد ({counts.pending})</button><button className={filter==="new"?"primary":"secondary"} onClick={()=>setFilter("new")}>الإشعارات الجديدة ({counts.new})</button><button className={filter==="new"?"primary":"secondary"} onClick={()=>setFilter("new")}>إشعارات جديدة ({counts.new})</button><button className={filter==="approved"?"primary":"secondary"} onClick={()=>setFilter("approved")}>المعتمدة ({counts.approved})</button><button className={filter==="all"?"primary":"secondary"} onClick={()=>setFilter("all")}>الكل</button></div>
   {error&&<p className="login-error">{error}</p>}
   {!p.online&&<p className="offline-note">وضع دون إنترنت: تظهر آخر قائمة محفوظة. تعتمد بعض العمليات المالية بعد عودة الاتصال فقط.</p>}
   <div className="table-wrap"><table><thead><tr><th>الحالة</th><th>القسم / نوع المستند</th><th>المستند والتفاصيل</th><th>التاريخ / مقدم المستند</th><th>الإجراءات</th></tr></thead><tbody>
