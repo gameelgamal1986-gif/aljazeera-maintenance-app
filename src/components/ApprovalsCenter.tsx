@@ -38,7 +38,7 @@ export default function ApprovalsCenter(p:Props){
  const markRead=(x:ApprovalItem)=>{const key=x.source+":"+x.id;setReadKeys(old=>{const next=old.includes(key)?old:[...old,key];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next});setSelected(x)};
  const manager=MANAGERS.includes(p.userRole);
  const refresh=useCallback(async()=>{
-  if(!p.online)return;
+  if(!p.online||!manager)return;
   setError("");
   const collected:ApprovalItem[]=[];
   for(const [source,sourceLabel,targetPage] of SOURCES){
@@ -53,7 +53,7 @@ export default function ApprovalsCenter(p:Props){
   }
   collected.sort((a,b)=>b.date.localeCompare(a.date));
   setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
- },[p.online,p.onPendingCount,readKeys]);
+ },[p.online,manager,p.onPendingCount,readKeys]);
  useEffect(()=>{void refresh()},[refresh]);
  useEffect(()=>{
   if(!p.online||!manager)return;
@@ -108,7 +108,7 @@ export default function ApprovalsCenter(p:Props){
   {error&&<p className="login-error">{error}</p>}
   {!p.online&&<p className="offline-note">وضع دون إنترنت: تظهر آخر قائمة محفوظة. تعتمد بعض العمليات المالية بعد عودة الاتصال فقط.</p>}
   <div className="table-wrap"><table><thead><tr><th>الحالة</th><th>القسم / نوع المستند</th><th>المستند والتفاصيل</th><th>التاريخ / مقدم المستند</th><th>الإجراءات</th></tr></thead><tbody>
-   {visible.map(x=><tr key={x.source+":"+x.id} style={{background:x.status==="pending"?"#fff4f4":x.status==="approved"?"#f0fbf2":x.status==="new"?"#eef5ff":"#fffaf0"}}><td><span className={x.status==="pending"?"status warn":x.status==="approved"?"status good":x.status==="new"?"status warn":"status info"}>{x.status==="pending"?"بانتظار الاعتماد":x.status==="approved"?"معتمد":"معاد للتعديل"}</span></td><td>{x.sourceLabel}</td><td><b>{x.title}</b><small style={{display:"block",color:"#667",marginTop:4}}>{x.subtitle} · {x.id}</small></td><td>{x.date||"—"}<small style={{display:"block",color:"#667"}}>{x.by}</small></td><td><div className="stock-actions"><button className="small-btn" onClick={()=>markRead(x)}>التفاصيل</button><button className="small-btn" onClick={()=>{markRead(x);p.onNavigate(targetPage(x))}}>فتح القسم</button><button className="small-btn" onClick={()=>printItem(x)}>طباعة PDF</button><button className="small-btn" onClick={()=>void shareItem(x)}>مشاركة</button>{x.status==="pending"&&<><button className="small-btn" disabled={!!busy} onClick={()=>void act(x,"approved")}><CheckCircle2 size={14}/> اعتماد</button><button className="small-btn danger-btn" disabled={!!busy} onClick={()=>void act(x,"returned")}><XCircle size={14}/> إعادة</button></>}</div></td></tr>)}
+   {visible.map(x=><tr key={x.source+":"+x.id} style={{background:x.status==="pending"?"#fff4f4":x.status==="approved"?"#f0fbf2":x.status==="new"?"#eef5ff":"#fffaf0"}}><td><span className={x.status==="pending"?"status warn":x.status==="approved"?"status good":x.status==="new"?"status warn":"status info"}>{x.status==="pending"?"بانتظار الاعتماد":x.status==="approved"?"معتمد":"معاد للتعديل"}</span></td><td>{x.sourceLabel}</td><td><b>{x.title}</b><small style={{display:"block",color:"#667",marginTop:4}}>{x.subtitle} · {x.id}</small></td><td>{x.date||"—"}<small style={{display:"block",color:"#667"}}>{x.by}</small></td><td><div className="stock-actions"><button className="small-btn" onClick={()=>markRead(x)}>التفاصيل</button><button className="small-btn" onClick={()=>{markRead(x);p.onNavigate(targetPage(x))}}>فتح السجل في قسمه</button><button className="small-btn" onClick={()=>printItem(x)}>طباعة PDF</button><button className="small-btn" onClick={()=>void shareItem(x)}>مشاركة</button>{x.status==="pending"&&<><button className="small-btn" disabled={!!busy} onClick={()=>void act(x,"approved")}><CheckCircle2 size={14}/> اعتماد</button><button className="small-btn danger-btn" disabled={!!busy} onClick={()=>void act(x,"returned")}><XCircle size={14}/> إعادة</button></>}</div></td></tr>)}
   </tbody></table>{!visible.length&&<div className="empty">{p.online?"لا توجد مستندات مطابقة لهذا العرض.":"لا توجد بيانات محفوظة محلياً بعد."}</div>}</div>
   {selected&&<div className="subpanel" style={{marginTop:18}}><div className="panel-head"><div><h3>تفاصيل المستند: {selected.id}</h3><p>{selected.sourceLabel} · {selected.title}</p></div><button className="secondary" onClick={()=>setSelected(null)}>إغلاق</button></div><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:340,overflow:"auto",padding:14,background:"#f7f9fb",borderRadius:8}}>{details(selected.data)}</pre><div className="stock-actions"><button className="primary" onClick={()=>p.onNavigate(targetPage(selected))}>الانتقال إلى القسم الأصلي</button><button className="secondary" onClick={()=>printItem(selected)}>طباعة PDF</button><button className="secondary" onClick={()=>void shareItem(selected)}>مشاركة التفاصيل</button></div></div>}
  </section>;
