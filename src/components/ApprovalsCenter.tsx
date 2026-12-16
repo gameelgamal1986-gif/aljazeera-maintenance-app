@@ -15,7 +15,7 @@ const SOURCES:[string,string,string][] = [
  ["equipmentExpenses","مصروفات المعدات","مصروفات المعدات"],["maintenancePeriodClosings","محاضر إقفال الصيانة","إقفال الصيانة"],["reportNotes","التقارير والملاحظات الإدارية","التقارير"]
 ];
 const dateText=(v:any)=>{if(!v)return "";if(typeof v==="string")return v.slice(0,19).replace("T"," ");if(v?.toDate)return v.toDate().toLocaleString("ar");return ""};
-const isApproved=(d:any)=>d.approvalStatus==="approved"||d.managerApproval==="approved"||d.approved===true||["approved","معتمد"].includes(String(d.status||"").toLowerCase());
+const isApproved=(d:any)=>d.approvalStatus==="approved"||d.managerApproval==="approved"||d.approved===true||["approved","معتمد","ordered","received"].includes(String(d.status||"").toLowerCase());
 const isRejected=(d:any)=>["rejected","returned","مرفوض","معاد للتعديل"].includes(String(d.approvalStatus||d.status||"").toLowerCase());
 const needsApproval=(source:string,d:any)=>{
  if(isApproved(d)||isRejected(d)||d.deleted===true)return false;
@@ -63,7 +63,7 @@ export default function ApprovalsCenter(p:Props){
     if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
-    await p.onApprovePurchase(item.id);
+    await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
    }else{
     const reason=decision==="returned"?(window.prompt("سبب إعادة المستند للتعديل:")||"يرجى المراجعة والتعديل"):"";
     const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString(),approvalByUid:""};
