@@ -171,7 +171,7 @@ export default function App(){
  const approveInventoryRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
   const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
-  const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId),txRef=doc(db,"inventoryTransactions","ISSUE-"+id);
+  const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId),txRef=doc(db,"inventoryTransactions","ISSUE-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
    let before=0,after=0,moveSerial=0;let createPurchase=false;
    await runTransaction(db,async transaction=>{
@@ -212,24 +212,25 @@ export default function App(){
   if(!canManageStock||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="ordered")return;
   if(!confirm("تأكيد استلام "+item.quantity+" "+item.unit+" من الصنف "+item.partName+" وإضافتها إلى رصيد المخزن؟"))return;
-  const purchaseRef=doc(db,"purchaseRequests",id),partRef=doc(db,"spareParts",item.partId),txRef=doc(db,"inventoryTransactions","RECEIPT-"+id);
+  const purchaseRef=doc(db,"purchaseRequests",id),partRef=doc(db,"spareParts",item.partId),txRef=doc(db,"inventoryTransactions","RECEIPT-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
-   let before=0,after=0;
+   let before=0,after=0,moveSerial=0;
    await runTransaction(db,async transaction=>{
     const purchaseSnap=await transaction.get(purchaseRef);
     if(!purchaseSnap.exists())throw new Error("طلب الشراء غير موجود.");
     if(purchaseSnap.data().status==="received"||purchaseSnap.data().status==="closed")throw new Error("تم استلام الطلب أو إغلاقه مسبقاً.");
     if(purchaseSnap.data().status!=="ordered")throw new Error("يجب إصدار أمر الشراء قبل تسجيل الاستلام.");
-    const partSnap=await transaction.get(partRef);
+    const partSnap=await transaction.get(partRef);const counterSnap=await transaction.get(counterRef);moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
     if(!partSnap.exists())throw new Error("الصنف غير موجود في المخزن.");
     const data=partSnap.data();
     before=Number(data.quantity??data.balance??0);
     const received=Number(purchaseSnap.data().quantity??item.quantity);
     if(!Number.isInteger(received)||received<=0)throw new Error("كمية الاستلام غير صحيحة.");
     after=before+received;
+    transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
     transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
-    transaction.update(purchaseRef,{status:"received",receivedQuantity:received,receivedBy:userEmail,receivedAt:serverTimestamp(),updatedAt:serverTimestamp()});
-    transaction.set(txRef,{id:txRef.id,partId:item.partId,partName:item.partName,type:"استلام",quantity:received,before,after,by:userEmail,purchaseRequestId:id,date:new Date().toISOString(),createdAt:serverTimestamp()});
+    transaction.update(purchaseRef,{status:"received",receivedQuantity:received,receivedBy:userEmail,receivedAt:serverTimestamp(),receiptVoucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),updatedAt:serverTimestamp()});
+    transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),partId:item.partId,partName:item.partName,type:"استلام",quantity:received,before,after,by:userEmail,purchaseRequestId:id,date:new Date().toISOString(),createdAt:serverTimestamp()});
    });
    setStore(v=>({...v,parts:v.parts.map(p=>p.id===item.partId?{...p,quantity:after}:p),transactions:[{id:txRef.id,partId:item.partId,partName:item.partName,type:"استلام",quantity:item.quantity,before,after,by:userEmail,date:new Date().toISOString()},...v.transactions]}));
    setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"received",receivedBy:userEmail,receivedQuantity:item.quantity}:p));
