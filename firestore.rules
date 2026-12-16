@@ -151,7 +151,7 @@ service cloud.firestore {
     match /solarStationLogs/{id} {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
-      allow update: if canManageMaintenance();
+      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && resource.data.createdBy == request.auth.token.email && request.resource.data.createdBy == request.auth.token.email);
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
