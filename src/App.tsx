@@ -143,7 +143,6 @@ export default function App(){
  const canRequestStock=["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","technician","مشرف الصيانة","فني"].includes(userRole);
  const submitInventoryRequest=async()=>{
   if(!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}
-  if(!online){alert("يلزم الاتصال بالإنترنت لإرسال طلب الصرف. لن نفقد بيانات الطلب.");return}
   const part=store.parts.find(p=>p.id===issuePartId);
   const quantity=Number(issueQuantity);
   if(!part){alert("اختر صنفاً من القائمة.");return}
@@ -153,10 +152,10 @@ export default function App(){
   const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:issueNote.trim(),requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"};
   setIssueSaving(true);
   try{
-   await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});
+   if(online){await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});}else{const queue=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");queue.push({collection:"inventoryRequests",id,data:request});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(queue));}
    setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,request.quantity+" "+request.unit+" - "+request.note);
    setShowIssueModal(false);setIssueSearch("");setIssuePartId("");setIssueQuantity("");setIssueNote("");
-   alert("تم إرسال طلب الصرف وحفظه في السحابة. سيظهر في قائمة الطلبات لاعتماده.");
+   alert(online?"تم إرسال طلب الصرف وحفظه في السحابة. سيظهر في قائمة الطلبات لاعتماده.":"تم حفظ طلب الصرف على هذا الجهاز وسيُزامن تلقائياً عند عودة الإنترنت.");
   }catch(err){console.error("فشل حفظ طلب الصرف",err);alert("تعذر إرسال طلب الصرف إلى Firebase: "+(err instanceof Error?err.message:"خطأ غير معروف")+". لم يُخصم أي رصيد.");}
   finally{setIssueSaving(false)}
  };
@@ -196,7 +195,6 @@ export default function App(){
  };
  const createManualPurchaseRequest=async()=>{
   if(!canManageStock){alert("إنشاء طلب شراء متاح لأمين المخزن أو الإدارة المخوّلة.");return}
-  if(!online){alert("يلزم الاتصال بالإنترنت لإنشاء طلب شراء سحابي.");return}
   const part=store.parts.find(p=>p.id===purchasePartId);
   const quantity=Number(purchaseQuantity);
   if(!part){alert("اختر الصنف المطلوب شراؤه.");return}
@@ -205,7 +203,7 @@ export default function App(){
   const item:PurchaseRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,status:"pending",trigger:"manual",requestedBy:userEmail};
   setPurchaseSaving(true);
   try{
-   await setDoc(doc(db,"purchaseRequests",id),{...item,note:purchaseNote.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   const payload={...item,note:purchaseNote.trim()};if(online){await setDoc(doc(db,"purchaseRequests",id),{...payload,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}else{const queue=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");queue.push({collection:"purchaseRequests",id,data:payload});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(queue));}
    setPurchaseRequests(v=>[item,...v]);recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+purchaseNote.trim());
    setShowPurchaseModal(false);setPurchaseSearch("");setPurchasePartId("");setPurchaseQuantity("");setPurchaseNote("");
    alert("تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.");
