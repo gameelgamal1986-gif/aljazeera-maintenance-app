@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 import { db } from "../firebase";
@@ -44,6 +44,8 @@ export default function ApprovalsCenter(p:Props){
  const [items,setItems]=useState<ApprovalItem[]>(loadInboxCache);
  const [filter,setFilter]=useState<"pending"|"new"|"approved"|"all">("pending"),[query,setQuery]=useState(""),[busy,setBusy]=useState(""),[selected,setSelected]=useState<ApprovalItem|null>(null),[error,setError]=useState("");
  const [readKeys,setReadKeys]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-approval-read-v1")||"[]")}catch{return []}});
+ const readKeysRef=useRef(readKeys);
+ useEffect(()=>{readKeysRef.current=readKeys},[readKeys]);
  const markRead=(x:ApprovalItem)=>{const key=x.source+":"+x.id;setReadKeys(old=>{const next=old.includes(key)?old:[...old,key];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next});setSelected(x)};
  const manager=MANAGERS.includes(p.userRole);
  const refresh=useCallback(async()=>{
@@ -56,14 +58,14 @@ export default function ApprovalsCenter(p:Props){
     const snap=await getDocs(collection(db,source));
     snap.docs.forEach(s=>{
      const d=s.data();
-     const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=readKeys.includes(source+":"+s.id);
+     const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=readKeysRef.current.includes(source+":"+s.id);
      collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d});
     });
    }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
   }
   collected.sort((a,b)=>b.date.localeCompare(a.date));
   setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
- },[p.online,manager,p.onPendingCount,readKeys]);
+ },[p.online,manager,p.onPendingCount]);
  useEffect(()=>{void refresh()},[refresh]);
  useEffect(()=>{
   if(!p.online||!manager)return;
@@ -77,7 +79,7 @@ export default function ApprovalsCenter(p:Props){
    setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
   },err=>{console.warn("تعذر تحديث إشعارات "+source,err)}));
   return ()=>stops.forEach(stop=>stop());
- },[p.online,manager,readKeys,p.onPendingCount]);
+ },[p.online,manager,p.onPendingCount]);
  useEffect(()=>{if(!p.online||!manager)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]")}catch{}if(!q.length)return;(async()=>{const rest=[];for(const x of q){try{await setDoc(doc(db,x.source,x.id),{...x.data,approvalSyncedAt:serverTimestamp()},{merge:true})}catch{rest.push(x)}}localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(rest));if(rest.length===0)void refresh()})()},[p.online,manager,refresh]);
  const visible=useMemo(()=>items.filter(x=>(filter==="all"||x.status===filter)&&(x.title+" "+x.subtitle+" "+x.sourceLabel+" "+x.id).toLowerCase().includes(query.toLowerCase())),[items,filter,query]);
  const counts=useMemo(()=>({pending:items.filter(x=>x.status==="pending").length,new:items.filter(x=>x.status==="new").length,approved:items.filter(x=>x.status==="approved").length,returned:items.filter(x=>x.status==="returned").length,total:items.length}),[items]);
