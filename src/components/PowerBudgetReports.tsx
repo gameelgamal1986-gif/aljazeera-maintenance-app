@@ -74,8 +74,8 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  if(!live)return;localStorage.setItem(PENDING,JSON.stringify(remaining));
  const [m,b]=await Promise.allSettled([getDocs(collection(db,"powerStationMonths")),getDocs(collection(db,"annualBudgets"))]);
  if(!live)return;
- if(m.status==="fulfilled")setMonths(old=>{const map=new Map(old.map(x=>[x.id,x]));m.value.docs.forEach(d=>map.set(d.id,{...d.data(),id:d.id} as MonthRecord));return [...map.values()].sort((a,b)=>a.month.localeCompare(b.month))});
- if(b.status==="fulfilled")setBudgets(old=>{const map=new Map(old.map(x=>[x.id,x]));b.value.docs.forEach(d=>map.set(d.id,{...d.data(),id:d.id} as BudgetLine));return [...map.values()]});
+ if(m.status==="fulfilled")setMonths(old=>{const map=new Map(old.map(x=>[x.id,x]));m.value.docs.forEach(d=>map.set(d.id,{...d.data(),id:d.id} as MonthRecord));remaining.filter(x=>x.kind==="month").forEach(x=>{if(x.deleted)map.delete(x.id);else if(x.data)map.set(x.id,x.data as MonthRecord)});return [...map.values()].sort((a,b)=>a.month.localeCompare(b.month))});
+ if(b.status==="fulfilled")setBudgets(old=>{const map=new Map(old.map(x=>[x.id,x]));b.value.docs.forEach(d=>map.set(d.id,{...d.data(),id:d.id} as BudgetLine));remaining.filter(x=>x.kind==="budget").forEach(x=>{if(x.deleted)map.delete(x.id);else if(x.data)map.set(x.id,x.data as BudgetLine)});return [...map.values()]});
  if(m.status==="rejected"||b.status==="rejected")setMessage("تم تحميل البيانات المتاحة؛ تعذر الوصول إلى مجموعة سحابية واحدة أو أكثر. البيانات المحلية محفوظة.");
  else if(remaining.length)setMessage("بعض التغييرات ما زالت في قائمة انتظار المزامنة.");
  }catch(e){console.warn("تعذر مزامنة سجل محطة القوى والموازنة",e)}})();return()=>{live=false}},[online]);
