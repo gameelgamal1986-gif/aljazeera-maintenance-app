@@ -25,7 +25,7 @@ const needsApproval=(source:string,d:any)=>{
  if(source==="maintenanceReports")return ["pending","submitted","بانتظار الاعتماد"].includes(String(d.status||""));
  if(source==="maintenanceTasks")return ["مكتملة","completed","منفذة","بانتظار الاعتماد"].includes(String(d.status||""))&&d.completionReport?.status!=="approved";
  if(source==="workOrders")return ["pending","submitted","completed","مكتملة","بانتظار الاعتماد"].includes(String(d.status||""));
- return true;
+ return false;
 };
 const summary=(d:any)=>String(d.description||d.title||d.taskTitle||d.equipmentName||d.partName||d.planName||d.month||d.year||d.category||d.notes||"مستند يحتاج مراجعة").slice(0,180);
 const details=(d:any)=>JSON.stringify(d,(key,value)=>["createdAt","updatedAt","approvedAt","rejectedAt"].includes(key)&&value?.toDate?value.toDate().toLocaleString("ar"):value,2);
