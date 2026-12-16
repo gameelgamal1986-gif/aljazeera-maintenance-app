@@ -17,7 +17,7 @@ const n=(v:string)=>Math.max(0,Number(v)||0);
 export default function SolarStationCenter({online,userRole,userEmail}:Props){
  const [logs,setLogs]=useState<SolarLog[]>(()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(x)?x:[]}catch{return[]}});
  const [form,setForm]=useState(emptyForm),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[filter,setFilter]=useState("");
- const canManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة"].includes(userRole);
+ const canManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(userRole);
  const isAdmin=["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(userRole);
  const net=n(form.solarKwh)-n(form.loadKwh)-n(form.storesKwh);
  const totalSolar=useMemo(()=>logs.reduce((a,x)=>a+x.solarKwh,0),[logs]);
