@@ -110,8 +110,9 @@ export default function ApprovalsCenter(p:Props){
  if(!manager)return <section className="panel"><h3>مركز الاعتمادات</h3><p>هذا القسم متاح لمدير النظام أو المفوض عنه فقط.</p></section>;
  return <section className="panel">
   <div className="panel-head"><div><h3>مركز الاعتمادات المركزي</h3><p>الوارد الكامل من المستخدمين: التقارير والسجلات والطلبات وحركات المخزون والمعدات والخطط والمستخدمون، مع فتح تفاصيل كل سجل في قسمه</p></div><button className="secondary" onClick={()=>void refresh()}><RefreshCw size={16}/> تحديث القائمة</button></div>
-  <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:10,marginBottom:16}}>\n   <div style={{padding:14,borderRadius:12,background:"#eef5ff",border:"1px solid #c5d8f3",color:"#174a80"}}><b>{counts.total}</b><div>إجمالي الوارد</div></div>
+  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(115px,1fr))",gap:10,marginBottom:16}}>\n   <div style={{padding:14,borderRadius:12,background:"#eef5ff",border:"1px solid #c5d8f3",color:"#174a80"}}><b>{counts.total}</b><div>إجمالي الوارد</div></div>
    <div style={{padding:14,borderRadius:12,background:"#fff0f0",border:"1px solid #efb3b3",color:"#a11"}}><b>{counts.pending}</b><div>بانتظار الاعتماد</div></div>
+   <div style={{padding:14,borderRadius:12,background:"#eef5ff",border:"1px solid #c5d8f3",color:"#174a80"}}><b>{counts.new}</b><div>إشعارات جديدة</div></div>
    <div style={{padding:14,borderRadius:12,background:"#effaf1",border:"1px solid #b8dfc0",color:"#176b32"}}><b>{counts.approved}</b><div>معتمد</div></div>
    <div style={{padding:14,borderRadius:12,background:"#fff8e9",border:"1px solid #ecd7a3",color:"#805500"}}><b>{counts.returned}</b><div>معاد للمراجعة</div></div>
   </div>
