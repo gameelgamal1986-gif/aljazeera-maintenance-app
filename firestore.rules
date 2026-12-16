@@ -20,7 +20,7 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
     }
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
@@ -45,7 +45,7 @@ service cloud.firestore {
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
       allow delete: if isAdmin();
     }
