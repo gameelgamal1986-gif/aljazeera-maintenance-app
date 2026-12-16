@@ -185,7 +185,7 @@ export default function App(){
     after=before-request.quantity;
     const purchaseSnap=await transaction.get(purchaseRef);const counterSnap=await transaction.get(counterRef);moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
-    transaction.update(partRef,{quantity:after,balance:after,...(receivedUnitCost>0?{unitCostYER:receivedUnitCost}:{}),updatedAt:serverTimestamp()});
+    transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
     transaction.update(requestRef,{status:"approved",approvedBy:userEmail,approvedAt:serverTimestamp(),approvedByUid:auth.currentUser?.uid||"",issueVoucherNumber:request.serialNumber||("ISS-"+id)});
     transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:request.serialNumber||("ISS-"+id),partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,requestId:id,equipmentId:request.equipmentId||"",equipmentName:request.equipmentName||"",unitCostYER:Number((partSnap.data() as any).unitCostYER??(partSnap.data() as any).costYER??(partSnap.data() as any).purchasePriceYER??0),totalCostYER:request.quantity*Number((partSnap.data() as any).unitCostYER??(partSnap.data() as any).costYER??(partSnap.data() as any).purchasePriceYER??0),date:new Date().toISOString(),createdAt:serverTimestamp()});
     const reorderLevel=Math.max(0,Number(partSnap.data().min??partSnap.data().minimumQuantity??0));
