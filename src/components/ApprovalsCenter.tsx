@@ -17,6 +17,7 @@ const SOURCES:[string,string,string][] = [
  ["inventoryTransactions","حركات المخزون","إدارة المخازن"],["users","حسابات المستخدمين","إدارة المستخدمين"],["auditLogs","سجل تدقيق عمليات المستخدمين","سجل التدقيق"]
 ];
 const dateText=(v:any)=>{if(!v)return "";if(typeof v==="string")return v.slice(0,19).replace("T"," ");if(v?.toDate)return v.toDate().toLocaleString("ar");return ""};
+const versionText=(d:any)=>dateText(d.updatedAt||d.createdAt||d.date||d.occurredAt||d.completedAt)||JSON.stringify(d);
 const isApproved=(d:any)=>d.approvalStatus==="approved"||d.managerApproval==="approved"||d.approved===true||["approved","معتمد","ordered","received"].includes(String(d.status||"").toLowerCase());
 const isRejected=(d:any)=>["rejected","returned","مرفوض","معاد للتعديل"].includes(String(d.approvalStatus||d.status||"").toLowerCase());
 const needsApproval=(source:string,d:any)=>{
@@ -46,7 +47,7 @@ export default function ApprovalsCenter(p:Props){
  const [readKeys,setReadKeys]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-approval-read-v1")||"[]")}catch{return []}});
  const readKeysRef=useRef(readKeys);
  useEffect(()=>{readKeysRef.current=readKeys},[readKeys]);
- const markRead=(x:ApprovalItem)=>{const key=x.source+":"+x.id;setReadKeys(old=>{const next=old.includes(key)?old:[...old,key];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next});setSelected(x)};
+ const markRead=(x:ApprovalItem)=>{const key=x.source+":"+x.id;setReadKeys(old=>{const next=old.includes(key)?old:[...old,key];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next});try{const seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}");seen[key]=versionText(x.data);localStorage.setItem("aljazeera-approval-seen-v1",JSON.stringify(seen))}catch{}setSelected(x)};
  const manager=MANAGERS.includes(p.userRole);
  const refresh=useCallback(async()=>{
   if(!manager)return;
@@ -57,8 +58,8 @@ export default function ApprovalsCenter(p:Props){
    try{
     const snap=await getDocs(collection(db,source));
     snap.docs.forEach(s=>{
-     const d=s.data();
-     const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=readKeysRef.current.includes(source+":"+s.id);
+     const d=s.data(),key=source+":"+s.id,version=versionText(d);let seen:any={};try{seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}")}catch{}
+     const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=seen[key]!==undefined?seen[key]===version:readKeysRef.current.includes(key);
      collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d});
     });
    }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
@@ -71,9 +72,9 @@ export default function ApprovalsCenter(p:Props){
   if(!p.online||!manager)return;
   const stops= SOURCES.map(([source,sourceLabel,targetPage])=>onSnapshot(collection(db,source),snap=>{
    const baselineKey="aljazeera-approval-baseline-v1:"+source,firstSync=!localStorage.getItem(baselineKey);
-   if(firstSync){localStorage.setItem(baselineKey,"1");const existingKeys=snap.docs.filter(s=>{const d=s.data();return !needsApproval(source,d)&&!isApproved(d)&&!isRejected(d)}).map(s=>source+":"+s.id);setReadKeys(old=>{const next=[...new Set([...old,...existingKeys])];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next})}
+   if(firstSync){localStorage.setItem(baselineKey,"1");const existingKeys=snap.docs.filter(s=>{const d=s.data();return !needsApproval(source,d)&&!isApproved(d)&&!isRejected(d)}).map(s=>source+":"+s.id);try{const seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}");snap.docs.forEach(s=>{seen[source+":"+s.id]=versionText(s.data())});localStorage.setItem("aljazeera-approval-seen-v1",JSON.stringify(seen))}catch{}setReadKeys(old=>{const next=[...new Set([...old,...existingKeys])];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next})}
    const incoming:ApprovalItem[]=snap.docs.map(s=>{
-    const d=s.data(),approved=isApproved(d),rejected=isRejected(d),pending=needsApproval(source,d),read=readKeys.includes(source+":"+s.id)||(firstSync&&!pending&&!approved&&!rejected);
+    const d=s.data(),approved=isApproved(d),rejected=isRejected(d),pending=needsApproval(source,d),key=source+":"+s.id,version=versionText(d);let seen:any={};try{seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}")}catch{}const read=seen[key]!==undefined?seen[key]===version:readKeysRef.current.includes(key)||(firstSync&&!pending&&!approved&&!rejected);
     return {id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d};
    });
    setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
