@@ -55,6 +55,11 @@ export default function App(){
    try{
     const profileSnap=await getDoc(doc(db,"users",current.uid));
     if(!profileSnap.exists()||profileSnap.data().status!=="active"){
+     let cached:any=null;try{cached=JSON.parse(localStorage.getItem("aljazeera-profile-cache")||"null")}catch{}
+     if(!navigator.onLine&&cached?.uid===current.uid&&cached.status==="active"){
+      setUserRole(String(cached.role||"user"));setUserEmail(String(cached.email||current.email||""));setUserPermissions({});setAuthorized(true);setLoginError("أنت تعمل دون إنترنت باستخدام صلاحية الدخول المحفوظة سابقاً على هذا الجهاز.");
+      setAuthReady(true);return;
+     }
      setAuthorized(false);await signOut(auth);setLoginError("الحساب غير مفعل في نظام الشركة. راجع المدير العام.");setAuthReady(true);return;
     }
     const profile=profileSnap.data();setUserRole(String(profile.role||"user"));setUserPermissions(profile.permissions&&typeof profile.permissions==="object"?profile.permissions:{});setAuthorized(true);setLoginError("");localStorage.setItem("aljazeera-profile-cache",JSON.stringify({uid:current.uid,email:current.email||"",role:String(profile.role||"user"),status:profile.status}));if(["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(String(profile.role||""))){const usersSnap=await getDocs(collection(db,"users"));setUsers(usersSnap.docs.map(d=>({id:d.id,email:String(d.data().email||""),username:String(d.data().username||d.data().name||""),role:String(d.data().role||"user"),status:String(d.data().status||"inactive")})));try{const auditSnap=await getDocs(collection(db,"auditLogs"));setAuditEntries(auditSnap.docs.map(d=>({...d.data(),id:d.id} as AuditEntry)).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,500))}catch(err){console.warn("تعذر تحميل سجل التدقيق",err)}}
