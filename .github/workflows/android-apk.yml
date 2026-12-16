@@ -8,7 +8,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/operations-control-center]
     paths:
       - 'src/**'
       - 'package.json'
