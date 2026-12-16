@@ -233,7 +233,7 @@ export default function App(){
     if(!Number.isInteger(received)||received<=0)throw new Error("كمية الاستلام غير صحيحة.");
     after=before+received;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
-    transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
+    transaction.update(partRef,{quantity:after,balance:after,...(receivedUnitCost>0?{unitCostYER:receivedUnitCost}:{}),updatedAt:serverTimestamp()});
     transaction.update(purchaseRef,{status:"received",receivedQuantity:received,receivedBy:userEmail,receivedAt:serverTimestamp(),receiptVoucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),updatedAt:serverTimestamp()});
     transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),partId:item.partId,partName:item.partName,type:"استلام",quantity:received,before,after,by:userEmail,purchaseRequestId:id,unitCostYER:receivedUnitCost,totalCostYER:receivedUnitCost>0?received*receivedUnitCost:0,date:new Date().toISOString(),createdAt:serverTimestamp()});
    });
