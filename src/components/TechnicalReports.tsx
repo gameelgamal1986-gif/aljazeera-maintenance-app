@@ -12,12 +12,15 @@ type TechnicalReport = {
 const allowedRoles=["admin","مدير عام","delegatedAdmin","مدير مفوض","technician","فني"];
 const roleLabel=(role:string)=>({admin:"مدير النظام","مدير عام":"مدير النظام",delegatedAdmin:"مدير مفوض","مدير مفوض":"مدير مفوض",technician:"فني","فني":"فني"} as Record<string,string>)[role]||role;
 const blank={title:"",reportDate:"",equipment:"",problem:"",findings:"",actions:"",spareParts:"",recommendation:""};
+const REPORTS_CACHE="aljazeera-technical-reports-v1", REPORTS_OUTBOX="aljazeera-technical-reports-outbox-v1";
+const readReports=():TechnicalReport[]=>{try{return JSON.parse(localStorage.getItem(REPORTS_CACHE)||"[]")}catch{return []}};
+const readReportQueue=():any[]=>{try{return JSON.parse(localStorage.getItem(REPORTS_OUTBOX)||"[]")}catch{return []}};
 
 export default function TechnicalReports({userRole,userEmail,userUid,online}:{userRole:string;userEmail:string;userUid:string;online:boolean}){
  const canWrite=allowedRoles.includes(userRole);
  const isSystemAdmin=["admin","مدير عام"].includes(userRole);
  const canReviewReports=isSystemAdmin||["delegatedAdmin","مدير مفوض"].includes(userRole);
- const [reports,setReports]=useState<TechnicalReport[]>([]);
+ const [reports,setReports]=useState<TechnicalReport[]>(readReports);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
@@ -27,6 +30,8 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
  const [replies,setReplies]=useState<Record<string,string>>({});
  const today=new Date().toISOString().slice(0,10);
 
+ useEffect(()=>{localStorage.setItem(REPORTS_CACHE,JSON.stringify(reports))},[reports]);
+ useEffect(()=>{if(!online)return;let live=true;(async()=>{const remaining:any[]=[];for(const item of readReportQueue()){try{await setDoc(doc(db,"technicalReports",item.id),{...item.data,updatedAt:serverTimestamp()},{merge:true})}catch{remaining.push(item)}}if(live)localStorage.setItem(REPORTS_OUTBOX,JSON.stringify(remaining))})();return()=>{live=false}},[online]);
  const load=async()=>{
   try{
    const reportsRef=collection(db,"technicalReports");
@@ -36,7 +41,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
    setError("");
   }catch{setError("تعذر تحميل التقارير الفنية. تحقق من الاتصال وصلاحيات الحساب.");}
  };
- useEffect(()=>{void load();},[userUid,userRole]);
+ useEffect(()=>{if(online)void load();},[userUid,userRole,online]);
 
  const startEdit=(r?:TechnicalReport)=>{
   if(r&&!canReviewReports&&!(r.authorUid===userUid&&r.status==="returned"))return;
@@ -47,7 +52,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
  };
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();
-  if(!canWrite||!online){setError("يلزم حساب مخول واتصال بالإنترنت لحفظ التقرير أو إرساله.");return;}
+  if(!canWrite){setError("هذا الحساب غير مخول لإرسال تقرير فني.");return;}
   if(editing&&!canReviewReports&&!(editing.authorUid===userUid&&editing.status==="returned")){setError("يمكن للفني تعديل التقرير بعد إرجاعه إليه فقط.");return;}
   if(!draft.title.trim()||!draft.equipment.trim()||!draft.problem.trim()||!draft.findings.trim()||!draft.actions.trim()){setError("أكمل عنوان التقرير والمعدة ووصف المشكلة والفحص والإجراءات.");return;}
   const id=editing?.id||"TR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
@@ -58,21 +63,21 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
   };
   setBusy(true);setError("");setNotice("");
   try{
-   await setDoc(doc(db,"technicalReports",id),editing?report:{...report,createdAt:serverTimestamp()},{merge:!!editing});
+   if(online)await setDoc(doc(db,"technicalReports",id),editing?report:{...report,createdAt:serverTimestamp()},{merge:!!editing});else{const q=readReportQueue();q.push({id,data:{...report,createdAt:new Date().toISOString()}});localStorage.setItem(REPORTS_OUTBOX,JSON.stringify(q));}
    setReports(v=>editing?v.map(x=>x.id===id?{...report,status:"submitted"}:x):[report,...v]);
    setEditing(null);setDraft({...blank,reportDate:today});
-   setNotice(editing?"تم تحديث التقرير وإعادة إرساله إلى مدير النظام.":"تم إرسال التقرير الفني إلى مدير النظام بنجاح.");
+   setNotice(online?(editing?"تم تحديث التقرير وإعادة إرساله إلى مدير النظام.":"تم إرسال التقرير الفني إلى مدير النظام بنجاح."):"حُفظ التقرير على هذا الجهاز وسيُرسل إلى مدير النظام عند عودة الإنترنت.");
   }catch{setError("لم يتم تأكيد الحفظ أو الإرسال. تحقق من الاتصال والصلاحيات ثم حاول مجدداً.");}
   finally{setBusy(false);}
  };
  const reply=async(r:TechnicalReport,decision:"returned"|"reviewed")=>{
-  if(!canReviewReports||!online)return;
+  if(!canReviewReports)return;
   const note=(replies[r.id]||"").trim();
   if(decision==="returned"&&!note){setError("اكتب ملاحظة توضح سبب إرجاع التقرير للفني.");return;}
   setBusy(true);setError("");setNotice("");
   try{
    const update={status:decision,adminNotes:note,repliedBy:userEmail,repliedAt:serverTimestamp(),reviewedBy:decision==="reviewed"?userEmail:"",reviewedAt:decision==="reviewed"?serverTimestamp():null};
-   await setDoc(doc(db,"technicalReports",r.id),update,{merge:true});
+   if(online)await setDoc(doc(db,"technicalReports",r.id),update,{merge:true});else{const q=readReportQueue();q.push({id:r.id,data:{...update,repliedAt:new Date().toISOString(),reviewedAt:decision==="reviewed"?new Date().toISOString():null}});localStorage.setItem(REPORTS_OUTBOX,JSON.stringify(q));}
    setReports(v=>v.map(x=>x.id===r.id?{...x,...update,status:decision,adminNotes:note,repliedBy:userEmail}:x));
    setNotice(decision==="returned"?"تم إرجاع التقرير إلى الفني مع الملاحظة.":"تم اعتماد مراجعة التقرير.");
   }catch{setError("تعذر إرسال الرد أو تحديث حالة التقرير.");}
