@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
-import { CheckCircle2, Clock3, FileText, RefreshCw, Search, XCircle } from "lucide-react";
+import { CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 import { db } from "../firebase";
 
 type ApprovalItem = { id:string; source:string; sourceLabel:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
