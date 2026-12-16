@@ -157,7 +157,7 @@ export default function App(){
  const canRequestStock=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
  const openStockPicker=(mode:"issue"|"purchase")=>{if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن حالياً.");return}setStockPickerMode(mode);setStockPickerSearch("");setStockPickerPartId("");setStockPickerQuantity("1");setStockPickerNote("");};
  const submitInventoryRequest=async()=>{if(!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}openStockPicker("issue")};
- const allocateDocumentNumber=async(prefix:string)=>{if(!online)return prefix+"-PENDING-"+Date.now().toString().slice(-8);const counterRef=doc(db,"documentCounters",prefix);let serial=0;await runTransaction(db,async tx=>{const snap=await tx.get(counterRef);serial=Number(snap.exists()?snap.data().last||0:0)+1;tx.set(counterRef,{prefix,last:serial,updatedAt:serverTimestamp()},{merge:true})});return prefix+"-"+String(serial).padStart(6,"0")};
+ const allocateDocumentNumber=async(prefix:string)=>{if(!online)return prefix+"-PENDING-"+Date.now().toString().slice(-8);try{const counterRef=doc(db,"documentCounters",prefix);let serial=0;await runTransaction(db,async tx=>{const snap=await tx.get(counterRef);serial=Number(snap.exists()?snap.data().last||0:0)+1;tx.set(counterRef,{prefix,last:serial,updatedAt:serverTimestamp()},{merge:true})});return prefix+"-"+String(serial).padStart(6,"0")}catch(err){console.warn("تعذر حجز الرقم السحابي؛ سيُستخدم رقم محلي مؤقت",err);return prefix+"-PENDING-"+Date.now().toString().slice(-8)}};
  const submitStockPicker=async()=>{
   if(!stockPickerMode||stockPickerBusy)return;
   const part=store.parts.find(p=>p.id===stockPickerPartId);const quantity=Number(stockPickerQuantity);
@@ -167,22 +167,21 @@ export default function App(){
   if(stockPickerMode==="purchase"&&!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
   setStockPickerBusy(true);
   const mode=stockPickerMode;
+  let savedToCloud=online;
   const id=(mode==="issue"?"IR-":"MAN-")+Date.now()+"-"+Math.random().toString(36).slice(2,7);
   try{
    const serialNumber=await allocateDocumentNumber(mode==="issue"?"ISS":"PUR");
    if(mode==="issue"){
     const request:InventoryRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending",equipmentId:store.equipment.find(e=>e.id===stockPickerEquipmentId)?.id,equipmentName:store.equipment.find(e=>e.id===stockPickerEquipmentId)?.name} as InventoryRequest;
     if(!request.requesterUid)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
-    if(online){await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});}
-    else {const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"inventoryRequests",id,data:request});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));}
+    if(online){try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});}catch(err){console.warn("تعذر حفظ طلب الصرف سحابياً؛ حُفظ في قائمة المزامنة",err);queueOfflineWrite("inventoryRequests",id,request);savedToCloud=false;}}else{queueOfflineWrite("inventoryRequests",id,request);savedToCloud=false;}
     setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,quantity+" "+part.unit+" - "+request.note);
-    alert(online?"تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الاعتماد.":"حُفظ طلب الصرف محلياً وسيُزامن عند عودة الاتصال.");
+    alert(savedToCloud?"تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الاعتماد.":"حُفظ طلب الصرف محلياً في قائمة المزامنة وسيُرسل عند عودة الاتصال.");
    }else{
     const purchase:PurchaseRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,status:"pending",trigger:"manual",requestedBy:userEmail} as PurchaseRequest;
-    if(online){await setDoc(doc(db,"purchaseRequests",id),{...purchase,note:stockPickerNote.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
-    else {const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"purchaseRequests",id,data:{...purchase,note:stockPickerNote.trim()}});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));}
+    if(online){try{await setDoc(doc(db,"purchaseRequests",id),{...purchase,note:stockPickerNote.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}catch(err){console.warn("تعذر حفظ طلب الشراء سحابياً؛ حُفظ في قائمة المزامنة",err);queueOfflineWrite("purchaseRequests",id,{...purchase,note:stockPickerNote.trim()});savedToCloud=false;}}else{queueOfflineWrite("purchaseRequests",id,{...purchase,note:stockPickerNote.trim()});savedToCloud=false;}
     setPurchaseRequests(v=>[purchase,...v]);recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+stockPickerNote.trim());
-    alert(online?"تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.":"حُفظ طلب الشراء محلياً وسيُزامن عند عودة الاتصال.");
+    alert(savedToCloud?"تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.":"حُفظ طلب الشراء محلياً في قائمة المزامنة وسيُرسل عند عودة الاتصال.");
    }
    setStockPickerMode(null);
   }catch(err){alert("تعذر حفظ الطلب: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
