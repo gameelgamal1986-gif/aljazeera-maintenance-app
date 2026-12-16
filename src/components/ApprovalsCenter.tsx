@@ -58,8 +58,10 @@ export default function ApprovalsCenter(p:Props){
  useEffect(()=>{
   if(!p.online||!manager)return;
   const stops= SOURCES.map(([source,sourceLabel,targetPage])=>onSnapshot(collection(db,source),snap=>{
+   const baselineKey="aljazeera-approval-baseline-v1:"+source,firstSync=!localStorage.getItem(baselineKey);
+   if(firstSync){localStorage.setItem(baselineKey,"1");const existingKeys=snap.docs.filter(s=>{const d=s.data();return !needsApproval(source,d)&&!isApproved(d)&&!isRejected(d)}).map(s=>source+":"+s.id);setReadKeys(old=>{const next=[...new Set([...old,...existingKeys])];localStorage.setItem("aljazeera-approval-read-v1",JSON.stringify(next));return next})}
    const incoming:ApprovalItem[]=snap.docs.map(s=>{
-    const d=s.data(),approved=isApproved(d),rejected=isRejected(d),pending=needsApproval(source,d),read=readKeys.includes(source+":"+s.id);
+    const d=s.data(),approved=isApproved(d),rejected=isRejected(d),pending=needsApproval(source,d),read=readKeys.includes(source+":"+s.id)||(firstSync&&!pending&&!approved&&!rejected);
     return {id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d};
    });
    setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
