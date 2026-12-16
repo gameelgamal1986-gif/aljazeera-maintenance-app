@@ -31,7 +31,7 @@ export default function DailyCondenserChecks({userRole,userEmail,userUid,online}
  setReadings([blankReading()]);setRemark("");setChemical("");setChemicalQty("");setSignature("");
  };
  const edit=(x:Check)=>{if(!admin)return;setEditing(x.id);setDate(x.date);setShift(x.shift);setOperatorName(x.operatorName);setReadings(x.readings?.length?x.readings:[blankReading()]);setRemark(x.maintenanceRemark||"");setChemical(x.chemicalAdded||"");setChemicalQty(x.chemicalQuantity||"");setSignature(x.signature||"");window.scrollTo({top:0,behavior:"smooth"})};
- const remove=async(x:Check)=>{if(!admin||!confirm("تأكيد حذف فحص الوردية؟"))return;undefined};
+ const remove=async(x:Check)=>{if(!admin||!confirm("تأكيد حذف فحص الوردية؟"))return;setRecords(old=>old.filter(v=>v.id!==x.id));const enqueueDelete=()=>{let queue:any[]=[];try{queue=JSON.parse(localStorage.getItem(OUTBOX)||"[]")}catch{}queue.push({operation:"delete",id:x.id});localStorage.setItem(OUTBOX,JSON.stringify(queue))};if(!online){enqueueDelete();setMessage("حُذف السجل من هذا الجهاز وسيُزامن الحذف عند عودة الإنترنت.");return}try{await deleteDoc(doc(db,COLLECTION,x.id));setMessage("تم حذف السجل.")}catch(err){enqueueDelete();setMessage("حُذف محلياً وتعذرت مزامنة الحذف؛ سيُعاد عند الاتصال.")}};
  const shown=admin||supervisor?records:records.filter(x=>x.operatorEmail===userEmail);
  return <section className="panel" data-print-section="daily-condenser-checks">
  <div className="panel-head"><div><h3>فحص الكندنسرات اليومي</h3><p>AL-JAZIRA MARINE RESOURSE CO. LTD. · Daily Condenser Check</p></div><button type="button" className="secondary no-print" onClick={()=>void printCurrentPage("فحص الكندنسرات اليومي","[data-print-section=\"daily-condenser-checks\"]")}>طباعة</button></div>
