@@ -24,7 +24,8 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
  const activeContact=contacts.find(c=>c.id===selected);
  const myName=userEmail;
 
- const cacheKey="aljazeera-chat-cache-"+userUid;\n const loadContacts=async()=>{
+ const cacheKey="aljazeera-chat-cache-"+userUid;
+ const loadContacts=async()=>{
   try{
    const snap=await getDocs(query(collection(db,"users"),where("status","==","active")));
    const all=snap.docs.map(d=>({id:d.id,...d.data()} as Contact)).filter(c=>c.status==="active"&&c.id!==userUid);
@@ -40,12 +41,14 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   const unsub=onSnapshot(q,snap=>{
    const rows=snap.docs.map(d=>({id:d.id,...d.data()} as Message));
    rows.sort((a,b)=>{const av=a.createdAt?.toMillis?a.createdAt.toMillis():0;const bv=b.createdAt?.toMillis?b.createdAt.toMillis():0;return av-bv;});
-   setMessages(rows);\n   try{localStorage.setItem(cacheKey,JSON.stringify(rows))}catch{}
+   setMessages(rows);
+   try{localStorage.setItem(cacheKey,JSON.stringify(rows))}catch{}
    const unread=rows.filter(m=>m.recipientUid===userUid&&!(m.readBy||[]).includes(userUid));
    void Promise.all(unread.map(m=>updateDoc(doc(db,"companyMessages",m.id),{readBy:arrayUnion(userUid)}).catch(()=>undefined)));
   },()=>setError("تعذر تحديث الرسائل. تحقق من الاتصال وصلاحيات الحساب."));
   return()=>unsub();
- },[userUid,online]);\n useEffect(()=>{if(!online||!userUid)return;let queue:any[]=[];try{queue=JSON.parse(localStorage.getItem("aljazeera-chat-outbox-v1")||"[]")}catch{}if(!queue.length)return;(async()=>{const left:any[]=[];for(const item of queue){try{await setDoc(doc(db,"companyMessages",item.id),{...item.data,createdAt:serverTimestamp()},{merge:true});setMessages(v=>v.map(m=>m.id===item.id?{...m,deliveryStatus:"sent"}:m))}catch{left.push(item)}}localStorage.setItem("aljazeera-chat-outbox-v1",JSON.stringify(left))})()},[online,userUid]);
+ },[userUid,online]);
+ useEffect(()=>{if(!online||!userUid)return;let queue:any[]=[];try{queue=JSON.parse(localStorage.getItem("aljazeera-chat-outbox-v1")||"[]")}catch{}if(!queue.length)return;(async()=>{const left:any[]=[];for(const item of queue){try{await setDoc(doc(db,"companyMessages",item.id),{...item.data,createdAt:serverTimestamp()},{merge:true});setMessages(v=>v.map(m=>m.id===item.id?{...m,deliveryStatus:"sent"}:m))}catch{left.push(item)}}localStorage.setItem("aljazeera-chat-outbox-v1",JSON.stringify(left))})()},[online,userUid]);
  const visibleMessages=useMemo(()=>messages.filter(m=>(m.senderUid===userUid&&m.recipientUid===selected)||(m.senderUid===selected&&m.recipientUid===userUid)),[messages,userUid,selected]);
  const filteredContacts=contacts.filter(c=>(c.username+" "+c.email+" "+roleName(c.role)).toLowerCase().includes(search.toLowerCase()));
  const unreadFor=(id:string)=>messages.filter(m=>m.senderUid===id&&m.recipientUid===userUid&&!(m.readBy||[]).includes(userUid)).length;
@@ -56,11 +59,12 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   if(!value||!activeContact||busy)return;
   setBusy(true);setError("");setNotice("");
   const id="MSG-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
-  const msg:Message={id,senderUid:userUid,recipientUid:activeContact.id,senderName:myName,recipientName:activeContact.username||activeContact.email,senderRole:userRole,recipientRole:activeContact.role,text:value,participants:[userUid,activeContact.id],readBy:[userUid],kind:"text"};
+  const msg:Message={id,senderUid:userUid,recipientUid:activeContact.id,senderName:myName,recipientName:activeContact.username||activeContact.email,senderRole:userRole,recipientRole:activeContact.role,text:value,participants:[userUid,activeContact.id],readBy:[userUid],kind:"text",category,deliveryStatus:online?"sent":"pending"};
   try{
-   await setDoc(doc(db,"companyMessages",id),{...msg,createdAt:serverTimestamp()});
-   setMessages(v=>[...v,{...msg,createdAt:new Date()}]);
-   setDraft("");setNotice("تم إرسال الرسالة النصية.");
+   if(online){await setDoc(doc(db,"companyMessages",id),{...msg,createdAt:serverTimestamp()});}
+   else{const q=JSON.parse(localStorage.getItem("aljazeera-chat-outbox-v1")||"[]");q.push({id,data:msg});localStorage.setItem("aljazeera-chat-outbox-v1",JSON.stringify(q));}
+   setMessages(v=>{const next=[...v.filter(x=>x.id!==id),{...msg,createdAt:new Date()}];try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}return next});
+   setDraft("");setNotice(online?"تم إرسال الرسالة النصية.":"حُفظت الملاحظة على الجهاز وستُرسل تلقائياً عند عودة الإنترنت.");
   }catch{setError("لم يتم تأكيد إرسال الرسالة. تحقق من الاتصال وحاول مجدداً.");}
   finally{setBusy(false);}
  };
