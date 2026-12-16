@@ -96,6 +96,16 @@ service cloud.firestore {
       allow update: if canManageMaintenance() || (activeUser() && resource.data.technician == request.auth.token.email && request.resource.data.technician == request.auth.token.email);
       allow delete: if isAdmin();
     }
+    match /warehouseDepartments/{id} {
+      allow read: if activeUser();
+      allow create, update: if canManageStock();
+      allow delete: if isAdmin();
+    }
+    match /warehouseBranches/{id} {
+      allow read: if activeUser();
+      allow create, update: if canManageStock();
+      allow delete: if isAdmin();
+    }
     match /spareParts/{id} {
       allow read: if activeUser();
       allow create, update: if canManageStock();
