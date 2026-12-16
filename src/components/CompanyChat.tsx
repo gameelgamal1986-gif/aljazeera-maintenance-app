@@ -29,7 +29,8 @@ export default function CompanyChat({userUid,userEmail,userRole,online}:{userUid
   try{
    const snap=await getDocs(query(collection(db,"users"),where("status","==","active")));
    const all=snap.docs.map(d=>({id:d.id,...d.data()} as Contact)).filter(c=>c.status==="active"&&c.id!==userUid);
-   const sorted=all.sort((a,b)=>(isAdminRole(a.role)?-1:isStoreRole(a.role)?1:2)-(isAdminRole(b.role)?-1:isStoreRole(b.role)?1:2)||String(a.username||a.email).localeCompare(String(b.username||b.email)));\n   setContacts(sorted);try{localStorage.setItem("aljazeera-chat-contacts-"+userUid,JSON.stringify(sorted))}catch{}
+   const sorted=all.sort((a,b)=>(isAdminRole(a.role)?-1:isStoreRole(a.role)?1:2)-(isAdminRole(b.role)?-1:isStoreRole(b.role)?1:2)||String(a.username||a.email).localeCompare(String(b.username||b.email)));
+   setContacts(sorted);try{localStorage.setItem("aljazeera-chat-contacts-"+userUid,JSON.stringify(sorted))}catch{}
    if(!selected&&all.length)setSelected((all.find(c=>isAdminRole(c.role))||all[0]).id);
    setError("");
   }catch{try{const cached=JSON.parse(localStorage.getItem("aljazeera-chat-contacts-"+userUid)||"[]");if(Array.isArray(cached)){setContacts(cached);if(!selected&&cached.length)setSelected((cached.find((c:any)=>isAdminRole(c.role))||cached[0]).id)}else throw new Error("no cache")}catch{setError("تعذر تحميل جهات التواصل المحفوظة. اتصل بالإنترنت مرة واحدة لتحديث دليل الموظفين.")}}
