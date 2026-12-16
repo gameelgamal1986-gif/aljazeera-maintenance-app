@@ -211,7 +211,7 @@ export default function App(){
    const payload={...item,note:purchaseNote.trim()};if(online){await setDoc(doc(db,"purchaseRequests",id),{...payload,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}else{const queue=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");queue.push({collection:"purchaseRequests",id,data:payload});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(queue));}
    setPurchaseRequests(v=>[item,...v]);recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+purchaseNote.trim());
    setShowPurchaseModal(false);setPurchaseSearch("");setPurchasePartId("");setPurchaseQuantity("");setPurchaseNote("");
-   alert("تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.");
+   alert(online?"تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.":"تم حفظ طلب الشراء اليدوي على هذا الجهاز وسيُزامن تلقائياً عند عودة الإنترنت.");
   }catch(err){console.error("فشل حفظ طلب الشراء في Firebase",err);alert("تعذر إنشاء طلب الشراء في Firebase: "+(err instanceof Error?err.message:"خطأ غير معروف")+". لم يتم تسجيل الطلب.");}
   finally{setPurchaseSaving(false)}
  };
