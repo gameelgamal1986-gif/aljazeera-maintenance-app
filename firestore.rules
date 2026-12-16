@@ -118,6 +118,20 @@ service cloud.firestore {
       allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
       allow delete: if isAdmin();
     }
+    match /equipmentExpenses/{id} {
+      allow read: if activeUser();
+      allow create, update: if canManageMaintenance();
+      allow delete: if isAdmin();
+    }
+    match /powerStationMonths/{monthId} {
+      allow read: if activeUser();
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      allow delete: if isAdmin();
+    }
+    match /annualBudgets/{budgetId} {
+      allow read: if activeUser();
+      allow create, update, delete: if isAdmin();
+    }
     match /purchaseRequests/{id} {
       allow read: if activeUser();
       allow create, update: if canManageStock();
