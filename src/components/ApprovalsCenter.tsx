@@ -3,7 +3,7 @@ import { collection, doc, getDocs, serverTimestamp, setDoc } from "firebase/fire
 import { CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 import { db } from "../firebase";
 
-type ApprovalItem = { id:string; source:string; sourceLabel:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
+type ApprovalItem = { id:string; source:string; sourceLabel:string; targetPage:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
 type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onPendingCount?:(count:number)=>void; onApproveIssue:(id:string)=>Promise<void>; onRejectIssue:(id:string)=>Promise<void>; onApprovePurchase:(id:string)=>Promise<void> };
 const MANAGERS = ["admin","مدير عام","delegatedAdmin","مدير مفوض"];
 const SOURCES:[string,string,string][] = [
@@ -59,14 +59,14 @@ export default function ApprovalsCenter(p:Props){
   setBusy(item.source+item.id);setError("");
   try{
    if(item.source==="inventoryRequests"){
-    if(!p.online)throw new Error("اعتماد الصرف يتطلب اتصالاً لتنفيذ خصم المخزون بأمان.");
+    if(!p.online)throw new Error("اعتماد أو رفض الصرف يتطلب اتصالاً لحماية رصيد المخزون.");
     if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
     await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
    }else{
     const reason=decision==="returned"?(window.prompt("سبب إعادة المستند للتعديل:")||"يرجى المراجعة والتعديل"):"";
-    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString(),approvalByUid:""};
+    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString()};
     if(decision==="returned")patch.managerNote=reason;else patch.approvedBy=p.userEmail;
     if(item.source==="maintenanceReports")patch.status=decision==="approved"?"approved":"returned";
     if(p.online)await setDoc(doc(db,item.source,item.id),{...patch,updatedAt:serverTimestamp()},{merge:true});
