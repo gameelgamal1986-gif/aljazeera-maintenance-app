@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { collection, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
+import { CheckCircle2, Clock3, FileText, RefreshCw, Search, XCircle } from "lucide-react";
+import { db } from "../firebase";
+
+type ApprovalItem = { id:string; source:string; sourceLabel:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
+type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onApproveIssue:(id:string)=>Promise<void>; onRejectIssue:(id:string)=>Promise<void>; onApprovePurchase:(id:string)=>Promise<void> };
+const MANAGERS = ["admin","مدير عام","delegatedAdmin","مدير مفوض"];
+const SOURCES:[string,string,string][] = [
+ ["inventoryRequests","طلبات الصرف","إدارة المخازن"],["purchaseRequests","طلبات الشراء اليدوية والآلية","إدارة المخازن"],
+ ["maintenanceReports","تقارير تنفيذ الصيانة","أوامر الصيانة"],["workOrders","أوامر العمل","أوامر الصيانة"],["maintenanceTasks","مهام الصيانة المنفذة","مهام الصيانة"],
+ ["faultLogs","سجلات الأعطال","سجل الأعطال"],["freezerShiftLogs","سجلات الورديات","ورديات المجمدات"],
+ ["coolingStationLogs","سجل محطة التبريد","العمل اليومي"],["freezer3DailyLogs","سجل المجمدة رقم 3","العمل اليومي"],
+ ["powerStationMonths","تقارير الطاقة والموازنات الشهرية","مركز التقارير والموازنة"],["annualBudgets","الموازنات السنوية","مركز التقارير والموازنة"],
+ ["equipmentExpenses","مصروفات المعدات","مصروفات المعدات"],["maintenancePeriodClosings","محاضر إقفال الصيانة","إقفال الصيانة"],["reportNotes","التقارير والملاحظات الإدارية","التقارير"]
+];
+const dateText=(v:any)=>{if(!v)return "";if(typeof v==="string")return v.slice(0,19).replace("T"," ");if(v?.toDate)return v.toDate().toLocaleString("ar");return ""};
+const isApproved=(d:any)=>d.approvalStatus==="approved"||d.managerApproval==="approved"||d.approved===true||["approved","معتمد"].includes(String(d.status||"").toLowerCase());
+const isRejected=(d:any)=>["rejected","returned","مرفوض","معاد للتعديل"].includes(String(d.approvalStatus||d.status||"").toLowerCase());
+const needsApproval=(source:string,d:any)=>{
+ if(isApproved(d)||isRejected(d)||d.deleted===true)return false;
+ if(d.approvalStatus==="pending"||d.managerApproval==="pending")return true;
+ if(source==="inventoryRequests")return d.status==="pending";
+ if(source==="purchaseRequests")return d.status==="pending";
+ if(source==="maintenanceReports")return ["pending","submitted","بانتظار الاعتماد"].includes(String(d.status||""));
+ if(source==="maintenanceTasks")return ["مكتملة","completed","منفذة","بانتظار الاعتماد"].includes(String(d.status||""));
+ if(source==="workOrders")return ["pending","submitted","completed","مكتملة","بانتظار الاعتماد"].includes(String(d.status||""));
+ return true;
+};
+const summary=(d:any)=>String(d.description||d.title||d.taskTitle||d.equipmentName||d.partName||d.planName||d.month||d.year||d.category||d.notes||"مستند يحتاج مراجعة").slice(0,180);
+const details=(d:any)=>Object.entries(d).filter(([k,v])=>!["id","createdAt","updatedAt","approvedAt","rejectedAt"].includes(k)&&v!==undefined&&typeof v!=="object").map(([k,v])=>k+": "+String(v)).join("\n");
+export default function ApprovalsCenter(p:Props){
+ const [items,setItems]=useState<ApprovalItem[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-approvals-cache-v1")||"[]")}catch{return []}});
+ const [filter,setFilter]=useState<"pending"|"approved"|"all">("pending"),[query,setQuery]=useState(""),[busy,setBusy]=useState(""),[selected,setSelected]=useState<ApprovalItem|null>(null),[error,setError]=useState("");
+ const manager=MANAGERS.includes(p.userRole);
+ const refresh=useCallback(async()=>{
+  if(!p.online)return;
+  setError("");
+  const collected:ApprovalItem[]=[];
+  for(const [source,sourceLabel,targetPage] of SOURCES){
+   try{
+    const snap=await getDocs(collection(db,source));
+    snap.docs.forEach(s=>{
+     const d=s.data();if(!needsApproval(source,d)&&!isApproved(d)&&!isRejected(d))return;
+     const approved=isApproved(d), rejected=isRejected(d);
+     collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||""),status:approved?"approved":rejected?"returned":"pending",data:d});
+    });
+   }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
+  }
+  collected.sort((a,b)=>b.date.localeCompare(a.date));
+  setItems(collected);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(collected));
+ },[p.online]);
+ useEffect(()=>{void refresh()},[refresh]);
+ useEffect(()=>{if(!p.online||!manager)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]")}catch{}if(!q.length)return;(async()=>{const rest=[];for(const x of q){try{await setDoc(doc(db,x.source,x.id),{...x.data,approvalSyncedAt:serverTimestamp()},{merge:true})}catch{rest.push(x)}}localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(rest));if(rest.length===0)void refresh()})()},[p.online,manager,refresh]);
+ const visible=useMemo(()=>items.filter(x=>(filter==="all"||x.status===filter)&&(x.title+" "+x.subtitle+" "+x.sourceLabel+" "+x.id).toLowerCase().includes(query.toLowerCase())),[items,filter,query]);
+ const counts=useMemo(()=>({pending:items.filter(x=>x.status==="pending").length,approved:items.filter(x=>x.status==="approved").length,returned:items.filter(x=>x.status==="returned").length}),[items]);
+ const act=async(item:ApprovalItem,decision:"approved"|"returned")=>{
+  if(!manager||busy)return;
+  setBusy(item.source+item.id);setError("");
+  try{
+   if(item.source==="inventoryRequests"){
+    if(!p.online)throw new Error("اعتماد الصرف يتطلب اتصالاً لتنفيذ خصم المخزون بأمان.");
+    if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
+   }else if(item.source==="purchaseRequests"&&decision==="approved"){
+    if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
+    await p.onApprovePurchase(item.id);
+   }else{
+    const reason=decision==="returned"?(window.prompt("سبب إعادة المستند للتعديل:")||"يرجى المراجعة والتعديل"):"";
+    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString(),approvalByUid:""};
+    if(decision==="returned")patch.managerNote=reason;else patch.approvedBy=p.userEmail;
+    if(item.source==="maintenanceReports")patch.status=decision==="approved"?"approved":"returned";
+    if(p.online)await setDoc(doc(db,item.source,item.id),{...patch,updatedAt:serverTimestamp()},{merge:true});
+    else{const q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]");q.push({source:item.source,id:item.id,data:patch});localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(q))}
+   }
+   setItems(old=>old.map(x=>x.id===item.id&&x.source===item.source?{...x,status:decision,data:{...x.data,approvalStatus:decision,approvedBy:p.userEmail}}:x));
+   if(selected?.id===item.id&&selected.source===item.source)setSelected(null);
+  }catch(e){setError(e instanceof Error?e.message:"تعذر تنفيذ الاعتماد. لم يتم تغيير المستند.");}
+  finally{setBusy("")}
+ };
+ const printItem=(x:ApprovalItem)=>{const w=window.open("","_blank","width=900,height=700");if(!w){alert("اسمح بفتح نافذة الطباعة");return}const esc=(v:string)=>v.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+esc(x.title)+'</title><style>body{font-family:Arial,Tahoma;padding:25px}header{text-align:center;border-bottom:3px double #345;padding:10px}pre{white-space:pre-wrap;font-family:inherit;border:1px solid #bbb;padding:15px}footer{margin-top:50px;display:flex;justify-content:space-around}</style><body><header><h2>Al-Jazira Marine Resources Company</h2><b>AL-JAZIRA MARINE RESOURSE CO. LTD.</b><p>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</p>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</header><h2>'+esc(x.sourceLabel)+' - '+esc(x.id)+'</h2><pre>'+esc(details(x.data))+'</pre><p>الحالة: '+esc(x.status==="approved"?"معتمد":x.status==="returned"?"معاد للتعديل":"بانتظار الاعتماد")+'</p><footer><span>إعداد: ............</span><span>مراجعة: ............</span><span>اعتماد المدير: ............</span></footer><script>window.onload=()=>window.print()</script></body></html>');w.document.close()};
+ if(!manager)return <section className="panel"><h3>مركز الاعتمادات</h3><p>هذا القسم متاح لمدير النظام أو المفوض عنه فقط.</p></section>;
+ return <section className="panel">
+  <div className="panel-head"><div><h3>مركز الاعتمادات المركزي</h3><p>مراجعة التقارير والسجلات والسندات وأوامر الصيانة والموازنات من مكان واحد</p></div><button className="secondary" onClick={()=>void refresh()}><RefreshCw size={16}/> تحديث القائمة</button></div>
+  <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10,marginBottom:16}}>
+   <div style={{padding:14,borderRadius:12,background:"#fff0f0",border:"1px solid #efb3b3",color:"#a11"}}><b>{counts.pending}</b><div>بانتظار الاعتماد</div></div>
+   <div style={{padding:14,borderRadius:12,background:"#effaf1",border:"1px solid #b8dfc0",color:"#176b32"}}><b>{counts.approved}</b><div>معتمد</div></div>
+   <div style={{padding:14,borderRadius:12,background:"#fff8e9",border:"1px solid #ecd7a3",color:"#805500"}}><b>{counts.returned}</b><div>معاد للمراجعة</div></div>
+  </div>
+  <div className="search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث برقم السند أو المعدة أو القسم أو مقدم الطلب"/></div>
+  <div className="stock-actions" style={{margin:"12px 0"}}><button className={filter==="pending"?"primary":"secondary"} onClick={()=>setFilter("pending")}>بانتظار الاعتماد ({counts.pending})</button><button className={filter==="approved"?"primary":"secondary"} onClick={()=>setFilter("approved")}>المعتمدة ({counts.approved})</button><button className={filter==="all"?"primary":"secondary"} onClick={()=>setFilter("all")}>الكل</button></div>
+  {error&&<p className="login-error">{error}</p>}
+  {!p.online&&<p className="offline-note">وضع دون إنترنت: تظهر آخر قائمة محفوظة. تعتمد بعض العمليات المالية بعد عودة الاتصال فقط.</p>}
+  <div className="table-wrap"><table><thead><tr><th>الحالة</th><th>القسم / نوع المستند</th><th>المستند والتفاصيل</th><th>التاريخ / مقدم المستند</th><th>الإجراءات</th></tr></thead><tbody>
+   {visible.map(x=><tr key={x.source+":"+x.id} style={{background:x.status==="pending"?"#fff4f4":x.status==="approved"?"#f0fbf2":"#fffaf0"}}><td><span className={x.status==="pending"?"status warn":x.status==="approved"?"status good":"status info"}>{x.status==="pending"?"بانتظار الاعتماد":x.status==="approved"?"معتمد":"معاد للتعديل"}</span></td><td>{x.sourceLabel}</td><td><b>{x.title}</b><small style={{display:"block",color:"#667",marginTop:4}}>{x.subtitle} · {x.id}</small></td><td>{x.date||"—"}<small style={{display:"block",color:"#667"}}>{x.by}</small></td><td><div className="stock-actions"><button className="small-btn" onClick={()=>{setSelected(x);p.onNavigate(x.source==="inventoryRequests"||x.source==="purchaseRequests"?"إدارة المخازن":x.source==="faultLogs"?"سجل الأعطال":x.source==="freezerShiftLogs"?"ورديات المجمدات":x.source==="coolingStationLogs"||x.source==="freezer3DailyLogs"?"العمل اليومي":x.source==="equipmentExpenses"?"مصروفات المعدات":x.source==="powerStationMonths"||x.source==="annualBudgets"?"مركز التقارير والموازنة":x.source==="maintenancePeriodClosings"?"إقفال الصيانة":x.source==="reportNotes"?"التقارير":"أوامر الصيانة")}}>فتح القسم</button><button className="small-btn" onClick={()=>printItem(x)}>طباعة PDF</button>{x.status==="pending"&&<><button className="small-btn" disabled={!!busy} onClick={()=>void act(x,"approved")}><CheckCircle2 size={14}/> اعتماد</button><button className="small-btn danger-btn" disabled={!!busy} onClick={()=>void act(x,"returned")}><XCircle size={14}/> إعادة</button></>}</div></td></tr>)}
+  </tbody></table>{!visible.length&&<div className="empty">{p.online?"لا توجد مستندات مطابقة لهذا العرض.":"لا توجد بيانات محفوظة محلياً بعد."}</div>}</div>
+  {selected&&<div className="subpanel" style={{marginTop:18}}><div className="panel-head"><div><h3>تفاصيل المستند: {selected.id}</h3><p>{selected.sourceLabel} · {selected.title}</p></div><button className="secondary" onClick={()=>setSelected(null)}>إغلاق</button></div><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:340,overflow:"auto",padding:14,background:"#f7f9fb",borderRadius:8}}>{details(selected.data)}</pre><button className="primary" onClick={()=>p.onNavigate(selected.source==="inventoryRequests"||selected.source==="purchaseRequests"?"إدارة المخازن":selected.source==="faultLogs"?"سجل الأعطال":selected.source==="freezerShiftLogs"?"ورديات المجمدات":selected.source==="coolingStationLogs"||selected.source==="freezer3DailyLogs"?"العمل اليومي":selected.source==="equipmentExpenses"?"مصروفات المعدات":selected.source==="powerStationMonths"||selected.source==="annualBudgets"?"مركز التقارير والموازنة":selected.source==="maintenancePeriodClosings"?"إقفال الصيانة":selected.source==="reportNotes"?"التقارير":"أوامر الصيانة")}>الانتقال إلى القسم الأصلي</button></div>}
+ </section>;
+}
