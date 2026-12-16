@@ -148,8 +148,9 @@ export default function App(){
   if(stockPickerMode==="purchase"&&!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
   setStockPickerBusy(true);
   const mode=stockPickerMode;
-  const id=(mode==="issue"?"IR-":"MAN-")+Date.now()+"-"+Math.random().toString(36).slice(2,7);const serialNumber=await allocateDocumentNumber(mode==="issue"?"ISS":"PUR");
+  const id=(mode==="issue"?"IR-":"MAN-")+Date.now()+"-"+Math.random().toString(36).slice(2,7);
   try{
+   const serialNumber=await allocateDocumentNumber(mode==="issue"?"ISS":"PUR");
    if(mode==="issue"){
     const request:InventoryRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"} as InventoryRequest;
     if(!request.requesterUid)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
