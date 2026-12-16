@@ -100,9 +100,9 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
     <label className="field">الأعمال والإجراءات المنفذة<textarea rows={3} value={draft.actions} onChange={e=>setDraft(v=>({...v,actions:e.target.value}))} required disabled={!canWrite}/></label>
     <label className="field">قطع الغيار والمواد المستخدمة<textarea rows={2} value={draft.spareParts} onChange={e=>setDraft(v=>({...v,spareParts:e.target.value}))} disabled={!canWrite}/></label>
     <label className="field">التوصيات والملاحظات<textarea rows={3} value={draft.recommendation} onChange={e=>setDraft(v=>({...v,recommendation:e.target.value}))} disabled={!canWrite}/></label>
-    <div className="technical-submit-row"><small>معد التقرير: {editing?.author||userEmail} · {editing?.authorRole||roleLabel(userRole)}</small><div className="technical-report-actions"><button className="primary" type="submit" disabled={!canWrite||busy||!online}>{busy?"جارٍ الحفظ...":editing?"حفظ التعديلات وإعادة الإرسال":"إرسال إلى مدير النظام"}</button>{editing&&<button className="secondary" type="button" onClick={()=>startEdit()}>إلغاء</button>}</div></div>
+    <div className="technical-submit-row"><small>معد التقرير: {editing?.author||userEmail} · {editing?.authorRole||roleLabel(userRole)}</small><div className="technical-report-actions"><button className="primary" type="submit" disabled={!canWrite||busy}>{busy?"جارٍ الحفظ...":editing?"حفظ التعديلات وإعادة الإرسال":"إرسال إلى مدير النظام"}</button>{editing&&<button className="secondary" type="button" onClick={()=>startEdit()}>إلغاء</button>}</div></div>
    </form>
-   {!online&&<p className="muted">الإرسال والتعديل يتطلبان اتصالاً حتى لا يظهر تقرير غير محفوظ على أنه أُرسل.</p>}
+   {!online&&<p className="muted">أنت دون اتصال: سيُحفظ التقرير ورد الإدارة محلياً في هذا الجهاز، وتتم مزامنتهما عند عودة الإنترنت.</p>}
    {error&&<p className="login-error">{error}</p>}{notice&&<p className="status good">{notice}</p>}
   </section>
   <section className="subpanel">
@@ -121,7 +121,7 @@ export default function TechnicalReports({userRole,userEmail,userUid,online}:{us
     </div>
     {canReviewReports&&r.status==="submitted"&&<div className="technical-admin-controls no-print">
      <label className="field">رد المدير / سبب الإرجاع<textarea rows={2} value={replies[r.id]||""} onChange={e=>setReplies(v=>({...v,[r.id]:e.target.value}))} placeholder="اكتب الملاحظات أو المطلوب من الفني..."/></label>
-     <div className="technical-report-actions"><button type="button" className="secondary" disabled={!online||busy} onClick={()=>void reply(r,"returned")}>إرجاع إلى الفني مع الرد</button><button type="button" className="primary" disabled={!online||busy} onClick={()=>void reply(r,"reviewed")}>اعتماد المراجعة</button></div>
+     <div className="technical-report-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>void reply(r,"returned")}>إرجاع إلى الفني مع الرد</button><button type="button" className="primary" disabled={!online||busy} onClick={()=>void reply(r,"reviewed")}>اعتماد المراجعة</button></div>
     </div>}
    </article>)}
    {!sorted.length&&<div className="empty">لا توجد تقارير فنية مسجلة حتى الآن.</div>}
