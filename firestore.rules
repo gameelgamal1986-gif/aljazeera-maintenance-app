@@ -85,6 +85,11 @@ service cloud.firestore {
       allow read: if activeUser();
       allow create, update, delete: if isAdmin();
     }
+    match /maintenancePeriodClosings/{periodId} {
+      allow read: if activeUser();
+      allow create, update: if canManageMaintenance();
+      allow delete: if isAdmin();
+    }
     match /maintenanceReports/{id} {
       allow read: if activeUser();
       allow create: if activeUser() && request.resource.data.technician == request.auth.token.email;
