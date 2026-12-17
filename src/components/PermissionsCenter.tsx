@@ -18,7 +18,6 @@ const groups: PermissionGroup[] = [
     { key: "dashboard.view", label: "عرض الرئيسية" },
     { key: "equipment.view", label: "عرض المعدات" },
     { key: "equipment.manage", label: "إضافة وتعديل المعدات وخطط الصيانة" },
-    { key: "equipment.delete", label: "حذف المعدات" },
   ]},
   { title: "الصيانة وأوامر العمل", items: [
     { key: "maintenance.update", label: "تحديث مهام الصيانة وتسجيل التنفيذ" },
@@ -34,17 +33,13 @@ const groups: PermissionGroup[] = [
     { key: "warehouse.issue.approve", label: "اعتماد وتنفيذ طلبات الصرف" },
     { key: "warehouse.purchase", label: "إنشاء وإدارة طلبات الشراء" },
     { key: "warehouse.receive", label: "استلام المشتريات وإضافتها للمخزون" },
-    { key: "warehouse.delete", label: "حذف الأصناف والسجلات المخزنية" },
   ]},
   { title: "الإدارة والتقارير", items: [
     { key: "approvals.manage", label: "إدارة الاعتمادات" },
-    { key: "users.manage", label: "إدارة المستخدمين" },
-    { key: "permissions.manage", label: "إدارة صلاحيات المستخدمين" },
     { key: "expenses.manage", label: "إدارة مصروفات المعدات" },
     { key: "messages.use", label: "استخدام المراسلات" },
     { key: "reports.view", label: "عرض التقارير" },
     { key: "reports.print", label: "طباعة وتصدير التقارير" },
-    { key: "design.manage", label: "تخصيص تصميم التطبيق" },
   ]},
 ];
 
@@ -155,7 +150,7 @@ export default function PermissionsCenter({ users, onSave }: {
             <span className="hint">{selected.email}</span>
           </div>
           {message && <p className={message.startsWith("تم") ? "success-message" : "login-error"} role="status">{message}</p>}
-          <p className="hint">ملاحظة: صلاحيات المدير العام والمدير المفوض لا يمكن سحبها من هذه الشاشة. تغييرات الصلاحيات تحفظ في ملف المستخدم السحابي.</p>
+          <p className="hint">ملاحظة: صلاحيات المدير العام والمدير المفوض، وحذف البيانات وإدارة المستخدمين والتصميم، تبقى محصورة بالإدارة العليا. تغييرات الصلاحيات التشغيلية تحفظ في ملف المستخدم السحابي.</p>
         </>
       ) : (
         <div className="empty"><UserCog /> لا توجد حسابات نشطة لإدارة صلاحياتها.</div>
