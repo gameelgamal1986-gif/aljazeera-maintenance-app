@@ -30,7 +30,8 @@ const groups: PermissionGroup[] = [
   { title: "المخازن والمشتريات", items: [
     { key: "warehouse.view", label: "عرض المخزون والحركات" },
     { key: "warehouse.manage", label: "إدارة الأصناف والأرصدة والمخازن" },
-    { key: "warehouse.issue", label: "إنشاء واعتماد/تنفيذ طلبات الصرف" },
+    { key: "warehouse.issue", label: "إنشاء طلبات الصرف" },
+    { key: "warehouse.issue.approve", label: "اعتماد وتنفيذ طلبات الصرف" },
     { key: "warehouse.purchase", label: "إنشاء وإدارة طلبات الشراء" },
     { key: "warehouse.receive", label: "استلام المشتريات وإضافتها للمخزون" },
     { key: "warehouse.delete", label: "حذف الأصناف والسجلات المخزنية" },
