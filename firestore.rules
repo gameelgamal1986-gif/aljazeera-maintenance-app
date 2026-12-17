@@ -26,6 +26,11 @@ service cloud.firestore {
     function isAdmin() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
+    function canUseMessages() {
+      return activeUser() && (isAdmin()
+        || !("permissions" in get(userPath()).data)
+        || hasPermission("messages.use"));
+    }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"])
         || hasPermission("maintenance.manage") || hasPermission("equipment.manage");
@@ -36,14 +41,14 @@ service cloud.firestore {
     }
 
     match /companyMessages/{messageId} {
-      allow read: if activeUser() && request.auth.uid in resource.data.participants;
-      allow create: if activeUser()
+      allow read: if canUseMessages() && request.auth.uid in resource.data.participants;
+      allow create: if canUseMessages()
         && request.resource.data.senderUid == request.auth.uid
         && request.auth.uid in request.resource.data.participants
         && request.resource.data.recipientUid in request.resource.data.participants
         && request.resource.data.participants.size() == 2
         && request.resource.data.kind == "text";
-      allow update: if activeUser()
+      allow update: if canUseMessages()
         && request.auth.uid in resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]);
       allow delete: if isAdmin();
