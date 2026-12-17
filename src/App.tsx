@@ -130,7 +130,28 @@ export default function App(){
  const saveWarehouseRecord=async(collectionName:string,id:string,data:any)=>{if(online){try{await setDoc(doc(db,collectionName,id),{...data,updatedAt:serverTimestamp()},{merge:true});return}catch(err){console.warn("تم حفظ التغيير محلياً وسيعاد إرساله",err)}}queueOfflineWrite(collectionName,id,data)};
  const recordAudit=(action:string,entity:string,details:string)=>{const entry:AuditEntry={id:"AUD-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),action,entity,details,by:userEmail,at:new Date().toISOString()};setAuditEntries(v=>[entry,...v].slice(0,500));setDoc(doc(db,"auditLogs",entry.id),{...entry,createdAt:serverTimestamp()}).catch(err=>console.warn("سجل التدقيق محفوظ محلياً فقط حتى الآن",err))};
  const isAdmin=["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(userRole);
- const visibleNav=[...nav.filter(([label])=>(label!=="المستخدمون"&&label!=="الاعتمادات")||isAdmin),...(isAdmin?[[ "إدارة الصلاحيات", UserCog] as const,[ "تصميم التطبيق", LayoutDashboard] as const]:[])];
+ const visibleNav=[...nav.filter(([label])=>{
+  if(label==="المستخدمون"||label==="الاعتمادات")return isAdmin;
+  if(isAdmin||currentPermissions===null)return true;
+  const p=currentPermissions;
+  const allowed:Record<string,boolean>={
+   "الرئيسية":p["dashboard.view"]===true,
+   "المعدات":p["equipment.view"]===true||p["equipment.manage"]===true,
+   "مصروفات المعدات":p["expenses.manage"]===true,
+   "مركز التقارير والموازنة":p["reports.view"]===true||p["expenses.manage"]===true,
+   "خطط الصيانة":p["maintenance.manage"]===true||p["maintenance.update"]===true||p["equipment.manage"]===true,
+   "مهام الصيانة":p["maintenance.update"]===true||p["maintenance.manage"]===true||p["equipment.manage"]===true,
+   "أوامر الصيانة":p["maintenance.manage"]===true||p["maintenance.update"]===true||p["maintenance.approve"]===true,
+   "إقفال الصيانة":p["maintenance.approve"]===true||p["maintenance.manage"]===true,
+   "سجل الأعطال":p["faults.manage"]===true,
+   "ورديات المجمدات":p["faults.manage"]===true||p["dailyLogs.manage"]===true,
+   "العمل اليومي":p["dailyLogs.manage"]===true,
+   "إدارة المخازن":["warehouse.view","warehouse.manage","warehouse.issue","warehouse.issue.approve","warehouse.purchase","warehouse.receive"].some(k=>p[k]===true),
+   "التقارير":p["reports.view"]===true||p["reports.print"]===true,
+   "المراسلات":p["messages.use"]===true
+  };
+  return allowed[label]===true;
+ }),...(isAdmin?[[ "إدارة الصلاحيات", UserCog] as const,[ "تصميم التطبيق", LayoutDashboard] as const]:[])];
  const canManageEquipment=isAdmin||(currentPermissions!==null?(currentPermissions["equipment.manage"]===true||currentPermissions["maintenance.manage"]===true):["supervisor","maintenanceSupervisor","مشرف الصيانة"].includes(userRole));
  const canManageStock=isAdmin||(currentPermissions!==null?currentPermissions["warehouse.manage"]===true:["storekeeper","أمين المخزن"].includes(userRole));
  const canApproveIssue=isAdmin||(currentPermissions!==null?currentPermissions["warehouse.issue.approve"]===true:canManageStock);
