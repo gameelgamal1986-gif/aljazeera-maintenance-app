@@ -147,7 +147,7 @@ export default function App(){
    "ورديات المجمدات":p["faults.manage"]===true||p["dailyLogs.manage"]===true,
    "العمل اليومي":p["dailyLogs.manage"]===true,
    "إدارة المخازن":["warehouse.view","warehouse.manage","warehouse.issue","warehouse.issue.approve","warehouse.purchase","warehouse.receive"].some(k=>p[k]===true),
-   "التقارير":p["reports.view"]===true||p["reports.print"]===true,
+   "التقارير":p["reports.view"]===true,
    "المراسلات":p["messages.use"]===true
   };
   return allowed[label]===true;
