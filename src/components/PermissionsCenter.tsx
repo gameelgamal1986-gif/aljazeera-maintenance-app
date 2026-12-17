@@ -35,11 +35,9 @@ const groups: PermissionGroup[] = [
     { key: "warehouse.receive", label: "استلام المشتريات وإضافتها للمخزون" },
   ]},
   { title: "الإدارة والتقارير", items: [
-    { key: "approvals.manage", label: "إدارة الاعتمادات" },
     { key: "expenses.manage", label: "إدارة مصروفات المعدات" },
     { key: "messages.use", label: "استخدام المراسلات" },
     { key: "reports.view", label: "عرض التقارير" },
-    { key: "reports.print", label: "طباعة وتصدير التقارير" },
   ]},
 ];
 
