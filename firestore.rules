@@ -16,14 +16,21 @@ service cloud.firestore {
     function hasRole(roles) {
       return activeUser() && userRole() in roles;
     }
+    function hasPermission(permission) {
+      return activeUser()
+        && ("permissions" in get(userPath()).data)
+        && get(userPath()).data.permissions[permission] == true;
+    }
     function isAdmin() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"])
+        || hasPermission("maintenance.manage") || hasPermission("equipment.manage");
     }
     function canManageStock() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"])
+        || hasPermission("warehouse.manage");
     }
 
     match /companyMessages/{messageId} {
@@ -66,19 +73,19 @@ service cloud.firestore {
     }
     match /equipment/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      allow create, update: if canManageMaintenance() || hasPermission("equipment.manage");
       allow delete: if isAdmin();
     }
     match /maintenancePlans/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance();
+      allow create: if canManageMaintenance() || hasPermission("maintenance.manage");
       allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["nextDueDate", "lastCompletedAt", "updatedAt"]));
       allow delete: if isAdmin();
     }
     match /maintenanceTasks/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance() || hasRole(["technician", "فني"]);
-      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt"]));
+      allow create: if canManageMaintenance() || hasPermission("maintenance.update") || hasRole(["technician", "فني"]);
+      allow update: if canManageMaintenance() || hasPermission("maintenance.update") || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt"]));
       allow delete: if isAdmin();
     }
     match /reportNotes/{id} {
@@ -118,10 +125,10 @@ service cloud.firestore {
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
+      allow create: if (hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("warehouse.issue"))
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
-      allow update: if canManageStock();
+      allow update: if canManageStock() || hasPermission("warehouse.issue.approve");
       allow delete: if isAdmin();
     }
 
@@ -145,7 +152,7 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      allow create, update: if canManageMaintenance() || hasPermission("expenses.manage");
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
@@ -163,7 +170,7 @@ service cloud.firestore {
     }
     match /purchaseRequests/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageStock();
+      allow create, update: if canManageStock() || hasPermission("warehouse.purchase") || hasPermission("warehouse.receive");
       allow delete: if isAdmin();
     }
     match /warehouseDepartments/{id} {
