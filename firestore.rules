@@ -106,8 +106,8 @@ service cloud.firestore {
     }
     match /maintenanceReports/{id} {
       allow read: if activeUser();
-      allow create: if (activeUser() && request.resource.data.technician == request.auth.token.email) || hasPermission("maintenance.update");
-      allow update: if canManageMaintenance() || hasPermission("maintenance.approve") || (activeUser() && resource.data.technician == request.auth.token.email && request.resource.data.technician == request.auth.token.email);
+      allow create: if isAdmin() || hasPermission("maintenance.update") || (activeUser() && !("permissions" in get(userPath()).data) && request.resource.data.technician == request.auth.token.email);
+      allow update: if canManageMaintenance() || hasPermission("maintenance.approve") || (activeUser() && !("permissions" in get(userPath()).data) && resource.data.technician == request.auth.token.email && request.resource.data.technician == request.auth.token.email);
       allow delete: if isAdmin();
     }
     match /warehouseDepartments/{id} {
