@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Activity, Boxes, ClipboardList, LayoutDashboard, Plus, Search, Wrench, Wifi, WifiOff, CheckCircle2, AlertTriangle, Download, Upload, Menu, X, LogOut, UserCog, RefreshCw, MessageCircle } from "lucide-react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, serverTimestamp, runTransaction } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, serverTimestamp, runTransaction, onSnapshot } from "firebase/firestore";
 import { auth, db, adminUserCreationAuth } from "./firebase";
 import { equipmentSprite, equipmentImageKind, equipmentImagePosition } from "./equipmentImages";
 import FaultsAndShifts from "./components/FaultsAndShifts";
@@ -123,6 +123,21 @@ export default function App(){
   });
   return()=>unsubscribe();
  },[]);
+ useEffect(()=>{
+  if(!authorized||!auth.currentUser)return;
+  const uid=auth.currentUser.uid;
+  const unsubscribe=onSnapshot(doc(db,"users",uid),snap=>{
+   if(!snap.exists()||snap.data().status!=="active"){
+    setAuthorized(false);setCurrentPermissions(null);void signOut(auth);return;
+   }
+   const profile=snap.data();
+   const role=String(profile.role||"user");
+   const permissions=profile.permissions&&typeof profile.permissions==="object"?profile.permissions as Record<string,boolean>:null;
+   setUserRole(role);setCurrentPermissions(permissions);
+   try{localStorage.setItem("aljazeera-profile-cache",JSON.stringify({uid,email:auth.currentUser?.email||"",role,status:profile.status,permissions}))}catch{}
+  },error=>console.warn("تعذر تحديث صلاحيات الحساب مباشرة",error));
+  return()=>unsubscribe();
+ },[authorized]);
  useEffect(()=>{const on=()=>setOnline(true),off=()=>setOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off)}},[]);
   useEffect(()=>{if(!authorized)return;let live=true;(async()=>{const [d,b]=await Promise.allSettled([getDocs(collection(db,"warehouseDepartments")),getDocs(collection(db,"warehouseBranches"))]);if(!live)return;if(d.status==="fulfilled"){const remote=d.value.docs.map(x=>({...x.data(),id:x.id}) as WarehouseDepartment);setWarehouseDepartments(local=>{const m=new Map(local.map(x=>[x.id,x]));remote.forEach(x=>m.set(x.id,x));return [...m.values()]})}if(b.status==="fulfilled"){const remote=b.value.docs.map(x=>({...x.data(),id:x.id}) as WarehouseBranch);setWarehouseBranches(local=>{const m=new Map(local.map(x=>[x.id,x]));remote.forEach(x=>m.set(x.id,x));return [...m.values()]})}})();return()=>{live=false}},[authorized]);
  useEffect(()=>{if(!online||!authorized)return;let queue:any[]=[];try{queue=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]")}catch{queue=[]}if(!queue.length)return;(async()=>{const remaining:any[]=[];for(const item of queue){try{if(item.collection==="inventoryRequests")await setDoc(doc(db,"inventoryRequests",item.id),{...item.data,createdAt:serverTimestamp()},{merge:true});else if(item.collection==="purchaseRequests")await setDoc(doc(db,"purchaseRequests",item.id),{...item.data,updatedAt:serverTimestamp()},{merge:true});else if(item.collection==="maintenanceTasks")await setDoc(doc(db,"maintenanceTasks",item.id),{...item.data,updatedAt:serverTimestamp()},{merge:true});else if(["spareParts","warehouseDepartments","warehouseBranches"].includes(item.collection))await setDoc(doc(db,item.collection,item.id),{...item.data,updatedAt:serverTimestamp()},{merge:true});else{remaining.push(item);continue}}catch{remaining.push(item)}}localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(remaining));if(remaining.length===0)console.info("تمت مزامنة الطلبات المحفوظة محلياً.")})()},[online,authorized]);
