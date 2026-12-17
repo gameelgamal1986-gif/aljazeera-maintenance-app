@@ -245,7 +245,7 @@ export default function App(){
   }catch(err){alert(err instanceof Error?err.message:"تعذر اعتماد الطلب. لم يتم تغيير الرصيد.");}
  };
  const rejectInventoryRequest=async(id:string)=>{
-  if(!canManageStock)return;const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
+  if(!canApproveIssue)return;const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
   const reason=prompt("سبب رفض طلب الصرف:");if(reason===null)return;
   try{await setDoc(doc(db,"inventoryRequests",id),{status:"rejected",rejectedBy:userEmail,rejectionReason:reason,rejectedAt:serverTimestamp()},{merge:true});setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"rejected",rejectedBy:userEmail}:r));recordAudit("رفض طلب صرف",request.partCode,reason);}
   catch{alert("تعذر تسجيل رفض الطلب.")}
