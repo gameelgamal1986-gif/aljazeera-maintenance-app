@@ -14,7 +14,9 @@ service cloud.firestore {
       return get(userPath()).data.role;
     }
     function hasRole(roles) {
-      return activeUser() && userRole() in roles;
+      return activeUser() && userRole() in roles
+        && (userRole() in ["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]
+          || !("permissions" in get(userPath()).data));
     }
     function hasPermission(permission) {
       return activeUser()
@@ -52,14 +54,14 @@ service cloud.firestore {
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
-      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("faults.manage");
+      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("faults.manage");
       allow delete: if isAdmin();
     }
     match /freezerShiftLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
-      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("faults.manage") || hasPermission("dailyLogs.manage");
+      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("faults.manage") || hasPermission("dailyLogs.manage");
       allow delete: if isAdmin();
     }
     match /auditLogs/{entryId} {
@@ -99,8 +101,8 @@ service cloud.firestore {
     }
     match /maintenanceReports/{id} {
       allow read: if activeUser();
-      allow create: if activeUser() && request.resource.data.technician == request.auth.token.email;
-      allow update: if canManageMaintenance() || (activeUser() && resource.data.technician == request.auth.token.email && request.resource.data.technician == request.auth.token.email);
+      allow create: if (activeUser() && request.resource.data.technician == request.auth.token.email) || hasPermission("maintenance.update");
+      allow update: if canManageMaintenance() || hasPermission("maintenance.approve") || (activeUser() && resource.data.technician == request.auth.token.email && request.resource.data.technician == request.auth.token.email);
       allow delete: if isAdmin();
     }
     match /warehouseDepartments/{id} {
@@ -134,20 +136,18 @@ service cloud.firestore {
 
     match /coolingStationLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
-      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("dailyLogs.manage");
       allow delete: if isAdmin();
     }
     match /freezer3DailyLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
-      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("dailyLogs.manage");
       allow delete: if isAdmin();
     }
     match /workOrders/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
-      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("maintenance.manage");
+      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]) || hasPermission("maintenance.manage") || hasPermission("maintenance.update");
       allow delete: if isAdmin();
     }
     match /equipmentExpenses/{id} {
