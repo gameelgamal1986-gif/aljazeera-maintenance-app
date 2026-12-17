@@ -54,7 +54,7 @@ export default function ApprovalsCenter(p:Props){
   const q=p.permissions||{};
   if(item.source==="inventoryRequests")return q["warehouse.issue.approve"]===true;
   if(item.source==="purchaseRequests")return q["warehouse.purchase"]===true;
-  if(["maintenanceReports","maintenanceTasks","workOrders","maintenancePeriodClosings"].includes(item.source))return q["maintenance.approve"]===true||q["maintenance.manage"]===true;
+  if(["maintenanceReports","maintenanceTasks","workOrders","maintenancePeriodClosings"].includes(item.source))return q["maintenance.approve"]===true;
   if(item.source==="faultLogs")return q["faults.manage"]===true;
   if(item.source==="freezerShiftLogs")return q["faults.manage"]===true||q["dailyLogs.manage"]===true;
   if(["coolingStationLogs","freezer3DailyLogs"].includes(item.source))return q["dailyLogs.manage"]===true;
