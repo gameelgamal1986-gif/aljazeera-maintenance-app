@@ -330,3 +330,13 @@ body{
 }
 
 
+
+
+/* Mobile navigation drawer: swipe gesture support and reliable touch scrolling */
+@media(max-width:900px){
+  .app-shell{touch-action:pan-y}
+  .sidebar{z-index:20;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transition:transform .22s ease,visibility .22s ease}
+  .sidebar.open{visibility:visible;pointer-events:auto}
+  .drawer-backdrop{z-index:19;touch-action:pan-y}
+  .menu-btn{touch-action:manipulation}
+}
