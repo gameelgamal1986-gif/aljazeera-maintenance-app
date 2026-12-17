@@ -340,3 +340,14 @@ body{
   .drawer-backdrop{z-index:19;touch-action:pan-y}
   .menu-btn{touch-action:manipulation}
 }
+
+
+/* Employee permission management */
+.permissions-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+.permission-group{border:1px solid #dbe3ec;border-radius:12px;padding:14px;background:#fff;min-width:0}
+.permission-group h4{margin:0 0 12px;color:#153b59;font-size:14px}
+.permission-row{display:flex;align-items:flex-start;gap:9px;padding:9px 2px;border-bottom:1px solid #edf1f5;font-size:13px;line-height:1.5;cursor:pointer}
+.permission-row:last-child{border-bottom:0}
+.permission-row input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#176b87}
+.success-message{color:#147548;background:#edf9f1;border-radius:8px;padding:10px 12px;font-size:13px}
+@media(max-width:600px){.permissions-grid{grid-template-columns:1fr}.permission-group{padding:12px}}
