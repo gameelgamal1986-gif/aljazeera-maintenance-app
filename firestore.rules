@@ -157,7 +157,7 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance() || hasPermission("expenses.manage");
+      allow create, update: if isAdmin() || hasPermission("expenses.manage") || hasRole(["supervisor","maintenanceSupervisor","مشرف الصيانة"]);
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
