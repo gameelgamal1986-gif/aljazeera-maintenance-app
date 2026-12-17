@@ -101,7 +101,7 @@ service cloud.firestore {
     }
     match /maintenancePeriodClosings/{periodId} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      allow create, update: if canManageMaintenance() || hasPermission("maintenance.approve");
       allow delete: if isAdmin();
     }
     match /maintenanceReports/{id} {
