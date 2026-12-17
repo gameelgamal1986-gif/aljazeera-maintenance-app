@@ -54,7 +54,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || hasPermission("messages.use"));
       allow create, update, delete: if isAdmin();
     }
     match /faultLogs/{id} {
