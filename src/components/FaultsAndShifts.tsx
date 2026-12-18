@@ -16,6 +16,9 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  const [faults,setFaults]=useState<Fault[]>(()=>read(FAULTS_KEY));
  const [shifts,setShifts]=useState<Shift[]>(()=>read(SHIFTS_KEY));
  const [busy,setBusy]=useState(false);
+ const [selectedEquipmentId,setSelectedEquipmentId]=useState("");
+ const [equipmentSearch,setEquipmentSearch]=useState("");
+ const selectedEquipmentLabel=equipment.find(x=>x.id===selectedEquipmentId)?.name||"";
  const [error,setError]=useState("");
  const freezers=useMemo(()=>equipment.filter(e=>/مجمد|تجميد|freezer/i.test(e.name+" "+e.location+" "+e.code)),[equipment]);
  useEffect(()=>{localStorage.setItem(FAULTS_KEY,JSON.stringify(faults))},[faults]);
@@ -50,7 +53,15 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
   </>:<>
    <h3 className="section-title">تسجيل وردية مجمدة</h3>
    {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitShift}>
-    <label className="field">المجمدة<select name="equipmentId" required defaultValue=""><option value="" disabled>اختر المجمدة</option>{(freezers.length?freezers:equipment).map(x=><option key={x.id} value={x.id}>{x.name} - {x.code}</option>)}</select></label>
+    <label className="field">المجمدة
+     <input type="hidden" name="equipmentId" value={selectedEquipmentId} required/>
+     <input type="search" value={equipmentSearch} onChange={e=>setEquipmentSearch(e.target.value)} placeholder={selectedEquipmentLabel||"ابحث عن المجمدة أو رمز المعدة"} aria-label="البحث عن المجمدة" autoComplete="off"/>
+     <div className="equipment-picker-list" role="listbox" aria-label="قائمة المجمدات">
+      {(freezers.length?freezers:equipment).filter(x=>(x.name+" "+x.code+" "+x.model+" "+x.location).toLowerCase().includes(equipmentSearch.trim().toLowerCase())).map(x=><button type="button" role="option" aria-selected={selectedEquipmentId===x.id} key={x.id} className={selectedEquipmentId===x.id?"equipment-picker-option selected":"equipment-picker-option"} onClick={()=>{setSelectedEquipmentId(x.id);setEquipmentSearch(x.name+" - "+x.code)}}>{x.name} - {x.code}{x.model?" · "+x.model:""}</button>)}
+      {!(freezers.length?freezers:equipment).some(x=>(x.name+" "+x.code+" "+x.model+" "+x.location).toLowerCase().includes(equipmentSearch.trim().toLowerCase()))&&<span className="empty">لا توجد معدات مطابقة للبحث.</span>}
+     </div>
+     <small>اختر المعدة من القائمة أو اكتب اسمها للبحث. القائمة قابلة للسحب.</small>
+    </label>
     <label className="field">التاريخ<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/></label>
     <label className="field">الوردية<select name="shift"><option>صباحية</option><option>مسائية</option><option>ليلية</option></select></label>
     <label className="field">المسؤول عن الوردية<input name="responsible" defaultValue={userEmail} required/></label>
