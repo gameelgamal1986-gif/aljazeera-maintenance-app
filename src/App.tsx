@@ -108,12 +108,17 @@ export default function App(){
      let tasksWithResults=generatedTasks;
      try{
       const doneSnap=await getDocs(collection(db,"maintenanceTasks"));
-      const saved=new Map(doneSnap.docs.map(d=>[d.id,d.data()]));
-      tasksWithResults=generatedTasks.map(t=>{
+      const savedDocs=doneSnap.docs.filter(d=>d.data().deleted!==true);
+      const saved=new Map(savedDocs.map(d=>[d.id,d.data()]));
+      const generatedIds=new Set(generatedTasks.map(t=>t.id));
+      const generatedMerged=generatedTasks.map(t=>{
        const v=saved.get(t.id);
-       return v?{...t,title:String(v.title||t.title),equipment:String(v.equipment||t.equipment),due:String(v.due||t.due),status:(v.status||t.status) as Task["status"],result:String(v.result||"")}:t;
+       return v?{...t,title:String(v.title||t.title),equipment:String(v.equipment||t.equipment),due:String(v.due||t.due),assignedTo:String(v.assignedTo||t.assignedTo||""),status:(v.status||t.status) as Task["status"],result:String(v.result||"")}:t;
       }).filter(t=>!saved.get(t.id)?.deleted);
-     }catch(error){console.warn("تعذر تحميل حالات المهام المحفوظة؛ عُرضت المهام من الخطط",error)}
+      const planIds=new Set(planDocs.map(d=>d.id));
+      const additional=savedDocs.filter(d=>!generatedIds.has(d.id)&&planIds.has(String(d.data().planId||""))).map(d=>{const v=d.data();return{id:d.id,planId:String(v.planId||""),intervalDays:Number(v.intervalDays||30),title:String(v.title||"مهمة صيانة"),equipment:String(v.equipment||"المعدة"),due:String(v.due||""),assignedTo:String(v.assignedTo||""),status:(v.status||"مجدولة") as Task["status"],result:String(v.result||"")} as Task});
+      tasksWithResults=[...generatedMerged,...additional];
+     }catch(error){console.warn("تعذر تحميل حالات ومهام الصيانة المحفوظة؛ عُرضت المهام من الخطط والذاكرة المحلية",error)}
      const planIds=new Set(planDocs.map(d=>d.id));
      setStore(s=>({...s,tasks:[...s.tasks.filter(t=>!t.planId||!planIds.has(t.planId)),...tasksWithResults]}));
     }
