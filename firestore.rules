@@ -17,7 +17,7 @@ service cloud.firestore {
       return activeUser() && userRole() in roles;
     }
     function hasPermission(permission) {
-      return activeUser() && get(userPath()).data.permissions != null
+      return activeUser() && ("permissions" in get(userPath()).data)
         && get(userPath()).data.permissions[permission] == true;
     }
     function isAdmin() {
