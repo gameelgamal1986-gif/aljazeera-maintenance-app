@@ -240,8 +240,9 @@ export default function App(){
  const receivePurchaseRequest=async(id:string)=>{
   if(!canReceivePurchase||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية الاستلام.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="ordered")return;
-  const lines:PurchaseLine[]=Array.isArray(item.items)&&item.items.length?item.items:[{partId:item.partId,partName:item.partName,partCode:item.partCode,quantity:item.quantity,unit:item.unit,unitCostYER:store.parts.find(p=>p.id===item.partId)?.unitCostYER||0}];
-  if(!lines.length||lines.some(x=>!x.partId||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<=0)){alert("تفاصيل أصناف أمر الشراء غير مكتملة.");return}
+  const rawLines:PurchaseLine[]=Array.isArray(item.items)&&item.items.length?item.items:[{partId:item.partId,partName:item.partName,partCode:item.partCode,quantity:item.quantity,unit:item.unit,unitCostYER:store.parts.find(p=>p.id===item.partId)?.unitCostYER||0}];
+  if(!rawLines.length||rawLines.some(x=>!x.partId||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<=0)){alert("تفاصيل أصناف أمر الشراء غير مكتملة.");return}
+  const grouped=new Map<string,PurchaseLine>();for(const line of rawLines){const existing=grouped.get(line.partId);if(existing)grouped.set(line.partId,{...existing,quantity:Number(existing.quantity)+Number(line.quantity)});else grouped.set(line.partId,{...line,quantity:Number(line.quantity)})}const lines=[...grouped.values()];
   if(!confirm("تأكيد استلام "+lines.length+" صنف/أصناف بإجمالي "+lines.reduce((n,x)=>n+Number(x.quantity),0)+" وحدة وإضافتها إلى المخزون؟"))return;
   const purchaseRef=doc(db,"purchaseRequests",id),counterRef=doc(db,"documentCounters","MOV");
   try{
