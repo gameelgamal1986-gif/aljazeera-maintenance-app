@@ -14,3 +14,13 @@ export function equipmentImageKind(model: string, name: string): EquipmentImageK
 export const equipmentImagePosition: Record<EquipmentImageKind,string> = {
  bitzer: "0% 0%", screw: "100% 0%", condenser: "0% 100%", evaporator: "100% 100%"
 };
+
+
+// Official manufacturer image catalog. Remote image is paired with the embedded
+// offline sprite fallback so the equipment register remains usable without internet.
+export function equipmentImageUrl(model: string, name: string): string {
+ const value=(model+" "+name).toUpperCase().replace(/[^A-Z0-9]+/g," ");
+ if (/TSMC\s*108\s*E|TSMC 108E/.test(value)) return "https://tyco.widen.net/content/cx6vscpyyz/jpeg/IR_commercialproductdetail_product_tsmc-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
+ if (/TSMC\s*108|TSMC/.test(value)) return "https://tyco.widen.net/content/cx6vscpyyz/jpeg/IR_commercialproductdetail_product_tsmc-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
+ return "";
+}
