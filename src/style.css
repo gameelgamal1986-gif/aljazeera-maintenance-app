@@ -181,3 +181,24 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
 .main{height:auto!important;min-height:100dvh!important;overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;touch-action:pan-y!important;-webkit-overflow-scrolling:auto!important;overscroll-behavior-y:auto!important}
 @media(max-width:900px){.app-shell{display:block!important;height:auto!important;min-height:100dvh!important;overflow:visible!important}.main{display:block!important;width:100%!important;height:auto!important;min-height:100dvh!important;overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}.sidebar{position:fixed!important;inset:0 0 0 auto!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important}.drawer-backdrop{position:fixed!important;inset:0!important}}
 @media(max-width:520px){.panel,.subpanel{overflow:visible!important}.table-wrap{overflow-x:auto!important;overflow-y:visible!important;touch-action:pan-x pan-y!important}.table-wrap table{min-width:max-content}.topbar{position:relative!important}}
+
+
+/* Maintenance workflow polish: readable mobile task controls and print-safe sheets */
+.task-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;margin:12px 0 16px;border:1px solid #dce7ef;border-radius:14px;background:linear-gradient(135deg,#f7fbff,#eef5f9)}
+.task-toolbar .field{display:flex;flex:1 1 220px;max-width:360px;gap:7px;font-weight:700;color:#24465e}
+.task-toolbar select{min-height:42px;border:1px solid #cbd9e4;border-radius:9px;padding:8px 12px;background:#fff}
+.task-toolbar button{min-height:42px}
+.stock-actions .small-btn{min-height:34px;padding:7px 11px;border-radius:8px;font-weight:700}
+.table-wrap tbody tr:hover{background:#f6faff}
+@media(max-width:520px){
+ .task-toolbar{align-items:stretch;flex-direction:column;padding:10px}
+ .task-toolbar .field{max-width:none;flex-basis:auto}
+ .task-toolbar button{width:100%}
+}
+@media print{
+ .task-toolbar,.no-print,.stock-actions,.menu-btn,.sidebar,.topbar{display:none!important}
+ .table-wrap{overflow:visible!important}
+ .table-wrap table{width:100%!important;min-width:0!important;font-size:10px!important}
+ .table-wrap th,.table-wrap td{padding:5px!important}
+ .panel{box-shadow:none!important;border:0!important}
+}
