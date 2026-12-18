@@ -418,3 +418,57 @@ input,select,textarea,button{max-width:100%}
 
 /* Official pagination for every native Android/browser print view */
 @media print{@page{size:A4 portrait;margin:30mm 12mm 24mm;@bottom-left{content:"صفحة " counter(page) " من " counter(pages);font-family:Arial,Tahoma,sans-serif;font-size:9px;color:#555}}.print-footer{font-size:9px}}
+
+
+/* Stock request dialog: keep the complete form reachable while the Android
+   soft keyboard is open. Start at the top on phones and let the dialog itself
+   scroll instead of centering its lower controls behind the keyboard. */
+.modal-backdrop:has(.stock-picker-modal){
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+}
+.stock-picker-modal{
+  flex:0 0 auto;
+  min-height:0;
+  max-height:calc(100vh - 16px);
+  max-height:calc(100dvh - 16px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-padding-block:16px;
+}
+.stock-picker-modal .field input,
+.stock-picker-modal .field textarea,
+.stock-picker-modal .field select{
+  scroll-margin-block:18px;
+}
+.stock-picker-actions{
+  flex:0 0 auto;
+  z-index:2;
+}
+@media(max-width:520px){
+  .modal-backdrop:has(.stock-picker-modal){
+    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .stock-picker-modal{
+    width:calc(100vw - 12px);
+    max-height:calc(100vh - 12px);
+    max-height:calc(100dvh - 12px);
+    padding:12px;
+    gap:9px;
+  }
+  .stock-picker-list{
+    max-height:min(28vh,220px);
+    flex:0 1 auto;
+  }
+  .stock-picker-actions{
+    position:sticky;
+    bottom:0;
+    padding:8px 0 max(4px, env(safe-area-inset-bottom));
+  }
+}
