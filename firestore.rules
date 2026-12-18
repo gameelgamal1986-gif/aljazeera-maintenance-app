@@ -36,7 +36,7 @@ service cloud.firestore {
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("maintenance.execute");
+      allow create: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("maintenance.execute");
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
       allow delete: if isAdmin();
     }
