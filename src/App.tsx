@@ -10,7 +10,7 @@ type Equipment = { id:string; name:string; code:string; model:string; refrigeran
 type Task = { id:string; title:string; equipment:string; due:string; assignedTo?:string; status:"مجدولة"|"قيد التنفيذ"|"قيد المراجعة"|"مكتملة"|"متأخرة"; result?:string; planId?:string; intervalDays?:number };
 type Part = { id:string; name:string; code:string; quantity:number; min:number; unit:string };
 type InventoryTransaction = {id:string;partId:string;partName:string;type:"استلام"|"صرف"|"جرد";quantity:number;before:number;after:number;by:string;date:string};
-type InventoryRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";createdAt?:any;approvedBy?:string;rejectedBy?:string;};
+type InventoryRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;taskId?:string;taskTitle?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;};
 type PurchaseRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;createdAt?:any;requestedBy?:string;};
 type AuditEntry = {id:string;action:string;entity:string;details:string;by:string;at:string};
 type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;expenseType?:"وقائية"|"فجائية"|"أخرى";partName?:string;quantity?:number;unit?:string;unitPrice?:number;taskId?:string;taskTitle?:string;faultReference?:string;laborCost?:number;otherCost?:number};
@@ -164,9 +164,11 @@ export default function App(){
   if(raw===null)return;
   const quantity=Number(raw);
   if(!Number.isInteger(quantity)||quantity<=0){alert("أدخل كمية صحيحة أكبر من صفر.");return}
-  const note=prompt("سبب طلب الصرف أو المعدة التي ستُستخدم لها القطعة:")||"";
+  const note=prompt("سبب طلب الصرف أو وصف العمل:")||"";
+  const equipmentChoice=prompt("اكتب رقم المعدة أو اسمها لربط الصرف بها (اختياري):\\n"+store.equipment.map(e=>e.code+" - "+e.name).join("\\n"),"");if(equipmentChoice===null)return;const linkedEquipment=equipmentChoice.trim()?store.equipment.find(e=>e.id===equipmentChoice.trim()||e.code.toLowerCase()===equipmentChoice.trim().toLowerCase()||e.name===equipmentChoice.trim()):undefined;if(equipmentChoice.trim()&&!linkedEquipment){alert("لم يتم العثور على المعدة.");return}
+  const taskChoice=linkedEquipment?prompt("رقم مهمة الصيانة المرتبطة (اختياري):\\n"+store.tasks.filter(t=>t.equipment===linkedEquipment.name||t.equipment===linkedEquipment.id).map(t=>t.id+" - "+t.title).join("\\n"),""):"";if(taskChoice===null)return;const linkedTask=taskChoice?store.tasks.find(t=>t.id===taskChoice.trim()):undefined;
   const id="IR-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-  const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note,requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending"};
+  const request:InventoryRequest={id,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note,requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending",equipmentId:linkedEquipment?.id,equipmentName:linkedEquipment?.name,taskId:linkedTask?.id,taskTitle:linkedTask?.title};
   setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,request.quantity+" "+request.unit+" - "+request.note);
   try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});alert("تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الموافقة.");}
   catch(err){try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"inventoryRequests",id,data:request});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q))}catch{}console.warn("تم الاحتفاظ بطلب الصرف على الجهاز وإضافته لقائمة المزامنة.",err);alert("حُفظ طلب الصرف على الجهاز وأُضيف لقائمة المزامنة. سيُعاد إرساله عند توفر الإنترنت.");}
@@ -185,7 +187,7 @@ export default function App(){
     const purchaseSnap=await transaction.get(purchaseRef);
     transaction.update(partRef,{quantity:after,updatedAt:serverTimestamp()});
     transaction.update(requestRef,{status:"approved",approvedBy:userEmail,approvedAt:serverTimestamp(),approvedByUid:auth.currentUser?.uid||""});
-    transaction.set(txRef,{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,requestId:id,date:new Date().toISOString(),createdAt:serverTimestamp()});
+    transaction.set(txRef,{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,requestId:id,equipmentId:request.equipmentId||null,equipmentName:request.equipmentName||null,taskId:request.taskId||null,taskTitle:request.taskTitle||null,note:request.note,date:new Date().toISOString(),createdAt:serverTimestamp()});
     if(after===0&&(!purchaseSnap.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
      transaction.set(purchaseRef,{id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),sourceRequestId:id},{merge:true});
      createPurchase=true;
