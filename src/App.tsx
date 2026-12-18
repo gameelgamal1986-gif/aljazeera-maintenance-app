@@ -256,7 +256,36 @@ export default function App(){
  };
  const deleteInventoryRequest=async(id:string)=>{if(!isAdmin)return;const item=inventoryRequests.find(x=>x.id===id);if(!item||!confirm("تأكيد حذف طلب الصرف وسجله؟"))return;try{await deleteDoc(doc(db,"inventoryRequests",id));setInventoryRequests(v=>v.filter(x=>x.id!==id))}catch{alert("تعذر حذف طلب الصرف من السحابة.")}};
  const deletePurchaseRequest=async(id:string)=>{if(!isAdmin)return;const item=purchaseRequests.find(x=>x.id===id);if(!item||!confirm("تأكيد حذف طلب الشراء «"+item.partName+"»؟"))return;try{await deleteDoc(doc(db,"purchaseRequests",id));setPurchaseRequests(v=>v.filter(x=>x.id!==id))}catch{alert("تعذر حذف طلب الشراء من السحابة.")}};
- const adjustStock=(part:Part,kind:InventoryTransaction["type"])=>{if(kind==="صرف"){alert("الصرف يتم فقط من خلال طلب فني معتمد.");return}const promptLabel=kind==="جرد"?"أدخل الرصيد الفعلي بعد الجرد":kind==="استلام"?"أدخل كمية الاستلام":"أدخل كمية الصرف";const raw=prompt(promptLabel);if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<0||(kind!=="جرد"&&amount<=0)){alert("أدخل كمية صحيحة أكبر من صفر.");return}const after=kind==="جرد"?amount:kind==="استلام"?part.quantity+amount:part.quantity-amount;if(after<0){alert("الرصيد غير كافٍ للصرف.");return}const tx:InventoryTransaction={id:"TX-"+Date.now(),partId:part.id,partName:part.name,type:kind,quantity:kind==="جرد"?Math.abs(after-part.quantity):amount,before:part.quantity,after,by:userEmail,date:new Date().toISOString()};setStore(s=>({...s,parts:s.parts.map(p=>p.id===part.id?{...p,quantity:after}:p),transactions:[tx,...s.transactions]}));setDoc(doc(db,"spareParts",part.id),{quantity:after,updatedAt:serverTimestamp()},{merge:true}).catch(err=>console.warn("الرصيد محفوظ محلياً؛ تعذرت مزامنته",err));setDoc(doc(db,"inventoryTransactions",tx.id),{...tx,createdAt:serverTimestamp()},{merge:true}).catch(err=>console.warn("حركة المخزن محفوظة محلياً؛ تعذرت مزامنتها",err));if(after<=Math.max(1,part.min)){const purchaseId="AUTO-"+part.id;const purchaseRef=doc(db,"purchaseRequests",purchaseId);getDoc(purchaseRef).then(snap=>{if(!snap.exists()||["received","closed","rejected"].includes(String(snap.data().status||""))){return setDoc(purchaseRef,{id:purchaseId,partId:part.id,partName:part.name,partCode:part.code,quantity:2,unit:part.unit,status:"pending",trigger:"auto_minimum_one",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}}).then(()=>getDoc(purchaseRef)).then(snap=>{if(snap.exists())setPurchaseRequests(s=>[({...snap.data(),id:snap.id} as PurchaseRequest),...s.filter(x=>x.id!==snap.id)])}).catch(err=>console.warn("تعذر إنشاء طلب الشراء التلقائي",err))}};
+ const adjustStock=async(part:Part,kind:InventoryTransaction["type"])=>{
+  if(!canAdjustStock){alert("لا تملك صلاحية تعديل رصيد المخزن.");return}
+  if(kind==="صرف"){alert("الصرف يتم فقط من خلال طلب صرف معتمد.");return}
+  if(!online){alert("حركة الاستلام والجرد المباشر تحتاج اتصالاً بالإنترنت لضمان عدم تكرار أو ضياع الرصيد. يمكنك إنشاء طلب الصرف دون اتصال.");return}
+  const raw=prompt(kind==="جرد"?"أدخل الرصيد الفعلي بعد الجرد":"أدخل كمية الاستلام");
+  if(raw===null)return;
+  const amount=Number(raw);
+  if(!Number.isFinite(amount)||amount<0||(kind==="استلام"&&amount<=0)){alert("أدخل كمية صحيحة.");return}
+  const txId="TX-"+Date.now()+"-"+Math.random().toString(36).slice(2,6);
+  const partRef=doc(db,"spareParts",part.id),txRef=doc(db,"inventoryTransactions",txId),purchaseId="AUTO-"+part.id,purchaseRef=doc(db,"purchaseRequests",purchaseId);
+  let before=0,after=0,autoCreated=false;
+  try{
+   await runTransaction(db,async transaction=>{
+    const partSnap=await transaction.get(partRef);if(!partSnap.exists())throw new Error("الصنف غير موجود في قاعدة المخزون.");
+    const data=partSnap.data();before=Number(data.quantity??data.balance??0);after=kind==="جرد"?amount:before+amount;
+    const purchaseSnap=await transaction.get(purchaseRef);
+    transaction.update(partRef,{quantity:after,updatedAt:serverTimestamp()});
+    transaction.set(txRef,{id:txId,partId:part.id,partName:part.name,type:kind,quantity:kind==="جرد"?Math.abs(after-before):amount,before,after,by:userEmail,date:new Date().toISOString(),createdAt:serverTimestamp()});
+    if(after<=Math.max(1,Number(data.min??part.min))&&(!purchaseSnap.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
+     transaction.set(purchaseRef,{id:purchaseId,partId:part.id,partName:part.name,partCode:part.code,quantity:Math.max(1,Number(data.min??part.min)*2),unit:part.unit,status:"pending",trigger:"auto_minimum_one",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+     autoCreated=true;
+    }
+   });
+   const tx:InventoryTransaction={id:txId,partId:part.id,partName:part.name,type:kind,quantity:kind==="جرد"?Math.abs(after-before):amount,before,after,by:userEmail,date:new Date().toISOString()};
+   setStore(s=>({...s,parts:s.parts.map(p=>p.id===part.id?{...p,quantity:after}:p),transactions:[tx,...s.transactions] }));
+   if(autoCreated){const pr:PurchaseRequest={id:purchaseId,partId:part.id,partName:part.name,partCode:part.code,quantity:Math.max(1,part.min*2),unit:part.unit,status:"pending",trigger:"auto_minimum_one"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==purchaseId)])}
+   recordAudit(kind==="استلام"?"استلام مخزني":"تسوية جرد",part.code,kind+" · "+before+" ← "+after);
+   alert("تم تسجيل الحركة وتحديث رصيد المخزن بنجاح."+(autoCreated?" وتم إنشاء طلب شراء تلقائي لأن الرصيد بلغ الحد الأدنى.":""));
+  }catch(err){alert(err instanceof Error?err.message:"تعذر تسجيل الحركة. لم يتم تغيير الرصيد.");}
+ };
  const updateTask=(id:string,status:Task["status"])=>{
    const task=store.tasks.find(t=>t.id===id);if(!task||!canUpdateTasks)return;
    const entered=(status==="قيد المراجعة"||status==="مكتملة")?prompt(status==="قيد المراجعة"?"سجل نتيجة التنفيذ والإجراءات وقطع الغيار لإرسالها للمدير للمراجعة:":"سجل نتيجة التنفيذ بعد مراجعة المدير:"):task.result||"";
