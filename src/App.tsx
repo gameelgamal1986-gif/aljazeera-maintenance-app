@@ -345,6 +345,44 @@ export default function App(){
    alert("تم ترحيل "+pending.length+" مهمة إلى "+due+" وتحديث موعد الخطة، دون تكرار المهام الموجودة.");
   }catch(err){alert("تعذر ترحيل المهام إلى Firebase؛ لم يتم تأكيد الترحيل: "+String((err as any)?.message||err));}
  };
+ const editTask=async(id:string)=>{
+  if(!canManageTasks)return;const task=store.tasks.find(t=>t.id===id);if(!task)return;
+  const title=prompt("وصف مهمة الصيانة:",task.title);if(title===null)return;
+  const due=prompt("تاريخ الاستحقاق YYYY-MM-DD:",task.due);if(due===null)return;
+  const assignedTo=prompt("الفني المسؤول:",task.assignedTo||"");if(assignedTo===null)return;
+  if(!title.trim()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(due.trim())){alert("تحقق من وصف المهمة وتاريخ الاستحقاق.");return}
+  const updated={...task,title:title.trim(),due:due.trim(),assignedTo:assignedTo.trim()};
+  setStore(s=>({...s,tasks:s.tasks.map(t=>t.id===id?updated:t)}));
+  const data={...updated,updatedBy:userEmail,updatedAt:serverTimestamp()};
+  try{await setDoc(doc(db,"maintenanceTasks",id),data,{merge:true});recordAudit("تعديل مهمة صيانة",id,updated.title+" - "+updated.due)}
+  catch{try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"maintenanceTasks",id,data:updated});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));alert("تم حفظ التعديل محلياً وسيزامن عند عودة الإنترنت.")}catch{alert("تم تعديل المهمة محلياً وتعذرت إضافتها لقائمة المزامنة.")}}
+ };
+ const deleteTask=async(id:string)=>{
+  if(!isAdmin)return;const task=store.tasks.find(t=>t.id===id);if(!task||!confirm("تأكيد إخفاء مهمة الصيانة «"+task.title+"»؟ سيبقى سجلها محفوظاً في قاعدة البيانات."))return;
+  setStore(s=>({...s,tasks:s.tasks.filter(t=>t.id!==id)}));
+  try{await setDoc(doc(db,"maintenanceTasks",id),{deleted:true,deletedBy:userEmail,deletedAt:serverTimestamp()},{merge:true});recordAudit("إخفاء مهمة صيانة",id,task.title)}
+  catch{alert("تم إخفاء المهمة على هذا الجهاز فقط؛ تعذرت مزامنة التغيير.")}
+ };
+ const editMaintenancePlan=async(plan:MaintenancePlan)=>{
+  if(!canManageEquipment)return;
+  const planName=prompt("اسم خطة الصيانة:",plan.planName);if(planName===null)return;
+  const intervalRaw=prompt("الفترة بالأيام:",String(plan.intervalDays));if(intervalRaw===null)return;
+  const intervalDays=Number(intervalRaw);const frequency=prompt("التكرار (monthly / weekly / quarterly / yearly):",plan.frequency);if(frequency===null)return;
+  const nextDueDate=prompt("الموعد القادم YYYY-MM-DD:",plan.nextDueDate);if(nextDueDate===null)return;
+  if(!planName.trim()||!Number.isInteger(intervalDays)||intervalDays<1||!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDueDate.trim())){alert("تحقق من اسم الخطة والفترة والتاريخ.");return}
+  const updated={...plan,planName:planName.trim(),intervalDays,frequency:frequency.trim()||plan.frequency,nextDueDate:nextDueDate.trim()};
+  setPlans(v=>v.map(p=>p.id===plan.id?updated:p));
+  const data={planName:updated.planName,equipmentId:updated.equipmentId,equipmentName:updated.equipmentName,intervalDays,frequency:updated.frequency,maintenanceFrequency:updated.frequency,nextDueDate:updated.nextDueDate,planStatus:updated.planStatus,tasksDocumentId:updated.tasksDocumentId,updatedBy:userEmail,updatedAt:serverTimestamp()};
+  try{await setDoc(doc(db,"maintenancePlans",plan.id),data,{merge:true});recordAudit("تعديل خطة صيانة",plan.id,updated.planName)}
+  catch{try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"maintenancePlans",id:plan.id,data:updated});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));alert("تم حفظ تعديل الخطة محلياً وسيزامن عند عودة الإنترنت.")}catch{alert("تم تعديل الخطة محلياً وتعذرت إضافتها لقائمة المزامنة.")}}
+ };
+ const deleteMaintenancePlan=async(plan:MaintenancePlan)=>{
+  if(!isAdmin||!confirm("تأكيد إيقاف/حذف الخطة «"+plan.planName+"»؟ ستبقى المهام والسجلات السابقة محفوظة."))return;
+  setPlans(v=>v.filter(p=>p.id!==plan.id));
+  const data={planStatus:"deleted",deleted:true,deletedBy:userEmail,deletedAt:serverTimestamp()};
+  try{await setDoc(doc(db,"maintenancePlans",plan.id),data,{merge:true});recordAudit("إيقاف خطة صيانة",plan.id,plan.planName)}
+  catch{alert("أُخفيت الخطة محلياً فقط؛ تعذرت مزامنة التغيير.")}
+ };
  const createMaintenancePlan=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();const form=new FormData(e.currentTarget);const equipmentId=String(form.get("equipmentId")||"");const planName=String(form.get("planName")||"").trim();const intervalDays=Number(form.get("intervalDays")||30);const frequency=String(form.get("frequency")||"monthly");const taskLines=String(form.get("tasks")||"").split("\n").map(x=>x.trim()).filter(Boolean);const assignedTo=String(form.get("assignedTo")||"").trim();const equipment=store.equipment.find(x=>x.id===equipmentId);
   if(!equipment||!planName||!taskLines.length||!Number.isInteger(intervalDays)||intervalDays<1){alert("اختر المعدة واكتب اسم الخطة وبند صيانة واحداً على الأقل وفترة صحيحة.");return}
