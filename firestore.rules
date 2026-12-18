@@ -185,7 +185,7 @@ service cloud.firestore {
     }
     match /purchaseRequests/{id} {
       allow read: if activeUser();
-      allow create: if canCreatePurchase();
+      allow create: if canCreatePurchase() || (canApproveIssue() && request.resource.data.trigger == "auto_zero");
       allow update: if canCreatePurchase() || canReceivePurchase();
       allow delete: if isAdmin();
     }
