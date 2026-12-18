@@ -374,3 +374,44 @@ input,select,textarea,button{max-width:100%}
 }
 
 .purchase-draft-list{width:100%;display:grid;gap:7px;padding:10px;background:#f2f6f9;border:1px solid #dbe5ec;border-radius:10px}.purchase-draft-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #dbe5ec}.purchase-draft-row:last-child{border-bottom:0}.purchase-draft-row span:first-child{display:grid;gap:2px}.purchase-draft-row small{color:#6b7f90;font-size:11px}.stock-picker-modal{max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+
+/* Mobile-friendly equipment picker for freezer shift logs */
+.equipment-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 6px;
+  margin-top: 6px;
+  border: 1px solid var(--border, #d5dbe3);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+.equipment-picker-option {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  text-align: right;
+  white-space: normal;
+  color: inherit;
+  background: transparent;
+  touch-action: manipulation;
+}
+.equipment-picker-option.selected {
+  background: rgba(30, 120, 90, .13);
+  font-weight: 700;
+}
+.equipment-picker-list .empty {
+  padding: 10px;
+  text-align: center;
+}
