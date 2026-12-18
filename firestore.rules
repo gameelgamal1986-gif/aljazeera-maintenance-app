@@ -16,14 +16,18 @@ service cloud.firestore {
     function hasRole(roles) {
       return activeUser() && userRole() in roles;
     }
+    function hasPermission(permission) {
+      return activeUser() && get(userPath()).data.permissions != null
+        && get(userPath()).data.permissions[permission] == true;
+    }
     function isAdmin() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("maintenance.manage");
     }
     function canManageStock() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]) || hasPermission("inventory.manage");
     }
 
     match /users/{uid} {
@@ -32,7 +36,7 @@ service cloud.firestore {
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("maintenance.execute");
       allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
       allow delete: if isAdmin();
     }
@@ -65,7 +69,7 @@ service cloud.firestore {
     match /maintenanceTasks/{id} {
       allow read: if activeUser();
       allow create: if canManageMaintenance() || hasRole(["technician", "فني"]);
-      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.status in ["مجدولة", "قيد التنفيذ", "قيد المراجعة", "متأخرة"] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "submittedForReview", "submittedBy", "submittedAt", "reviewedBy", "reviewedAt"]));
+      allow update: if canManageMaintenance() || ((hasRole(["technician", "فني"]) || hasPermission("maintenance.execute")) && request.resource.data.status in ["مجدولة", "قيد التنفيذ", "قيد المراجعة", "متأخرة"] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "submittedForReview", "submittedBy", "submittedAt", "reviewedBy", "reviewedAt"]));
       allow delete: if isAdmin();
     }
     match /equipmentExpenses/{id} {
@@ -87,7 +91,7 @@ service cloud.firestore {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
         && request.resource.data.status == "pending"
-        && request.resource.data.requesterUid == request.auth.uid;
+        && request.resource.data.requesterUid == request.auth.uid || hasPermission("inventory.request");
       allow update: if canManageStock();
       allow delete: if isAdmin();
     }
