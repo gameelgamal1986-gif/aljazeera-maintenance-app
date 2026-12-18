@@ -78,19 +78,45 @@ export default function App(){
     const planDocs=plansSnap?plansSnap.docs.filter(d=>d.data().deleted!==true&&d.data().planStatus!=="deleted").filter(d=>{const referencedIds=new Set(plansSnap.docs.map(x=>String(x.data().tasksDocumentId||"")).filter(Boolean));return !referencedIds.has(d.id)&&(d.data().planName||d.data().equipmentNumber||d.data().frequency||d.data().maintenanceFrequency||d.data().equipmentId)}):[];setPlans(planDocs.map(d=>{const p=d.data();const intervalDays=Math.max(1,Number(p.intervalDays||30));const base=p.lastCompletedAt?.toDate?p.lastCompletedAt.toDate():p.createdAt?.toDate?p.createdAt.toDate():new Date();const calc=new Date(base);calc.setDate(calc.getDate()+intervalDays);return{id:d.id,planName:String(p.planName||p.equipmentName||p.equipmentId||d.id),equipmentId:String(p.equipmentId||""),equipmentName:String(p.equipmentName||p.equipmentId||""),intervalDays,frequency:String(p.frequency||p.maintenanceFrequency||"monthly"),nextDueDate:String(p.nextDueDate||calc.toISOString().slice(0,10)),planStatus:String(p.planStatus||"active"),tasksDocumentId:String(p.tasksDocumentId||"")}}));
     const generatedTasks:Task[]=[];
     for(const planDoc of planDocs){
-     const plan=planDoc.data();let taskItems:any[]=Array.isArray(plan.tasks)?plan.tasks:[];
-     if(plan.tasksDocumentId){try{const taskSnap=await getDoc(doc(db,"maintenancePlans",String(plan.tasksDocumentId)));if(taskSnap.exists()&&Array.isArray(taskSnap.data().tasks))taskItems=taskSnap.data().tasks}catch{}}
+     const plan=planDoc.data();
      const intervalDays=Math.max(1,Number(plan.intervalDays||30));
+     let taskItems:any[]=Array.isArray(plan.tasks)?plan.tasks:[];
+     if(plan.tasksDocumentId){
+      try{
+       const taskSnap=await getDoc(doc(db,"maintenancePlans",String(plan.tasksDocumentId)));
+       const savedItems=taskSnap.exists()?taskSnap.data().tasks:null;
+       if(Array.isArray(savedItems)&&savedItems.length)taskItems=savedItems;
+      }catch(error){console.warn("تعذر تحميل بنود الخطة؛ سيتم إنشاء مهمة تنفيذ عامة",planDoc.id,error)}
+     }
+     const equipmentName=String(plan.equipmentName||plan.equipmentId||"المعدة");
+     // بعض الخطط القديمة لا تحتوي بنوداً محفوظة؛ لا يجوز أن تختفي من جدول المهام بسبب ذلك.
+     if(!taskItems.length){
+      const frequencyText=String(plan.frequency||plan.maintenanceFrequency||"").toLowerCase();
+      const weekly=intervalDays===7||frequencyText.includes("week")||frequencyText.includes("أسبوع");
+      taskItems=[weekly?"تنفيذ الصيانة الوقائية الأسبوعية للكندنسر - "+equipmentName:"تنفيذ الصيانة الوقائية - "+equipmentName];
+     }
      const baseDate=plan.lastCompletedAt?.toDate?plan.lastCompletedAt.toDate():plan.createdAt?.toDate?plan.createdAt.toDate():new Date();
      const calculatedDue=new Date(baseDate);calculatedDue.setDate(calculatedDue.getDate()+intervalDays);
      const due=String(plan.nextDueDate||calculatedDue.toISOString().slice(0,10)).slice(0,10);
      const dueStatus:Task["status"]=due<new Date().toISOString().slice(0,10)?"متأخرة":"مجدولة";
      taskItems.forEach((item,index)=>{
-      const title=typeof item==="string"?item:String(item?.tasks||item?.description||item?.title||"مهمة صيانة");
-      generatedTasks.push({id:String(planDoc.id+"-"+due+"-"+index),planId:planDoc.id,intervalDays,title,equipment:String(plan.equipmentName||plan.equipmentId||"معدة"),assignedTo:String(plan.assignedTo||""),due,status:dueStatus,result:String(item?.result||"")});
+      const title=typeof item==="string"?item:String(item?.tasks||item?.description||item?.title||item?.taskName||"مهمة صيانة");
+      generatedTasks.push({id:String(planDoc.id+"-"+due+"-"+index),planId:planDoc.id,intervalDays,title,equipment:equipmentName,assignedTo:String(plan.assignedTo||""),due,status:dueStatus,result:String(item?.result||"")});
      });
     }
-    if(generatedTasks.length){let tasksWithResults=generatedTasks;try{const doneSnap=await getDocs(collection(db,"maintenanceTasks"));const saved=new Map(doneSnap.docs.map(d=>[d.id,d.data()]));tasksWithResults=generatedTasks.map(t=>{const v=saved.get(t.id);return v?{...t,title:String(v.title||t.title),equipment:String(v.equipment||t.equipment),due:String(v.due||t.due),status:(v.status||t.status) as Task["status"],result:String(v.result||"")}:t}).filter(t=>!saved.get(t.id)?.deleted)}catch{}setStore(s=>({...s,tasks:tasksWithResults}))}
+    if(generatedTasks.length){
+     let tasksWithResults=generatedTasks;
+     try{
+      const doneSnap=await getDocs(collection(db,"maintenanceTasks"));
+      const saved=new Map(doneSnap.docs.map(d=>[d.id,d.data()]));
+      tasksWithResults=generatedTasks.map(t=>{
+       const v=saved.get(t.id);
+       return v?{...t,title:String(v.title||t.title),equipment:String(v.equipment||t.equipment),due:String(v.due||t.due),status:(v.status||t.status) as Task["status"],result:String(v.result||"")}:t;
+      }).filter(t=>!saved.get(t.id)?.deleted);
+     }catch(error){console.warn("تعذر تحميل حالات المهام المحفوظة؛ عُرضت المهام من الخطط",error)}
+     const planIds=new Set(planDocs.map(d=>d.id));
+     setStore(s=>({...s,tasks:[...s.tasks.filter(t=>!t.planId||!planIds.has(t.planId)),...tasksWithResults]}));
+    }
     if(equipmentSnap&&!equipmentSnap.empty){
      const remote=equipmentSnap.docs.map(d=>{
       const x=d.data();const id=d.id;
