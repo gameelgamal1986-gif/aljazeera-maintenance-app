@@ -20,7 +20,8 @@ export const equipmentImagePosition: Record<EquipmentImageKind,string> = {
 // offline sprite fallback so the equipment register remains usable without internet.
 export function equipmentImageUrl(model: string, name: string): string {
  const value=(model+" "+name).toUpperCase().replace(/[^A-Z0-9]+/g," ");
- if (/CMO\s*[- ]?24/.test(value)) return "https://tyco.widen.net/content/cb1ghrt3zz/jpeg/IR_commercialproductdetail_product_cmo-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
+ if (/CMO\s*[- ]?24/.test(value)) return "https://hosbv.com/images/products/photos/9307-sabroe-cmo-24.jpg";
+ if (/S6F\s*[- ]?30[.]?2Y\s*[- ]?40P|S6F-30[.]2Y/.test(value)) return "https://fastcooling-solution.com/media/catalog/product/cache/1a27e31da793c7c6367e2d96dca63a7b/3/5/356bzr201_1.jpg";
  if (/TSMC\s*108\s*E|TSMC 108E/.test(value)) return "https://tyco.widen.net/content/cx6vscpyyz/jpeg/IR_commercialproductdetail_product_tsmc-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
  if (/TSMC\s*108|TSMC/.test(value)) return "https://tyco.widen.net/content/cx6vscpyyz/jpeg/IR_commercialproductdetail_product_tsmc-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
  return "";
