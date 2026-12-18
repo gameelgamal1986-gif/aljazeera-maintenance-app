@@ -43,7 +43,7 @@ const dateOf=(x:any)=>typeof x==="string"?x:x?.toDate?x.toDate().toISOString().s
 const esc=(v:unknown)=>String(v??"—").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
 function printTable(title:string,subtitle:string,headers:string[],rows:string[][]){
  const w=window.open("","_blank","width=1100,height=800");if(!w){alert("اسمح بفتح نافذة الطباعة");return}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:28mm 12mm 22mm;@bottom-left{content:"صفحة " counter(page) " من " counter(pages);font-family:Arial,Tahoma,sans-serif;font-size:9px;color:#555}}
  @page{size:A4 landscape;margin:27mm 12mm 22mm}
  body{font-family:Tahoma,Arial,sans-serif;color:#15283a;font-size:11px}
  .head{position:fixed;top:-23mm;left:0;right:0;text-align:center;border-bottom:3px double #17415b;padding:0 0 7px}
