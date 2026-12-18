@@ -1,6 +1,15 @@
 name: Android APK build
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/system-wide-organization-2026-12-18
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android-build.yml'
 permissions:
   contents: read
 jobs:
