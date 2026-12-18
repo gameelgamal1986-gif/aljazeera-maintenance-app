@@ -1,6 +1,6 @@
 name: Build Android APK
 # Build APK on every relevant source update
-# Manual verification build requested
+# Manual verification build requested - validate integrated maintenance and inventory release candidate
 # CI build for the offline-first Android application
 on:
   workflow_dispatch:
