@@ -340,3 +340,35 @@ body{
   .drawer-backdrop{z-index:19;touch-action:pan-y}
   .menu-btn{touch-action:manipulation}
 }
+
+
+/* Responsive maintenance tables and safe mobile scrolling */
+html,body,#root{min-height:100%;max-width:100%;overflow-x:hidden}
+body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.app-shell,.main{min-height:100vh;min-width:0}
+.main{width:auto;overflow-x:hidden}
+.panel,.subpanel,.maintenance-workflow{min-width:0;max-width:100%}
+.table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.table-wrap table{min-width:760px}
+.task-table .equipment-group-row th{background:#eaf1f6;color:#173f59;padding:12px 14px;border-top:2px solid #d4e0e9;white-space:normal}
+.equipment-group-row th span{font-weight:700}
+.equipment-group-row th small{float:left;color:#71869a;font-weight:500}
+.modal-backdrop{overflow-y:auto;overscroll-behavior:contain}
+.modal{max-height:min(90dvh,760px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+input,select,textarea,button{max-width:100%}
+@media(max-width:900px){
+  .app-shell{touch-action:pan-y}
+  .main{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  .sidebar{height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .panel-head,.print-actions,.stock-actions{flex-wrap:wrap}
+  .print-actions>*{max-width:100%}
+}
+@media(max-width:520px){
+  .table-wrap table{min-width:720px}
+  .panel{overflow:visible}
+  .panel-head{gap:9px}
+  .equipment-group-row th{font-size:12px}
+  .equipment-group-row th small{display:block;float:none;margin-top:3px}
+  .modal-backdrop{place-items:start center;padding:10px}
+  .modal{width:100%;max-height:calc(100dvh - 20px);margin:auto 0}
+}
