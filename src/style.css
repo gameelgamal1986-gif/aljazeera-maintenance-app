@@ -202,3 +202,9 @@ html,body,#root{height:auto!important;min-height:100%!important;overflow-x:hidde
  .table-wrap th,.table-wrap td{padding:5px!important}
  .panel{box-shadow:none!important;border:0!important}
 }
+
+.permission-list{display:grid;gap:10px;margin:18px 0}
+.permission-option{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #dbe5ed;border-radius:11px;background:#f8fbfd;font-weight:650;color:#23445a}
+.permission-option input{width:19px;height:19px;accent-color:#176b8b}
+.task-toolbar .secondary{min-height:42px;border-radius:9px;padding:9px 15px;font-weight:750}
+@media print{.permission-list,.modal-backdrop{display:none!important}}
