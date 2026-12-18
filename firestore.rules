@@ -27,7 +27,16 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("maintenance.manage");
     }
     function canManageStock() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]) || hasPermission("inventory.manage");
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"])
+        || hasPermission("inventory.manage")
+        || hasPermission("inventory.issue.approve")
+        || hasPermission("inventory.purchase.create")
+        || hasPermission("inventory.purchase.receive")
+        || hasPermission("inventory.adjust");
+    }
+    function canCreateInventoryRequest() {
+      return hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
+        || hasPermission("inventory.request");
     }
 
     match /users/{uid} {
@@ -36,8 +45,8 @@ service cloud.firestore {
     }
     match /faultLogs/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("maintenance.execute");
-      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
+      allow create: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("maintenance.execute") || hasPermission("faults.manage");
+      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("faults.manage");
       allow delete: if isAdmin();
     }
     match /freezerShiftLogs/{id} {
@@ -48,7 +57,7 @@ service cloud.firestore {
     }
     match /dailyCondenserChecks/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("maintenance.execute");
+      allow create, update: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("maintenance.execute") || hasPermission("dailylogs.manage");
       allow delete: if isAdmin();
     }
     match /auditLogs/{entryId} {
@@ -94,7 +103,7 @@ service cloud.firestore {
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
-      allow create: if (hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("inventory.request"))
+      allow create: if canCreateInventoryRequest()
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
       allow update: if canManageStock();
