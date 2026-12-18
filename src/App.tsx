@@ -172,7 +172,7 @@ export default function App(){
   if(stockPickerMode==="purchase"&&!purchaseDraftItems.length){alert("أضف صنفاً واحداً على الأقل إلى الطلب.");return}
   if(stockPickerMode==="issue"&&(!Number.isInteger(quantity)||quantity<=0)){alert("أدخل كمية صحيحة أكبر من صفر.");return}
   if(stockPickerMode==="issue"&&!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}
-  if(stockPickerMode==="purchase"&&!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
+  if(stockPickerMode==="purchase"&&!canCreatePurchase){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
   setStockPickerBusy(true);
   const mode=stockPickerMode;
   let savedToCloud=online;
@@ -196,7 +196,7 @@ export default function App(){
   finally{setStockPickerBusy(false)}
  };
  const approveInventoryRequest=async(id:string)=>{
-  if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
+  if(!canApproveIssue||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وصلاحية اعتماد الصرف.");return}
   const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
   const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId+"-"+id),txRef=doc(db,"inventoryTransactions","ISSUE-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
@@ -229,15 +229,15 @@ export default function App(){
   try{await setDoc(doc(db,"inventoryRequests",id),{status:"rejected",rejectedBy:userEmail,rejectionReason:reason,rejectedAt:serverTimestamp()},{merge:true});setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"rejected",rejectedBy:userEmail}:r));recordAudit("رفض طلب صرف",request.partCode,reason);}
   catch{alert("تعذر تسجيل رفض الطلب.")}
  };
- const createManualPurchaseRequest=async()=>{if(!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}openStockPicker("purchase")};
+ const createManualPurchaseRequest=async()=>{if(!canCreatePurchase){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}openStockPicker("purchase")};
  const markPurchaseOrdered=async(id:string)=>{
-  if(!canManageStock||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
+  if(!canCreatePurchase||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية إصدار الشراء.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="pending")return;
   try{await setDoc(doc(db,"purchaseRequests",id),{status:"ordered",orderedBy:userEmail,orderedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"ordered"}:p));recordAudit("إصدار أمر شراء",item.partCode,item.quantity+" "+item.unit);alert("تم إصدار أمر الشراء وتحديث حالته.");}
   catch(err){alert("تعذر إصدار أمر الشراء: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
  };
  const receivePurchaseRequest=async(id:string)=>{
-  if(!canManageStock||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
+  if(!canReceivePurchase||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية الاستلام.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="ordered")return;
   const lines:PurchaseLine[]=Array.isArray(item.items)&&item.items.length?item.items:[{partId:item.partId,partName:item.partName,partCode:item.partCode,quantity:item.quantity,unit:item.unit,unitCostYER:store.parts.find(p=>p.id===item.partId)?.unitCostYER||0}];
   if(!lines.length||lines.some(x=>!x.partId||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<=0)){alert("تفاصيل أصناف أمر الشراء غير مكتملة.");return}
