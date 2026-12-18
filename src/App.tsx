@@ -256,13 +256,13 @@ export default function App(){
    const finalResult=entered||"",updated={...task,status,result:finalResult};
    setStore(s=>({...s,tasks:s.tasks.map(t=>t.id===id?updated:t)}));
    recordAudit(status==="قيد المراجعة"?"إرسال مهمة صيانة للمراجعة":"تحديث حالة مهمة صيانة",task.id,status+" - "+finalResult);
-   setDoc(doc(db,"maintenanceTasks",id),{...updated,submittedForReview:status==="قيد المراجعة",submittedBy:userEmail,submittedAt:status==="قيد المراجعة"?serverTimestamp():null,reviewedBy:status==="مكتملة"?userEmail:null,reviewedAt:status==="مكتملة"?serverTimestamp():null,updatedBy:userEmail,updatedAt:serverTimestamp()},{merge:true}).catch(err=>alert("تم تحديث المهمة محلياً، لكن تعذرت مزامنتها مع Firebase: "+String(err?.message||err)));
+   const taskSyncData={...updated,submittedForReview:status==="قيد المراجعة",submittedBy:userEmail,submittedAt:status==="قيد المراجعة"?new Date().toISOString():null,reviewedBy:status==="مكتملة"?userEmail:null,reviewedAt:status==="مكتملة"?new Date().toISOString():null,updatedBy:userEmail};setDoc(doc(db,"maintenanceTasks",id),{...taskSyncData,updatedAt:serverTimestamp()},{merge:true}).catch(err=>{try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"maintenanceTasks",id,data:taskSyncData});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));alert("تم حفظ تحديث المهمة على الجهاز وإضافته لقائمة المزامنة. ستتم المزامنة عند عودة الإنترنت.");}catch{alert("تم تحديث المهمة محلياً، لكن تعذرت إضافتها لقائمة المزامنة: "+String(err?.message||err));}});
    if(status==="مكتملة"&&task.planId){
     const siblings=store.tasks.filter(t=>t.planId===task.planId);
     if(siblings.every(t=>t.id===id||t.status==="مكتملة")){
      const next=new Date(task.due+"T00:00:00");next.setDate(next.getDate()+(task.intervalDays||30));
      const nextDueDate=next.toISOString().slice(0,10);
-     setDoc(doc(db,"maintenancePlans",task.planId),{lastCompletedAt:serverTimestamp(),nextDueDate,updatedAt:serverTimestamp()},{merge:true}).catch(err=>alert("اعتمدت المهمة محلياً لكن تعذر تحديث موعد الخطة في السحابة: "+String(err?.message||err)));
+     setDoc(doc(db,"maintenancePlans",task.planId),{lastCompletedAt:serverTimestamp(),nextDueDate,updatedAt:serverTimestamp()},{merge:true}).catch(err=>{try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.push({collection:"maintenancePlans",id:task.planId,data:{nextDueDate,lastCompletedAt:new Date().toISOString()}});localStorage.setItem("aljazeera-offline-outbox-v1",JSON.stringify(q));}catch{}alert("تم اعتماد المهمة محلياً، وتم حفظ تحديث موعد الخطة للمزامنة عند عودة الإنترنت.");});
      setPlans(s=>s.map(p=>p.id===task.planId?{...p,nextDueDate}:p));
     }
    }
