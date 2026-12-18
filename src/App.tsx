@@ -21,10 +21,10 @@ type Task = { id:string; title:string; equipment:string; due:string; assignedTo?
 type Part = { id:string; name:string; code:string; quantity:number; min:number; unit:string; unitCostYER?:number; departmentId?:string; branchId?:string };
 type WarehouseDepartment = { id:string; name:string; active?:boolean };
 type WarehouseBranch = { id:string; name:string; departmentId:string; active?:boolean };
-type InventoryTransaction = {id:string;partId:string;partName:string;type:"استلام"|"صرف"|"جرد";quantity:number;before:number;after:number;by:string;date:string;equipmentId?:string;equipmentName?:string;unitCostYER?:number;totalCostYER?:number;requestId?:string};
+type InventoryTransaction = {id:string;serialNumber?:string;partId:string;partName:string;type:"استلام"|"صرف"|"جرد";quantity:number;before:number;after:number;by:string;date:string;equipmentId?:string;equipmentName?:string;unitCostYER?:number;totalCostYER?:number;requestId?:string};
 type InventoryRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;};
 type PurchaseLine = {partId:string;partName:string;partCode:string;quantity:number;unit:string;unitCostYER?:number};
-type PurchaseRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;items?:PurchaseLine[];equipmentId?:string;equipmentName?:string;maintenanceTaskId?:string;maintenanceTaskTitle?:string;createdAt?:any;requestedBy?:string;receivedBy?:string;receivedAt?:any;receivedQuantity?:number;};
+type PurchaseRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;items?:PurchaseLine[];equipmentId?:string;equipmentName?:string;maintenanceTaskId?:string;maintenanceTaskTitle?:string;createdAt?:any;requestedBy?:string;receivedBy?:string;receivedAt?:any;receivedQuantity?:number;};
 type AuditEntry = {id:string;action:string;entity:string;details:string;by:string;at:string};
 type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string};
 type MaintenancePlan = {id:string;planName:string;equipmentId:string;equipmentName:string;intervalDays:number;frequency:string;nextDueDate:string;planStatus:string;tasksDocumentId?:string};
@@ -249,7 +249,7 @@ export default function App(){
     const reads=await Promise.all(lines.map(async line=>({line,snap:await transaction.get(doc(db,"spareParts",line.partId))})));
     for(const row of reads)if(!row.snap.exists())throw new Error("الصنف غير موجود في المخزن: "+row.line.partName);
     for(const row of reads){
-     const data=row.snap.data();const before=Number(data.quantity??data.balance??0);const qty=Number(row.line.quantity);
+     const data=row.snap.data()??{};const before=Number(data.quantity??data.balance??0);const qty=Number(row.line.quantity);
      if(!Number.isFinite(before)||!Number.isInteger(qty)||qty<=0)throw new Error("كمية أو رصيد غير صحيح للصنف "+row.line.partName);
      const cost=Number(row.line.unitCostYER??data.unitCostYER??data.costYER??0);
      results.push({line:row.line,before,after:before+qty,cost,txId:"RECEIPT-"+id+"-"+row.line.partId});
