@@ -415,3 +415,6 @@ input,select,textarea,button{max-width:100%}
   padding: 10px;
   text-align: center;
 }
+
+/* Official pagination for every native Android/browser print view */
+@media print{@page{size:A4 portrait;margin:30mm 12mm 24mm;@bottom-left{content:"صفحة " counter(page) " من " counter(pages);font-family:Arial,Tahoma,sans-serif;font-size:9px;color:#555}}.print-footer{font-size:9px}}
