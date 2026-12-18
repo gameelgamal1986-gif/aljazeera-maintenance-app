@@ -47,3 +47,6 @@ npx cap sync android
 - إدارة الخطط تتضمن الإنشاء والعرض والجدولة الدورية؛ تحرير الخطة القديمة وحذفها يحتاجان استكمالاً لاحقاً.
 - العناوين الأساسية ثنائية اللغة، لكن ترجمة كل الحقول والرسائل ليست مكتملة بعد.
 - ملف APK الناتج من GitHub Actions هو Debug APK؛ إصدار الإنتاج الموقّع يحتاج مفتاح توقيع خاص بالشركة.
+
+## Release note — 2026-12-18
+- Restored the maintenance work-orders navigation entry and a dedicated permissions-management screen; existing inventory issue/purchase transaction logic and data are retained.
