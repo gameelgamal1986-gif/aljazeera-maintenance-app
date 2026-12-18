@@ -472,3 +472,52 @@ input,select,textarea,button{max-width:100%}
     padding:8px 0 max(4px, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Dedicated stock picker viewport: keep issue item rows visible and scrollable
+   on Android WebView, including when the soft keyboard is displayed. */
+.stock-picker-backdrop{
+  position:fixed!important;
+  inset:0!important;
+  z-index:1000!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom))!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.stock-picker-backdrop .stock-picker-modal{
+  width:min(560px,100%)!important;
+  max-height:calc(100vh - 20px)!important;
+  max-height:calc(100dvh - 20px)!important;
+  min-height:0!important;
+  margin:0 auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  flex:0 0 auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.stock-picker-backdrop .stock-picker-list{
+  min-height:100px;
+  max-height:min(34vh,280px);
+  overflow-y:auto!important;
+  flex:0 1 auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@media(max-width:520px){
+  .stock-picker-backdrop{padding:6px 6px max(10px,env(safe-area-inset-bottom))!important}
+  .stock-picker-backdrop .stock-picker-modal{
+    width:100%!important;
+    max-height:calc(100vh - 12px)!important;
+    max-height:calc(100dvh - 12px)!important;
+    padding:11px!important;
+    gap:8px!important;
+  }
+  .stock-picker-backdrop .stock-picker-list{max-height:min(30vh,210px);min-height:90px}
+  .stock-picker-backdrop .stock-picker-actions{position:sticky;bottom:0;background:#fff;padding:8px 0 max(4px,env(safe-area-inset-bottom));}
+}
