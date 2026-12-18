@@ -89,7 +89,7 @@ export default function App(){
       }catch(error){console.warn("تعذر تحميل بنود الخطة؛ سيتم إنشاء مهمة تنفيذ عامة",planDoc.id,error)}
      }
      const equipmentName=String(plan.equipmentName||plan.equipmentId||"المعدة");
-     // بعض الخطط القديمة لا تحتوي بنوداً محفوظة؛ لا يجوز أن تختفي من جدول المهام بسبب ذلك.
+     // بعض الخطط القديمة لا تحتوي بنوداً محفوظة؛ لا يجوز أن تختفي من جدول المهام بسبب ذلك. (Weekly PM fallback)
      if(!taskItems.length){
       const frequencyText=String(plan.frequency||plan.maintenanceFrequency||"").toLowerCase();
       const weekly=intervalDays===7||frequencyText.includes("week")||frequencyText.includes("أسبوع");
