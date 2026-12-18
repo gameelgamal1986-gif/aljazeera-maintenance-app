@@ -65,7 +65,7 @@ service cloud.firestore {
     match /maintenanceTasks/{id} {
       allow read: if activeUser();
       allow create: if canManageMaintenance() || hasRole(["technician", "فني"]);
-      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt"]));
+      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.status in ["مجدولة", "قيد التنفيذ", "قيد المراجعة", "متأخرة"] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "submittedForReview", "submittedBy", "submittedAt", "reviewedBy", "reviewedAt"]));
       allow delete: if isAdmin();
     }
     match /equipmentExpenses/{id} {
