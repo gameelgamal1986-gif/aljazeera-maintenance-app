@@ -6,7 +6,6 @@ const esc=(v:any)=>String(v??"—").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;
 const money=(v:number)=>Number(v||0).toLocaleString("en-US",{maximumFractionDigits:2})+" YER";
 function printAccount(title:string, equipment:any, tasks:any[], plans:any[], issues:any[], expenses:any[], requests:any[], purchases:any[], from:string,to:string, parts:any[]){
  const w=window.open("","_blank","width=1100,height=800");if(!w){alert("اسمح بفتح نافذة الطباعة لحفظ التقرير PDF");return}
- const table=(heads:string[],rows:string[][])=><!---->;
  const section=(name:string,heads:string[],rows:string[])=>`<h3>${esc(name)}</h3><table><thead><tr>${heads.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.map(x=>`<tr>${x.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${heads.length}">لا توجد سجلات ضمن الفترة المحددة</td></tr>`}</tbody></table>`;
  const issueRows=issues.map(x=>{const part=parts.find(p=>p.id===x.partId);const unit=Number(x.unitCostYER||0)>0?Number(x.unitCostYER):Number(part?.unitCostYER||0);const total=Number(x.totalCostYER||0)>0?Number(x.totalCostYER):unit*Number(x.quantity||0);return [dateOf(x.date),x.type,x.partName||part?.name||x.partId,x.partCode||part?.code||"—",String(x.quantity||0),x.unit||part?.unit||"—",unit?money(unit):"غير مسعّر",unit?money(total):"غير متاح",x.by||"—",x.requestId||"—"]});
  const taskRows=tasks.map(x=>[dateOf(x.due||x.completedAt||x.performedAt||x.updatedAt||x.createdAt),x.title||x.taskTitle||"مهمة صيانة",x.status||"—",x.assignedTo||x.technician||"—",x.result||x.notes||x.completionReport?.notes||"—"]);
@@ -22,7 +21,7 @@ export default function EquipmentAccountReport(p:Props){
  const [equipmentId,setEquipmentId]=useState(p.equipment[0]?.id||"");const [from,setFrom]=useState("");const [to,setTo]=useState("");const [query,setQuery]=useState("");
  const equipment=p.equipment.find(x=>x.id===equipmentId);
  const inRange=(v:any)=>{const d=dateOf(v);return (!from||!!d&&d>=from)&&(!to||!!d&&d<=to)};
- const matches=(x:any)=>String(x.equipmentId||"")===equipmentId||(!x.equipmentId&&String(x.equipmentName||"").trim()===String(equipment?.name||"").trim());
+ const matches=(x:any)=>String(x.equipmentId||"")===equipmentId||String(x.equipmentName||x.equipment||"").trim()===String(equipment?.name||"").trim()||String(x.equipment||"").trim()===String(equipment?.code||"").trim();
  const tasks=useMemo(()=>p.tasks.filter(x=>matches(x)&&inRange(x.due||x.completedAt||x.performedAt||x.updatedAt||x.createdAt)),[p.tasks,equipmentId,from,to]);
  const plans=useMemo(()=>p.plans.filter(x=>matches(x)),[p.plans,equipmentId]);
  const issues=useMemo(()=>p.transactions.filter(x=>matches(x)&&inRange(x.date)),[p.transactions,equipmentId,from,to]);
