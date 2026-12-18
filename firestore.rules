@@ -89,9 +89,9 @@ service cloud.firestore {
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
+      allow create: if (hasRole(["admin", "مدير عام", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("inventory.request"))
         && request.resource.data.status == "pending"
-        && request.resource.data.requesterUid == request.auth.uid || hasPermission("inventory.request");
+        && request.resource.data.requesterUid == request.auth.uid;
       allow update: if canManageStock();
       allow delete: if isAdmin();
     }
