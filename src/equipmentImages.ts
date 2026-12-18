@@ -20,7 +20,67 @@ export const equipmentImagePosition: Record<EquipmentImageKind,string> = {
 // offline sprite fallback so the equipment register remains usable without internet.
 export function equipmentImageUrl(model: string, name: string): string {
  const value=(model+" "+name).toUpperCase().replace(/[^A-Z0-9]+/g," ");
+ if (/CMO\s*[- ]?24/.test(value)) return "https://tyco.widen.net/content/cb1ghrt3zz/jpeg/IR_commercialproductdetail_product_cmo-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
  if (/TSMC\s*108\s*E|TSMC 108E/.test(value)) return "https://tyco.widen.net/content/cx6vscpyyz/jpeg/IR_commercialproductdetail_product_tsmc-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
  if (/TSMC\s*108|TSMC/.test(value)) return "https://tyco.widen.net/content/cx6vscpyyz/jpeg/IR_commercialproductdetail_product_tsmc-unit.jpeg?color=ffffffff&position=c&quality=80&u=btwhro";
  return "";
 }
+
+
+// Verified machine-card transcription plus separate manufacturer catalogue references.
+export const iceFactoryCmo24Profile = {
+ equipmentName: "مصنع الثلج",
+ line: "Line - For Blast Freezer",
+ cardDate: "2013-04-03",
+ commissioningDate: "2003-01-01",
+ location: "Ground Floor - الدور الأرضي",
+ compressor: {
+  typeOnCard: "TSMC Single Stage Reciprocating Compressor",
+  model: "CMO-24",
+  serialNumber: "115618",
+  manufactureYear: 2001,
+  speedRpmOnCard: 1800,
+  manufacturer: "SABROE (York Refrigeration)",
+  manufacturerAddressOnCard: "Christian X,S Veg - DK2670 Hogtye - Denmark - P.O BOX 1810",
+  telephoneOnCard: "004587367000",
+  faxOnCard: "004587367605",
+  websiteOnCard: "www@sabroe.com",
+  machineCode: null,
+  supplier: null,
+ },
+ production: {
+  designOnCard: "116 m³/h - Test 42 / 27 bar",
+  initialWorkingPressureBar: 22,
+  ratedPressureBar: 22,
+  catalogueSweptVolumeAt1800RpmM3h: 116,
+  catalogueSweptVolumeAt1500RpmM3h: 97,
+  catalogueCylinderCount: 4,
+  catalogueBoreStrokeMm: "70 x 70",
+  catalogueDesignPressureHighSideBar: 28,
+  catalogueDesignPressureLowSideBar: 21,
+ },
+ motor: {
+  type: "FLS 160M - T",
+  serialNumber: "465299NACG1",
+  powerOnCard: "22 (HP / KW - unit unclear)",
+  voltageV: 380,
+  phases: "3ph",
+  currentA: 43.8,
+  speedRpm: 1440,
+  couplingType: null,
+ },
+ services: {
+  refrigerant: "R717 - Ammonia",
+  flowOnCardM3h: 655,
+  pressureOnCardBar: 22,
+  lubricantOnCard: "Unclear; appears to read Er... / 68",
+ },
+ blankCardFields: ["Price","Weight","Size","Colour","Supplier","Coupling Types","Machine Code"],
+ imageNote: "Official SABROE CMO compressor-unit family image; representative image, not a verified photograph of serial 115618 at the Hodeidah factory.",
+ dataWarnings: [
+  "Card flow 655 m³/h differs from catalogue swept volume 116 m³/h at 1800 rpm; retain separately pending engineering verification.",
+  "Motor power is written as 22 HP / KW on the card; verify unit from motor nameplate.",
+  "Oil grade appears to read Er... / 68; verify from original card or oil specification.",
+  "Catalogue design pressures HP 28 bar and LP 21 bar are reference values, not approved plant operating settings.",
+ ],
+} as const;
