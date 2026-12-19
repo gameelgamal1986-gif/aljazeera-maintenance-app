@@ -24,7 +24,7 @@ const needsApproval=(source:string,d:any)=>{
  if(isApproved(d)||isRejected(d)||d.deleted===true)return false;
  if(d.approvalStatus==="pending"||d.managerApproval==="pending")return true;
  if(source==="inventoryRequests")return d.status==="pending";
- if(source==="purchaseRequests")return d.status==="pending";
+ if(source==="purchaseRequests")return ["pending","pending_review","بانتظار الاعتماد"].includes(String(d.status||""));
  if(source==="maintenanceReports")return ["pending","submitted","بانتظار الاعتماد"].includes(String(d.status||""));
  if(source==="maintenanceTasks")return ["مكتملة","completed","منفذة","بانتظار الاعتماد"].includes(String(d.status||""))&&d.completionReport?.status!=="approved";
  if(source==="workOrders")return ["pending","submitted","completed","مكتملة","بانتظار الاعتماد"].includes(String(d.status||""));
