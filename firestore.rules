@@ -142,7 +142,7 @@ service cloud.firestore {
     }
     match /freezer3DailyLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("dailyWork");
       allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
       allow delete: if isAdmin();
     }
