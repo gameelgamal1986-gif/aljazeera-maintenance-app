@@ -10,7 +10,7 @@ type Expense={id:string;equipmentId:string;equipmentName:string;description:stri
 type Meter={id:string;name:string;group:"ديزل"|"طاقة كهربائية"|"طاقة شمسية"|"زمن تشغيل"|"خزانات";unit:string;start:string;end:string;price:string};
 type MonthRecord={id:string;month:string;meters:Meter[];updatedAt?:unknown};
 type BudgetLine={id:string;year:number;title:string;category:string;equipmentId:string;partId:string;estimatedQty:number;estimatedUnitPrice:number;actualQty:number;actualUnitPrice:number;note:string;updatedAt?:unknown};
-type Props={equipment:Equipment[];tasks:Task[];parts:Part[];transactions:Tx[];expenses:Expense[];online:boolean;userRole:string;userEmail:string};
+type Props={equipment:Equipment[];tasks:Task[];parts:Part[];transactions:Tx[];expenses:Expense[];online:boolean;userRole:string;userEmail:string;canManageOverride?:boolean};
 const KEY="aljazeera-power-months-v1", BUDGET="aljazeera-annual-budget-v1", PENDING="aljazeera-power-budget-outbox-v1";
 type PendingWrite={kind:"month"|"budget";id:string;data?:MonthRecord|BudgetLine;deleted?:boolean};
 const readPending=():PendingWrite[]=>read<PendingWrite[]>(PENDING,[]);
@@ -55,7 +55,7 @@ function printTable(title:string,subtitle:string,headers:string[],rows:string[][
  tbody tr:nth-child(even){background:#f6f8fa}.sign{display:flex;justify-content:space-around;margin-top:25px;page-break-inside:avoid}
  </style></head><body><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div><script>window.onload=()=>window.print()</script></body></html>`);w.document.close()
 }
-export default function PowerBudgetReports({equipment,tasks,parts,transactions,expenses,online,userRole,userEmail}:Props){
+export default function PowerBudgetReports({equipment,tasks,parts,transactions,expenses,online,userRole,userEmail,canManageOverride=false}:Props){
  const [tab,setTab]=useState<"reports"|"power"|"budget">("reports");
  const [months,setMonths]=useState<MonthRecord[]>(()=>read(KEY,[]));
  const [budgets,setBudgets]=useState<BudgetLine[]>(()=>read(BUDGET,[]));
@@ -124,7 +124,7 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["منها الطاقة الشمسية","—","—",String(solarGenerated),"عداد الطاقة المنتجة من الطاقة الشمسية"],
  ["منها المولدات","—","—",String(generatorGenerated),"مولد الفولفو والكتربلر والكتربلر الكبير"]
  ]);
- const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(userRole);
+ const roleCanManage=canManageOverride||["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(userRole);
  return <section className="panel">
  <div className="panel-head"><div><h2>مركز التقارير ومحطة القوى والموازنة</h2><p>تقارير زمنية مترابطة · حسابات عدادات تلقائية · متابعة التكاليف</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"حفظ محلي"}</span></div>
  <div className="backup-actions no-print"><button className={tab==="reports"?"primary":"secondary"} onClick={()=>setTab("reports")}>التقارير والطباعة</button><button className={tab==="power"?"primary":"secondary"} onClick={()=>setTab("power")}>محطة القوى والطاقة</button><button className={tab==="budget"?"primary":"secondary"} onClick={()=>setTab("budget")}>الموازنة السنوية</button></div>
