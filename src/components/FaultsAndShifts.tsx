@@ -5,14 +5,15 @@ import { db } from "../firebase";
 type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:string };
 type Fault = { id:string; equipmentId:string; equipmentName:string; equipmentCode:string; occurredAt:string; severity:string; description:string; action:string; technician:string; stoppedAt:string; restoredAt:string; notes:string; status:string; createdBy:string };
 type Shift = { id:string; equipmentId:string; equipmentName:string; equipmentCode:string; date:string; shift:string; responsible:string; suctionPressure:string; dischargePressure:string; suctionTemp:string; dischargeTemp:string; oilLevel:string; refrigerant:string; compressorCondition:string; operatingStatus:string; notes:string; createdBy:string };
-type Props = { equipment:Equipment[]; userRole:string; userEmail:string; online:boolean; canWriteFaultOverride?:boolean; canWriteShiftOverride?:boolean };
+type Props = { equipment:Equipment[]; userRole:string; userEmail:string; online:boolean; initialTab?:"faults"|"shifts"; canWriteFaultOverride?:boolean; canWriteShiftOverride?:boolean };
 const FAULTS_KEY="aljazeera-fault-logs-v1", SHIFTS_KEY="aljazeera-freezer-shifts-v1", OUTBOX_KEY="aljazeera-fault-shift-outbox-v1";
 const read=(key:string)=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}};
 const canWrite=(role:string)=>["admin","مدير عام","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(role);
-const isAdmin=(role:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(role);
+const isAdmin=(role:string)=>["admin","مدير عام","GeneralManager","مدير النظام","delegatedAdmin","مدير مفوض"].includes(role);
 const nowLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
-export default function FaultsAndShifts({equipment,userRole,userEmail,online,canWriteFaultOverride=false,canWriteShiftOverride=false}:Props){
- const [tab,setTab]=useState<"faults"|"shifts">("faults");
+export default function FaultsAndShifts({equipment,userRole,userEmail,online,initialTab="faults",canWriteFaultOverride=false,canWriteShiftOverride=false}:Props){
+ const [tab,setTab]=useState<"faults"|"shifts">(initialTab);
+ useEffect(()=>{setTab(initialTab)},[initialTab]);
  const [faults,setFaults]=useState<Fault[]>(()=>read(FAULTS_KEY));
  const [shifts,setShifts]=useState<Shift[]>(()=>read(SHIFTS_KEY));
  const [busy,setBusy]=useState(false);
