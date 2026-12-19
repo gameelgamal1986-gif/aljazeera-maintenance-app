@@ -5,7 +5,7 @@ import { db } from "../firebase";
 
 type ApprovalItem = { id:string; source:string; sourceLabel:string; targetPage:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
 type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onPendingCount?:(count:number)=>void; onApproveIssue:(id:string)=>Promise<void>; onRejectIssue:(id:string)=>Promise<void>; onApprovePurchase:(id:string)=>Promise<void> };
-const MANAGERS = ["admin","مدير عام","delegatedAdmin","مدير مفوض"];
+const MANAGERS = ["admin","مدير عام","GeneralManager","مدير النظام","delegatedAdmin","مدير مفوض"];
 const SOURCES:[string,string,string][] = [
  ["inventoryRequests","طلبات الصرف","إدارة المخازن"],["purchaseRequests","طلبات الشراء اليدوية والآلية","إدارة المخازن"],
  ["maintenanceReports","تقارير تنفيذ الصيانة","أوامر الصيانة"],["workOrders","أوامر العمل","أوامر الصيانة"],["maintenanceTasks","مهام الصيانة المنفذة","مهام الصيانة"],
