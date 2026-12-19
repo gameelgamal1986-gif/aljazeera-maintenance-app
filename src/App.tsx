@@ -195,8 +195,8 @@ export default function App(){
   finally{setStockPickerBusy(false)}
  };
  const approveInventoryRequest=async(id:string)=>{
-  if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
-  const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
+  if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return false;}
+  const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return false;
   const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId),txRef=doc(db,"inventoryTransactions","ISSUE-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
    let before=0,after=0,moveSerial=0,unitCostYER=0;let createPurchase=false;
@@ -227,20 +227,21 @@ export default function App(){
    setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"approved",approvedBy:userEmail}:r));recordAudit("اعتماد طلب صرف",request.partCode,request.quantity+" "+request.unit);
    if(createPurchase){const pr:PurchaseRequest={id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==pr.id)]);alert("تم اعتماد الصرف وخصم المخزون. وصل الرصيد إلى حد إعادة الطلب أو أقل، فتم إنشاء طلب شراء تلقائي بكمية 2.");}
    else alert("تم اعتماد الطلب وخصم الكمية وتسجيل حركة المخزن.");
-  }catch(err){alert(err instanceof Error?err.message:"تعذر اعتماد الطلب. لم يتم تغيير الرصيد.");}
+   return true;
+  }catch(err){alert(err instanceof Error?err.message:"تعذر اعتماد الطلب. لم يتم تغيير الرصيد.");return false;}
  };
  const rejectInventoryRequest=async(id:string)=>{
-  if(!canManageStock)return;const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
-  const reason=prompt("سبب رفض طلب الصرف:");if(reason===null)return;
-  try{await setDoc(doc(db,"inventoryRequests",id),{status:"rejected",rejectedBy:userEmail,rejectionReason:reason,rejectedAt:serverTimestamp()},{merge:true});setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"rejected",rejectedBy:userEmail}:r));recordAudit("رفض طلب صرف",request.partCode,reason);}
-  catch{alert("تعذر تسجيل رفض الطلب.")}
+  if(!canManageStock)return false;const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return false;
+  const reason=prompt("سبب رفض طلب الصرف:");if(reason===null)return false;
+  try{await setDoc(doc(db,"inventoryRequests",id),{status:"rejected",rejectedBy:userEmail,rejectionReason:reason,rejectedAt:serverTimestamp()},{merge:true});setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"rejected",rejectedBy:userEmail}:r));recordAudit("رفض طلب صرف",request.partCode,reason);return true;}
+  catch{alert("تعذر تسجيل رفض الطلب.");return false;}
  };
  const createManualPurchaseRequest=async()=>{if(!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}openStockPicker("purchase")};
  const markPurchaseOrdered=async(id:string)=>{
-  if(!canManageStock||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
-  const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="pending")return;
-  try{await setDoc(doc(db,"purchaseRequests",id),{status:"ordered",orderedBy:userEmail,orderedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"ordered"}:p));recordAudit("إصدار أمر شراء",item.partCode,item.quantity+" "+item.unit);alert("تم إصدار أمر الشراء وتحديث حالته.");}
-  catch(err){alert("تعذر إصدار أمر الشراء: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
+  if(!canManageStock||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return false;}
+  const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="pending")return false;
+  try{await setDoc(doc(db,"purchaseRequests",id),{status:"ordered",orderedBy:userEmail,orderedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"ordered"}:p));recordAudit("إصدار أمر شراء",item.partCode,item.quantity+" "+item.unit);alert("تم إصدار أمر الشراء وتحديث حالته.");return true;}
+  catch(err){alert("تعذر إصدار أمر الشراء: "+(err instanceof Error?err.message:"خطأ غير معروف"));return false;}
  };
  const receivePurchaseRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
