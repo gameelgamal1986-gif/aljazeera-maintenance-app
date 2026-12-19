@@ -1,5 +1,12 @@
-name: Android APK build
+name: Android APK build and permissions validation
 on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 permissions:
   contents: read
