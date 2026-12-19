@@ -1,4 +1,4 @@
-name: Android APK build
+name: Android APK build and permissions validation
 on:
   push:
     branches:
