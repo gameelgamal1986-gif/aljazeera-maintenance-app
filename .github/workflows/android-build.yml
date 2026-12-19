@@ -1,5 +1,9 @@
 name: Android APK build
 on:
+  push:
+    branches:
+      - main
+      - "feature/**"
   workflow_dispatch:
 permissions:
   contents: read
