@@ -176,8 +176,11 @@ export default function App(){
   try{
    const serialNumber=await allocateDocumentNumber(mode==="issue"?"ISS":"PUR");
    if(mode==="issue"){
-    const request:InventoryRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid:auth.currentUser?.uid||"",status:"pending",equipmentId:store.equipment.find(e=>e.id===stockPickerEquipmentId)?.id,equipmentName:store.equipment.find(e=>e.id===stockPickerEquipmentId)?.name} as InventoryRequest;
-    if(!request.requesterUid)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+    const requesterUid=auth.currentUser?.uid;
+    if(!requesterUid)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+    const equipment=store.equipment.find(e=>e.id===stockPickerEquipmentId);
+    if(!equipment)throw new Error("المعدة المختارة غير موجودة. حدّد المعدة المستفيدة من القائمة مجدداً.");
+    const request:InventoryRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid,status:"pending",equipmentId:equipment.id,equipmentName:equipment.name};
     if(online){try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});}catch(err){console.warn("تعذر حفظ طلب الصرف سحابياً؛ حُفظ في قائمة المزامنة",err);queueOfflineWrite("inventoryRequests",id,request);savedToCloud=false;}}else{queueOfflineWrite("inventoryRequests",id,request);savedToCloud=false;}
     setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,quantity+" "+part.unit+" - "+request.note);
     alert(savedToCloud?"تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الاعتماد.":"حُفظ طلب الصرف محلياً في قائمة المزامنة وسيُرسل عند عودة الاتصال.");
