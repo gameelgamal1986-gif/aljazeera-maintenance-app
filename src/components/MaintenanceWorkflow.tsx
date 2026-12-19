@@ -16,7 +16,7 @@ function printOrder(t:Task,r?:Report){
 }
 export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,canManage=false,canDelete=false,onTaskChange,onEdit,onDelete,onTaskAdd,onPlanCycleComplete,initialSelectedTaskId=""}:Props){
  const isManager=["admin","delegatedAdmin","مدير مفوض","مدير عام","GeneralManager","مدير النظام","supervisor","maintenanceSupervisor","مشرف الصيانة"].includes(userRole);
- const canExecute=["admin","delegatedAdmin","مدير مفوض","مدير عام","GeneralManager","مدير النظام","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(userRole);
+ const canExecute=["admin","delegatedAdmin","مدير مفوض","مدير عام","GeneralManager","مدير النظام","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(userRole)||canManage;
  const [reports,setReports]=useState<Record<string,Report>>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-maintenance-reports-v1")||"{}")}catch{return {}}});
  const [selected,setSelected]=useState("");const [notes,setNotes]=useState("");const [parts,setParts]=useState("");const [recommendation,setRecommendation]=useState("");const [checked,setChecked]=useState<string[]>([]);const [managerNote,setManagerNote]=useState("");const [busy,setBusy]=useState(false);
  const [search,setSearch]=useState("");const [from,setFrom]=useState("");const [to,setTo]=useState("");const [equipmentFilter,setEquipmentFilter]=useState("");
