@@ -54,8 +54,8 @@ service cloud.firestore {
     }
     match /freezerShiftLogs/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
-      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("dailyWork");
+      allow update: if canManageMaintenance() || hasRole(["technician", "فني"]) || hasPermission("dailyWork");
       allow delete: if isAdmin();
     }
     match /auditLogs/{entryId} {
