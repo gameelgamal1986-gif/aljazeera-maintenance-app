@@ -152,6 +152,11 @@ service cloud.firestore {
       allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]) || hasPermission("maintenance");
       allow delete: if isAdmin();
     }
+    match /equipmentMaintenanceHistory/{id} {
+      allow read: if activeUser();
+      allow create, update: if canManageMaintenance();
+      allow delete: if isAdmin();
+    }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
       // Stockkeepers may post equipment expenses as part of approved issue transactions.
@@ -173,16 +178,6 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /purchaseRequests/{id} {
-      allow read: if activeUser();
-      allow create, update: if canManageStock();
-      allow delete: if isAdmin();
-    }
-    match /warehouseDepartments/{id} {
-      allow read: if activeUser();
-      allow create, update: if canManageStock();
-      allow delete: if isAdmin();
-    }
-    match /warehouseBranches/{id} {
       allow read: if activeUser();
       allow create, update: if canManageStock();
       allow delete: if isAdmin();
