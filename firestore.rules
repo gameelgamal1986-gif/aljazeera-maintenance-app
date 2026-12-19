@@ -122,7 +122,7 @@ service cloud.firestore {
     }
     match /inventoryRequests/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"])
+      allow create: if (hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]) || hasPermission("warehouse"))
         && request.resource.data.status == "pending"
         && request.resource.data.requesterUid == request.auth.uid;
       allow update: if canManageStock();
@@ -148,8 +148,8 @@ service cloud.firestore {
     }
     match /workOrders/{id} {
       allow read: if activeUser();
-      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
-      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("maintenance");
+      allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]) || hasPermission("maintenance");
       allow delete: if isAdmin();
     }
     match /equipmentExpenses/{id} {
