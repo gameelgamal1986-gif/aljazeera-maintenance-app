@@ -26,7 +26,7 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام", "GeneralManager", "مدير النظام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("equipment") || hasPermission("maintenance");
     }
     function canManageStock() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]) || hasPermission("warehouse");
+      return hasRole(["admin", "مدير عام", "GeneralManager", "مدير النظام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]) || hasPermission("warehouse");
     }
 
     match /companyMessages/{messageId} {
