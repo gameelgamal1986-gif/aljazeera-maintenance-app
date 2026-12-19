@@ -239,7 +239,7 @@ export default function App(){
  const createManualPurchaseRequest=async()=>{if(!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}openStockPicker("purchase")};
  const markPurchaseOrdered=async(id:string)=>{
   if(!canManageStock||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return false;}
-  const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="pending")return false;
+  const item=purchaseRequests.find(p=>p.id===id);if(!item||!["pending","pending_review"].includes(String(item.status)))return false;
   try{await setDoc(doc(db,"purchaseRequests",id),{status:"ordered",orderedBy:userEmail,orderedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"ordered"}:p));recordAudit("إصدار أمر شراء",item.partCode,item.quantity+" "+item.unit);alert("تم إصدار أمر الشراء وتحديث حالته.");return true;}
   catch(err){alert("تعذر إصدار أمر الشراء: "+(err instanceof Error?err.message:"خطأ غير معروف"));return false;}
  };
