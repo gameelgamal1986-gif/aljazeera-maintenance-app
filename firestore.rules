@@ -154,7 +154,8 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance() || hasPermission("expenses");
+      // Stockkeepers may post equipment expenses as part of approved issue transactions.
+      allow create, update: if canManageMaintenance() || canManageStock() || hasPermission("expenses");
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
