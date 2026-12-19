@@ -229,7 +229,7 @@ export default function App(){
    else alert("تم اعتماد الطلب وخصم الكمية وتسجيل حركة المخزن.");
   }catch(err){throw err;}
  };
- const approveMaintenanceWithStock=async(task:Task,report:{taskId:string;equipment?:string;taskTitle?:string;technician:string;completedAt:string;checklist:string[];notes:string;parts:string;usedParts?:{partId:string;quantity:number}[];recommendation:string;status:string;managerNote?:string;approvedBy?:string;approvedAt?:string},usedParts:{partId:string;quantity:number}[])=>{
+ const approveMaintenanceWithStock=async(task:{id:string;title:string;equipment:string;equipmentId?:string;due:string;assignedTo?:string;status:string;result?:string;planId?:string;intervalDays?:number;maintenanceType?:string;frequency?:string},report:{taskId:string;equipment?:string;taskTitle?:string;technician:string;completedAt:string;checklist:string[];notes:string;parts:string;usedParts?:{partId:string;quantity:number}[];recommendation:string;status:string;managerNote?:string;approvedBy?:string;approvedAt?:string},usedParts:{partId:string;quantity:number}[])=>{
   if(!online||(!isAdmin&&!canManageTasks))throw new Error("اعتماد الصيانة وخصم المخزون يحتاجان اتصالاً بالإنترنت وصلاحية اعتماد الصيانة.");if(usedParts.length&&!canManageStock)throw new Error("اعتماد التقرير متاح، لكن خصم قطع الغيار يتطلب صلاحية إدارة المخزون أو المدير المفوض.");
   const taskRef=doc(db,"maintenanceTasks",task.id),reportRef=doc(db,"maintenanceReports",task.id);
   const normalized=usedParts.reduce((acc,x)=>{const old=acc.find(v=>v.partId===x.partId);if(old)old.quantity+=x.quantity;else acc.push({...x});return acc;},[] as {partId:string;quantity:number}[]);
