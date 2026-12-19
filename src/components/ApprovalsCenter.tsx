@@ -4,7 +4,7 @@ import { CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 import { db } from "../firebase";
 
 type ApprovalItem = { id:string; source:string; sourceLabel:string; targetPage:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
-type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onPendingCount?:(count:number)=>void; onApproveIssue:(id:string)=>Promise<void>; onRejectIssue:(id:string)=>Promise<void>; onApprovePurchase:(id:string)=>Promise<void> };
+type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onPendingCount?:(count:number)=>void; onApproveIssue:(id:string)=>Promise<boolean>; onRejectIssue:(id:string)=>Promise<boolean>; onApprovePurchase:(id:string)=>Promise<boolean> };
 const MANAGERS = ["admin","مدير عام","delegatedAdmin","مدير مفوض"];
 const SOURCES:[string,string,string][] = [
  ["inventoryRequests","طلبات الصرف","إدارة المخازن"],["purchaseRequests","طلبات الشراء اليدوية والآلية","إدارة المخازن"],
@@ -90,10 +90,10 @@ export default function ApprovalsCenter(p:Props){
   try{
    if(item.source==="inventoryRequests"){
     if(!p.online)throw new Error("اعتماد أو رفض الصرف يتطلب اتصالاً لحماية رصيد المخزون.");
-    if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
+    const completed=decision==="approved"?await p.onApproveIssue(item.id):await p.onRejectIssue(item.id);if(!completed)throw new Error("لم يؤكد النظام نجاح العملية؛ بقي الطلب دون تغيير.");
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
-    await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
+    const completed=await p.onApprovePurchase(item.id);if(!completed)throw new Error("لم يؤكد النظام إصدار أمر الشراء؛ بقي الطلب دون اعتماد.");await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
    }else{
     const reason=decision==="returned"?(window.prompt("اكتب سبب إعادة المستند للتعديل ليظهر لمقدم الطلب:")||"يرجى المراجعة والتعديل"):"";
     const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString()};
