@@ -10,14 +10,14 @@ type SolarLog = {
   generator2Kwh:number; generator2Hours:number; generator2Fuel:number;
   faultNote:string; maintenanceNote:string; generalNote:string; createdBy:string; createdAt:string;
 };
-type Props={online:boolean;userRole:string;userEmail:string};
+type Props={online:boolean;userRole:string;userEmail:string;canManageOverride?:boolean};
 const KEY="aljazeera-solar-station-logs-v1", OUTBOX="aljazeera-solar-station-outbox-v1";
 const emptyForm=()=>({date:new Date().toISOString().slice(0,10),shift:"1",operator:"",solarKwh:"",loadKwh:"",storesKwh:"",batterySocStart:"",batterySocEnd:"",batteryChargeKwh:"",batteryDischargeKwh:"",inverterStatus:"يعمل",inverterNote:"",generator1Kwh:"",generator1Hours:"",generator1Fuel:"",generator2Kwh:"",generator2Hours:"",generator2Fuel:"",faultNote:"",maintenanceNote:"",generalNote:""});
 const n=(v:string)=>Math.max(0,Number(v)||0);
-export default function SolarStationCenter({online,userRole,userEmail}:Props){
+export default function SolarStationCenter({online,userRole,userEmail,canManageOverride=false}:Props){
  const [logs,setLogs]=useState<SolarLog[]>(()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(x)?x:[]}catch{return[]}});
  const [form,setForm]=useState(emptyForm),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[filter,setFilter]=useState("");
- const canManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(userRole);
+ const canManage=canManageOverride||["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مشرف الصيانة","technician","فني"].includes(userRole);
  const isAdmin=["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(userRole);
  const net=n(form.solarKwh)-n(form.loadKwh)-n(form.storesKwh);
  const totalSolar=useMemo(()=>logs.reduce((a,x)=>a+x.solarKwh,0),[logs]);
