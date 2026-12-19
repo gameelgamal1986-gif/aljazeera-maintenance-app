@@ -4,9 +4,13 @@ on:
     branches:
       - main
       - "feature/**"
+      - "release/**"
+      - "fix/**"
   pull_request:
     branches:
       - main
+      - "feature/**"
+      - "release/**"
   workflow_dispatch:
 permissions:
   contents: read
