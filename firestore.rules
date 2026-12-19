@@ -20,10 +20,10 @@ service cloud.firestore {
       return activeUser() && get(userPath()).data.get("permissions", []).hasAny([permission]);
     }
     function isAdmin() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      return hasRole(["admin", "مدير عام", "GeneralManager", "مدير النظام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("equipment") || hasPermission("maintenance");
+      return hasRole(["admin", "مدير عام", "GeneralManager", "مدير النظام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]) || hasPermission("equipment") || hasPermission("maintenance");
     }
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]) || hasPermission("warehouse");
