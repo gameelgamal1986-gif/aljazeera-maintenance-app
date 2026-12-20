@@ -203,8 +203,6 @@ export default function App(){
   try{
    let requestData:any=null,partId="",partName="",partCode="",unit="",equipmentId="",equipmentName="";
    let before=0,after=0,moveSerial=0,unitCostYER=0,quantity=0,createPurchase=false;
-   const partRefHolder:{ref?:any}={};
-   const purchaseRefHolder:{ref?:any}={};
    await runTransaction(db,async transaction=>{
     const requestSnap=await transaction.get(requestRef);
     if(!requestSnap.exists())throw new Error("طلب الصرف غير موجود في قاعدة البيانات. حدّث قائمة الاعتمادات.");
@@ -215,9 +213,7 @@ export default function App(){
     if(!partId)throw new Error("طلب الصرف لا يحتوي على رمز الصنف.");
     if(!Number.isInteger(quantity)||quantity<=0)throw new Error("كمية الصرف المسجلة غير صحيحة.");
     const partRef=doc(db,"spareParts",partId);
-    partRefHolder.ref=partRef;
     const purchaseRef=doc(db,"purchaseRequests","AUTO-"+partId);
-    purchaseRefHolder.ref=purchaseRef;
     const [partSnap,txSnap,purchaseSnap,counterSnap]=await Promise.all([
       transaction.get(partRef),transaction.get(txRef),transaction.get(purchaseRef),transaction.get(counterRef)
     ]);
