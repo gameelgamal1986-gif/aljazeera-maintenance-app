@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, doc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
+import { collection, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 
 type Task={id:string;title:string;equipment:string;due:string;assignedTo?:string;status:string;result?:string;planId?:string;intervalDays?:number;maintenanceType?:string;frequency?:string};
@@ -20,7 +20,7 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
  const [search,setSearch]=useState("");const [from,setFrom]=useState("");const [to,setTo]=useState("");const [equipmentFilter,setEquipmentFilter]=useState("");
  useEffect(()=>{localStorage.setItem("aljazeera-maintenance-reports-v1",JSON.stringify(reports))},[reports]);
  useEffect(()=>{if(!online)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("aljazeera-maintenance-outbox-v1")||"[]")}catch{}if(!q.length)return;(async()=>{const left=[];for(const x of q){try{await setDoc(doc(db,x.collection||"maintenanceTasks",x.id),x.data,{merge:true})}catch{left.push(x)}}localStorage.setItem("aljazeera-maintenance-outbox-v1",JSON.stringify(left))})()},[online]);
- useEffect(()=>{if(!online)return;Promise.allSettled([getDocs(collection(db,"maintenanceTasks")),getDocs(collection(db,"maintenanceReports"))]).then(results=>{const next={...reports};for(const result of results)if(result.status==="fulfilled")result.value.docs.forEach(d=>{const x=d.data();const report=(x.completionReport||x) as Report;if(report?.taskId||report?.technician){next[d.id]=report;for(const taskId of (report as any).taskIds||[])next[String(taskId)]=report}});setReports(next)}).catch(()=>{})},[online]);
+ useEffect(()=>{if(!online)return;const stop=onSnapshot(collection(db,"maintenanceReports"),snap=>{setReports(current=>{const next={...current};snap.docs.forEach(d=>{const x=d.data();const report=(x.completionReport||x) as Report;if(report?.taskId||report?.technician){next[d.id]=report;for(const taskId of (report as any).taskIds||[])next[String(taskId)]=report}});return next})},error=>console.warn("تعذر تحديث تقارير الصيانة المباشرة",error));return()=>stop()},[online]);
  const groupKey=(t:Task)=>t.planId?"GROUP-"+t.planId+"-"+t.due:t.id;
  const reportFor=(t:Task)=>reports[groupKey(t)]||reports[t.id];
  const taskGroups=useMemo(()=>{const map=new Map<string,Task[]>();for(const t of tasks){const key=groupKey(t);map.set(key,[...(map.get(key)||[]),t])}return [...map.entries()].map(([id,items])=>({id,items,equipment:items[0]?.equipment||"",due:items[0]?.due||"",planId:items[0]?.planId||""}))},[tasks]);
