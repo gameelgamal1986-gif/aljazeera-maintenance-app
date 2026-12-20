@@ -21,7 +21,7 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
  useEffect(()=>{localStorage.setItem("aljazeera-maintenance-reports-v1",JSON.stringify(reports))},[reports]);
  useEffect(()=>{if(!online)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("aljazeera-maintenance-outbox-v1")||"[]")}catch{}if(!q.length)return;(async()=>{const left=[];for(const x of q){try{await setDoc(doc(db,x.collection||"maintenanceTasks",x.id),x.data,{merge:true})}catch{left.push(x)}}localStorage.setItem("aljazeera-maintenance-outbox-v1",JSON.stringify(left))})()},[online]);
  useEffect(()=>{if(!online)return;const stop=onSnapshot(collection(db,"maintenanceReports"),snap=>{setReports(current=>{const next={...current};snap.docs.forEach(d=>{const x=d.data();const report=(x.completionReport||x) as Report;if(report?.taskId||report?.technician){next[d.id]=report;for(const taskId of (report as any).taskIds||[])next[String(taskId)]=report}});return next})},error=>console.warn("تعذر تحديث تقارير الصيانة المباشرة",error));return()=>stop()},[online]);
- const groupKey=(t:Task)=>t.planId?"GROUP-"+t.planId+"-"+t.due:t.id;
+ const groupKey=(t:Task)=>t.planId?"GROUP-"+encodeURIComponent(t.planId)+"-"+encodeURIComponent(String(t.equipment||"غير محددة"))+"-"+t.due:t.id;
  const reportFor=(t:Task)=>reports[groupKey(t)]||reports[t.id];
  const taskGroups=useMemo(()=>{const map=new Map<string,Task[]>();for(const t of tasks){const key=groupKey(t);map.set(key,[...(map.get(key)||[]),t])}return [...map.entries()].map(([id,items])=>({id,items,equipment:items[0]?.equipment||"",due:items[0]?.due||"",planId:items[0]?.planId||""}))},[tasks]);
  const selectedGroup=taskGroups.find(g=>g.id===selected);
