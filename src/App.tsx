@@ -16,16 +16,16 @@ import MaintenancePeriodClosing from "./components/MaintenancePeriodClosing";
 import EquipmentExpensesCenter from "./components/EquipmentExpensesCenter";
 import ApprovalsCenter from "./components/ApprovalsCenter";
 
-type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:"يعمل"|"متوقف"|"تحت الصيانة"; duplicate?:boolean };
+type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:"يعمل"|"متوقف"|"تحت الصيانة"; archived?:boolean; duplicate?:boolean };
 type Task = { id:string; title:string; equipment:string; due:string; assignedTo?:string; status:"مجدولة"|"قيد التنفيذ"|"مكتملة"|"متأخرة"; result?:string; planId?:string; intervalDays?:number; maintenanceType?:string; frequency?:string };
-type Part = { id:string; name:string; code:string; quantity:number; min:number; unit:string; unitCostYER?:number; departmentId?:string; branchId?:string };
+type Part = { id:string; name:string; code:string; quantity:number; min:number; unit:string; unitCostYER?:number; departmentId?:string; branchId?:string; archived?:boolean };
 type WarehouseDepartment = { id:string; name:string; active?:boolean };
 type WarehouseBranch = { id:string; name:string; departmentId:string; active?:boolean };
 type InventoryTransaction = {id:string;partId:string;partName:string;type:"استلام"|"صرف"|"جرد";quantity:number;before:number;after:number;by:string;date:string;equipmentId?:string;equipmentName?:string;unitCostYER?:number;totalCostYER?:number;requestId?:string};
-type InventoryRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;};
-type PurchaseRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;createdAt?:any;requestedBy?:string;receivedBy?:string;receivedAt?:any;receivedQuantity?:number;};
+type InventoryRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;archived?:boolean;};
+type PurchaseRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;createdAt?:any;requestedBy?:string;receivedBy?:string;receivedAt?:any;receivedQuantity?:number;archived?:boolean;};
 type AuditEntry = {id:string;action:string;entity:string;details:string;by:string;at:string};
-type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string};
+type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;archived?:boolean};
 type MaintenancePlan = {id:string;planName:string;equipmentId:string;equipmentName:string;intervalDays:number;frequency:string;nextDueDate:string;planStatus:string;tasksDocumentId?:string};
 type Store = { equipment:Equipment[]; tasks:Task[]; parts:Part[]; transactions:InventoryTransaction[] };
 
