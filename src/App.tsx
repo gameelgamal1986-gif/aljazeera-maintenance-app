@@ -253,7 +253,7 @@ export default function App(){
      const base=new Date(Math.max(Date.parse(String(taskData.due||new Date().toISOString().slice(0,10))+"T00:00:00"),Date.parse(new Date().toISOString().slice(0,10)+"T00:00:00")));
      base.setDate(base.getDate()+intervalDays);nextDueDate=base.toISOString().slice(0,10);nextPlanId=planId;
      const ordered=[...siblings].sort((a,b)=>a.id.localeCompare(b.id));
-     createdNextTasks=ordered.map((source,index)=>({...source,id:planId+"-"+nextDueDate+"-"+index,due:nextDueDate,status:"مجدولة",result:""}));
+     createdNextTasks=ordered.map((source,index)=>({...source,id:planId+"-"+nextDueDate+"-"+index,due:nextDueDate,status:"مجدولة" as Task["status"],result:""}));
      nextRefs=createdNextTasks.map(t=>doc(db,"maintenanceTasks",t.id));
      const nextSnaps=await Promise.all(nextRefs.map(ref=>transaction.get(ref)));
      transaction.update(reportRef,updatedReport);
