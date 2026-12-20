@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc } from "firebase/firestore";
 import { CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 import { db } from "../firebase";
 
 type ApprovalItem = { id:string; source:string; sourceLabel:string; targetPage:string; title:string; subtitle:string; date:string; by:string; status:string; data:Record<string,any> };
-type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onPendingCount?:(count:number)=>void; onApproveIssue:(id:string)=>Promise<void>; onRejectIssue:(id:string)=>Promise<void>; onApprovePurchase:(id:string)=>Promise<void> };
+type Props = { userRole:string; userEmail:string; online:boolean; onNavigate:(page:string)=>void; onPendingCount?:(count:number)=>void; onApproveIssue:(id:string)=>Promise<void>; onRejectIssue:(id:string)=>Promise<void>; onApprovePurchase:(id:string)=>Promise<void>; onDecideMaintenance:(id:string,decision:"approved"|"returned",reason:string)=>Promise<void> };
 const MANAGERS = ["admin","مدير عام","delegatedAdmin","مدير مفوض"];
 const SOURCES:[string,string,string][] = [
  ["inventoryRequests","طلبات الصرف","إدارة المخازن"],["purchaseRequests","طلبات الشراء اليدوية والآلية","إدارة المخازن"],
- ["maintenanceReports","تقارير تنفيذ الصيانة","أوامر الصيانة"],["workOrders","أوامر العمل","أوامر الصيانة"],["maintenanceTasks","مهام الصيانة المنفذة","مهام الصيانة"],
+ ["maintenanceReports","تقارير تنفيذ الصيانة","أوامر الصيانة"],["workOrders","أوامر العمل","أوامر الصيانة"],
  ["faultLogs","سجلات الأعطال","سجل الأعطال"],["freezerShiftLogs","سجلات الورديات","ورديات المجمدات"],
  ["coolingStationLogs","سجل محطة التبريد","العمل اليومي"],["freezer3DailyLogs","سجل المجمدة رقم 3","العمل اليومي"],
  ["powerStationMonths","تقارير الطاقة والموازنات الشهرية","مركز التقارير والموازنة"],["annualBudgets","الموازنات السنوية","مركز التقارير والموازنة"],
@@ -34,11 +34,11 @@ const summary=(d:any)=>String(d.description||d.title||d.taskTitle||d.equipmentNa
 const details=(d:any)=>JSON.stringify(d,(key,value)=>["createdAt","updatedAt","approvedAt","rejectedAt"].includes(key)&&value?.toDate?value.toDate().toLocaleString("ar"):value,2);
 const loadInboxCache=():ApprovalItem[]=>{
  const map=new Map<string,ApprovalItem>();
- try{const saved=JSON.parse(localStorage.getItem("aljazeera-approvals-cache-v1")||"[]");saved.forEach((x:ApprovalItem)=>map.set(x.source+":"+x.id,x))}catch{}
+ try{const allowed=new Set(SOURCES.map(x=>x[0]));const saved=JSON.parse(localStorage.getItem("aljazeera-approvals-cache-v1")||"[]");saved.forEach((x:ApprovalItem)=>{if(allowed.has(x.source))map.set(x.source+":"+x.id,x)})}catch{}
  const labels:Record<string,[string,string]>={inventoryRequests:["طلبات الصرف","إدارة المخازن"],purchaseRequests:["طلبات الشراء اليدوية والآلية","إدارة المخازن"],maintenanceTasks:["مهام الصيانة","مهام الصيانة"]};
- const add=(source:string,id:string,data:any)=>{const [sourceLabel,targetPage]=labels[source]||["تحديث محلي","التقارير"];const key=source+":"+id;map.set(key,{id,source,sourceLabel,targetPage,title:summary(data),subtitle:String(data.equipmentName||data.partName||data.taskTitle||data.requestedBy||data.createdBy||""),date:dateText(data.createdAt||data.date||data.updatedAt),by:String(data.requestedBy||data.createdBy||""),status:needsApproval(source,data)?"pending":"new",data:{...data,offlinePending:true}})};
+ const add=(source:string,id:string,data:any)=>{if(!SOURCES.some(x=>x[0]===source))return;const [sourceLabel,targetPage]=SOURCES.find(x=>x[0]===source)!;const key=source+":"+id;map.set(key,{id,source,sourceLabel,targetPage,title:summary(data),subtitle:String(data.equipmentName||data.partName||data.taskTitle||data.requestedBy||data.createdBy||""),date:dateText(data.createdAt||data.date||data.updatedAt),by:String(data.requestedBy||data.createdBy||""),status:needsApproval(source,data)?"pending":"new",data:{...data,offlinePending:true}})};
  try{const q=JSON.parse(localStorage.getItem("aljazeera-offline-outbox-v1")||"[]");q.forEach((x:any)=>{if(x?.collection&&x?.id&&x?.data)add(x.collection,x.id,x.data)})}catch{}
- try{const q=JSON.parse(localStorage.getItem("aljazeera-maintenance-outbox-v1")||"[]");q.forEach((x:any)=>{if(x?.id&&x?.data)add("maintenanceTasks",x.id,x.data)})}catch{}
+ try{const q=JSON.parse(localStorage.getItem("aljazeera-maintenance-outbox-v1")||"[]");q.forEach((x:any)=>{if(x?.id&&x?.data)add(String(x.collection||"maintenanceTasks"),x.id,x.data)})}catch{}
  return [...map.values()].sort((a,b)=>b.date.localeCompare(a.date));
 };
 export default function ApprovalsCenter(p:Props){
@@ -65,7 +65,7 @@ export default function ApprovalsCenter(p:Props){
    }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
   }
   collected.sort((a,b)=>b.date.localeCompare(a.date));
-  setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
+  setItems(old=>{const allowed=new Set(SOURCES.map(x=>x[0]));const map=new Map(old.filter(x=>allowed.has(x.source)).map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
  },[p.online,manager,p.onPendingCount]);
  useEffect(()=>{void refresh()},[refresh]);
  useEffect(()=>{
@@ -77,7 +77,7 @@ export default function ApprovalsCenter(p:Props){
     const d=s.data(),approved=isApproved(d),rejected=isRejected(d),pending=needsApproval(source,d),key=source+":"+s.id,version=versionText(d);let seen:any={};try{seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}")}catch{}const read=seen[key]!==undefined?seen[key]===version:readKeysRef.current.includes(key)||(firstSync&&!pending&&!approved&&!rejected);
     return {id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d};
    });
-   setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
+   setItems(old=>{const map=new Map(old.filter(x=>x.source!==source).map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
   },err=>{console.warn("تعذر تحديث إشعارات "+source,err)}));
   return ()=>stops.forEach(stop=>stop());
  },[p.online,manager,p.onPendingCount]);
@@ -88,21 +88,46 @@ export default function ApprovalsCenter(p:Props){
   if(!manager||busy)return;
   setBusy(item.source+item.id);setError("");
   try{
+   let reason="";
+   if(decision==="returned"&&item.source!=="inventoryRequests"){
+    const entered=window.prompt("اكتب سبب إعادة المستند للتعديل ليظهر لمقدم الطلب:");
+    if(entered===null)return;
+    reason=entered.trim();
+    if(!reason)throw new Error("سبب الإعادة مطلوب.");
+   }
    if(item.source==="inventoryRequests"){
     if(!p.online)throw new Error("اعتماد أو رفض الصرف يتطلب اتصالاً لحماية رصيد المخزون.");
     if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
-    await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
+    await p.onApprovePurchase(item.id);
+    await runTransaction(db,async transaction=>{
+     const ref=doc(db,"purchaseRequests",item.id),snap=await transaction.get(ref);
+     if(!snap.exists()||String(snap.data().status||"")!=="ordered")throw new Error("لم يتم إصدار أمر الشراء أو تمت معالجته مسبقاً.");
+     transaction.set(ref,{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    });
+   }else if(item.source==="maintenanceReports"){
+    if(!p.online)throw new Error("اعتماد وإقفال الصيانة يتطلب اتصالاً بالإنترنت.");
+    await p.onDecideMaintenance(item.id,decision,reason);
    }else{
-    const reason=decision==="returned"?(window.prompt("اكتب سبب إعادة المستند للتعديل ليظهر لمقدم الطلب:")||"يرجى المراجعة والتعديل"):"";
-    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString()};
+    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString(),updatedAt:p.online?serverTimestamp():new Date().toISOString()};
     if(decision==="returned")patch.managerNote=reason;else patch.approvedBy=p.userEmail;
-    if(item.source==="maintenanceReports")patch.status=decision==="approved"?"approved":"returned";
-    if(p.online)await setDoc(doc(db,item.source,item.id),{...patch,updatedAt:serverTimestamp()},{merge:true});
-    else{const q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]");q.push({source:item.source,id:item.id,data:patch});localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(q))}
+    if(item.source==="workOrders"||item.source==="purchaseRequests")patch.status=decision==="approved"?"approved":"returned";
+    if(p.online){
+     await runTransaction(db,async transaction=>{
+      const ref=doc(db,item.source,item.id),snap=await transaction.get(ref);
+      if(!snap.exists())throw new Error("المستند غير موجود في قاعدة البيانات.");
+      const current=snap.data();
+      if(isApproved(current)||isRejected(current))throw new Error("تمت معالجة هذا المستند مسبقاً.");
+      transaction.set(ref,patch,{merge:true});
+     });
+    }else{
+     const q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]");
+     q.push({source:item.source,id:item.id,data:patch});
+     localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(q));
+    }
    }
-   setItems(old=>{const next=old.map(x=>x.id===item.id&&x.source===item.source?{...x,status:decision,data:{...x.data,approvalStatus:decision,managerApproval:decision,...(decision==="approved"?{approvedBy:p.userEmail}:{managerNote:(x.data.managerNote||"يرجى المراجعة والتعديل")})}}:x);p.onPendingCount?.(next.filter(x=>x.status==="pending").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
+   setItems(old=>{const next=old.map(x=>x.id===item.id&&x.source===item.source?{...x,status:decision,data:{...x.data,approvalStatus:decision,managerApproval:decision,status:decision==="approved"?(x.source==="purchaseRequests"?"ordered":"approved"):"returned",...(decision==="approved"?{approvedBy:p.userEmail}:{managerNote:reason})}}:x);p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
    if(selected?.id===item.id&&selected.source===item.source)setSelected(null);
   }catch(e){setError(e instanceof Error?e.message:"تعذر تنفيذ الاعتماد. لم يتم تغيير المستند.");}
   finally{setBusy("")}
