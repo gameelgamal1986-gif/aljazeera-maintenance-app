@@ -198,7 +198,7 @@ export default function App(){
   if(!isAdmin&&!canManageStock){throw new Error("حسابك لا يملك صلاحية اعتماد طلبات الصرف. امنح الحساب صلاحية المخازن أو استخدم حساب مدير النظام.");}
   if(!online)throw new Error("اعتماد طلب الصرف يحتاج اتصالاً بالإنترنت حتى لا يتغير الرصيد محلياً فقط.");
   const requestRef=doc(db,"inventoryRequests",id);
-  const txRef=doc(db,"inventoryTransactions,"ISSUE-"+id);
+  const txRef=doc(db,"inventoryTransactions","ISSUE-"+id);
   const counterRef=doc(db,"documentCounters","MOV");
   try{
    let requestData:any=null,partId="",partName="",partCode="",unit="",equipmentId="",equipmentName="";
