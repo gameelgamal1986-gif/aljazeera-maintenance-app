@@ -192,6 +192,8 @@ export default function App(){
  const approveInventoryRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
   const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
+  if(!Number.isInteger(Number(request.quantity))||Number(request.quantity)<=0){alert("كمية طلب الصرف غير صحيحة؛ يجب أن تكون عددًا صحيحًا أكبر من صفر. لم يتغير الرصيد.");return}
+  if(!request.partId||!request.equipmentId){alert("طلب الصرف غير مرتبط بصنف ومعدة مستفيدة؛ صحح بيانات الطلب قبل الاعتماد.");return}
   const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId),txRef=doc(db,"inventoryTransactions","ISSUE-"+id),counterRef=doc(db,"documentCounters","MOV"),expenseRef=request.equipmentId?doc(db,"equipmentExpenses","ISSUE-"+id):null;
   try{
    let before=0,after=0,moveSerial=0,issueUnitCost=0,issueTotalCost=0;let createPurchase=false;let issueExpense:EquipmentExpense|null=null;
@@ -201,6 +203,7 @@ export default function App(){
     before=Number(partSnap.data().quantity??partSnap.data().balance??0);if(!Number.isFinite(before)||before<request.quantity)throw new Error("الرصيد غير كافٍ. الرصيد الحالي: "+before);
     after=before-request.quantity;
     const unitCost=Number(partSnap.data().unitCostYER??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
+    if(!Number.isFinite(unitCost)||unitCost<0)throw new Error("تكلفة الوحدة المسجلة للصنف غير صحيحة؛ لم يتم اعتماد الصرف.");
     const totalCost=request.quantity*unitCost;issueUnitCost=unitCost;issueTotalCost=totalCost;
     if(expenseRef)issueExpense={id:expenseRef.id,equipmentId:request.equipmentId||"",equipmentName:request.equipmentName||"",description:"صرف قطع غيار: "+request.partName+" ("+request.partCode+") × "+request.quantity,amount:totalCost,currency:"YER",date:new Date().toISOString().slice(0,10),by:userEmail};
     const purchaseSnap=await transaction.get(purchaseRef);const counterSnap=await transaction.get(counterRef);const expenseSnap=expenseRef?await transaction.get(expenseRef):null;moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
