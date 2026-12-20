@@ -248,7 +248,7 @@ export default function App(){
     const siblingSnaps=await Promise.all(siblingRefs.map(ref=>transaction.get(ref)));
     const allApproved=siblings.every((t,index)=>t.id===id||String(siblingSnaps[index].exists()?siblingSnaps[index].data().status||siblingSnaps[index].data().approvalStatus||"":"") === "approved");
     if(allApproved){
-     planRef=doc(db,"maintenancePlans",planId);planSnap=await transaction.get(planRef);
+     planRef=doc(db,"maintenancePlans",planId);planSnap=await transaction.get(planRef);if(!planSnap.exists())throw new Error("خطة الصيانة المرتبطة بالمهمة غير موجودة.");
      const intervalDays=Math.max(1,Number(taskData.intervalDays||30));
      const base=new Date(Math.max(Date.parse(String(taskData.due||new Date().toISOString().slice(0,10))+"T00:00:00"),Date.parse(new Date().toISOString().slice(0,10)+"T00:00:00")));
      base.setDate(base.getDate()+intervalDays);nextDueDate=base.toISOString().slice(0,10);nextPlanId=planId;
