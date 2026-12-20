@@ -78,7 +78,18 @@ service cloud.firestore {
     match /maintenanceTasks/{id} {
       allow read: if activeUser();
       allow create: if canManageMaintenance() || hasRole(["technician", "فني"]);
-      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt"]));
+      allow update: if canManageMaintenance() || (
+        hasRole(["technician", "فني"]) && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt"])
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "approvalStatus", "managerApproval", "completionReport", "completionGroupId", "submittedBy", "submittedAt"])
+            && request.resource.data.status == "بانتظار اعتماد المدير"
+            && request.resource.data.approvalStatus == "pending"
+            && request.resource.data.managerApproval == "pending"
+            && request.resource.data.submittedBy == request.auth.token.email
+          )
+        )
+      );
       allow delete: if isAdmin();
     }
     match /reportNotes/{id} {
