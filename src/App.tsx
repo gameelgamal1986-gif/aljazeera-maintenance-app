@@ -258,17 +258,17 @@ export default function App(){
    alert("تم اعتماد الطلب بنجاح، وخصم "+quantity+" "+unit+" من رصيد "+partName+" وتسجيل حركة المخزون"+(equipmentId?" ومصروفات المعدة.":"."));
   }catch(err){console.error("فشل اعتماد طلب الصرف",err);throw err instanceof Error?err:new Error("تعذر اعتماد طلب الصرف؛ لم يتم تغيير الرصيد.");}
  };
- const approveMaintenanceWithStock=async(task:{id:string;title:string;equipment:string;equipmentId?:string;due:string;assignedTo?:string;status:string;result?:string;planId?:string;intervalDays?:number;maintenanceType?:string;frequency?:string},report:{taskId:string;equipment?:string;taskTitle?:string;technician:string;completedAt:string;checklist:string[];notes:string;parts:string;usedParts?:{partId:string;quantity:number}[];recommendation:string;status:string;managerNote?:string;approvedBy?:string;approvedAt?:string},usedParts:{partId:string;quantity:number}[])=>{
+ const approveMaintenanceWithStock=async(task:{id:string;title:string;equipment:string;equipmentId?:string;due:string;assignedTo?:string;status:string;result?:string;planId?:string;intervalDays?:number;maintenanceType?:string;frequency?:string},report:{taskId:string;equipment?:string;taskTitle?:string;technician:string;completedAt:string;checklist:string[];notes:string;parts:string;usedParts?:{partId:string;quantity:number;partName?:string;code?:string;unit?:string;unitPriceYER?:number;totalCostYER?:number}[];recommendation:string;status:string;managerNote?:string;approvedBy?:string;approvedAt?:string},usedParts:{partId:string;quantity:number;partName?:string;code?:string;unit?:string;unitPriceYER?:number;totalCostYER?:number}[])=>{
   if(!online||(!isAdmin&&!canManageTasks))throw new Error("اعتماد الصيانة وخصم المخزون يحتاجان اتصالاً بالإنترنت وصلاحية اعتماد الصيانة.");if(usedParts.length&&!canManageStock)throw new Error("اعتماد التقرير متاح، لكن خصم قطع الغيار يتطلب صلاحية إدارة المخزون أو المدير المفوض.");
   const taskRef=doc(db,"maintenanceTasks",task.id),reportRef=doc(db,"maintenanceReports",task.id);
-  const normalized=usedParts.reduce((acc,x)=>{const old=acc.find(v=>v.partId===x.partId);if(old)old.quantity+=x.quantity;else acc.push({...x});return acc;},[] as {partId:string;quantity:number}[]);
+  const normalized=usedParts.reduce((acc,x)=>{const old=acc.find(v=>v.partId===x.partId);if(old)old.quantity+=x.quantity;else acc.push({...x});return acc;},[] as {partId:string;quantity:number;partName?:string;code?:string;unit?:string;unitPriceYER?:number;totalCostYER?:number}[]);
   for(const x of normalized)if(!Number.isInteger(x.quantity)||x.quantity<=0)throw new Error("كمية قطع الغيار غير صحيحة.");
   const partRefs=normalized.map(x=>({item:x,ref:doc(db,"spareParts",x.partId),txRef:doc(db,"inventoryTransactions","MAINT-ISSUE-"+task.id+"-"+x.partId),expenseRef:doc(db,"equipmentExpenses","MAINT-EXP-"+task.id+"-"+x.partId),purchaseRef:doc(db,"purchaseRequests","AUTO-MAINT-"+task.id+"-"+x.partId)}));
   if(normalized.length&&!task.equipmentId)throw new Error("لا يمكن اعتماد صيانة تحتوي على قطع غيار دون ربط المهمة بمعدة محددة؛ اربط المهمة بالمعدة أولاً حتى تُسجّل التكلفة في حسابها.");
   const equipmentRef=task.equipmentId?doc(db,"equipment",task.equipmentId):null;
   const now=new Date().toISOString();
   const updatedReport={...report,usedParts:normalized,status:"approved",approvedBy:userEmail,approvedAt:now};
-  const changes:{partId:string;partName:string;quantity:number;before:number;after:number;unit:string;unitCostYER:number;min:number;purchaseExists:boolean;purchaseStatus:string}[]=[];
+  const changes:{partId:string;partName:string;partCode:string;quantity:number;before:number;after:number;unit:string;unitCostYER:number;min:number;purchaseExists:boolean;purchaseStatus:string}[]=[];
   await runTransaction(db,async transaction=>{
    const [taskSnap,reportSnap,equipmentSnap]=await Promise.all([transaction.get(taskRef),transaction.get(reportRef),equipmentRef?transaction.get(equipmentRef):Promise.resolve(null)]);
    if(!taskSnap.exists())throw new Error("أمر الصيانة غير موجود في السحابة.");
@@ -286,13 +286,14 @@ export default function App(){
     const unitCostYER=Number(data.unitCostYER??data.costYER??data.purchasePriceYER??0);
     if(!Number.isFinite(unitCostYER)||unitCostYER<=0)throw new Error("لا يمكن اعتماد الصيانة قبل تسجيل تكلفة وحدة صحيحة للصنف "+String(data.name||x.p.item.partId)+"؛ أدخل تكلفة الصنف في المخزن حتى يُقيد المصروف بقيمته الفعلية.");
     if(x.expense.exists())throw new Error("يوجد قيد مصروف سابق لقطع هذه المهمة؛ أوقف الاعتماد لمنع تكرار المصروف وراجع سجل مصروفات المعدة.");
-    changes.push({partId:x.p.item.partId,partName:String(data.name||x.p.item.partId),quantity,before,after:before-quantity,unit:String(data.unit||"قطعة"),unitCostYER,min:Math.max(0,Number(data.min??data.minimumQuantity??0)),purchaseExists:x.purchase.exists(),purchaseStatus:String(x.purchase.exists()?x.purchase.data().status||"": "")});
+    changes.push({partId:x.p.item.partId,partName:String(data.name||x.p.item.partName||x.p.item.partId),partCode:String(data.code||data.partNumber||x.p.item.code||x.p.item.partId),quantity,before,after:before-quantity,unit:String(data.unit||x.p.item.unit||"قطعة"),unitCostYER,min:Math.max(0,Number(data.min??data.minimumQuantity??0)),purchaseExists:x.purchase.exists(),purchaseStatus:String(x.purchase.exists()?x.purchase.data().status||"": "")});
    }
+   const approvedReport={...updatedReport,usedParts:changes.map(x=>({partId:x.partId,partName:x.partName,code:x.partCode,quantity:x.quantity,unit:x.unit,unitPriceYER:x.unitCostYER,totalCostYER:x.quantity*x.unitCostYER})),parts:[report.parts||"",...changes.map(x=>x.partName+" × "+x.quantity+" "+x.unit+" · سعر الوحدة "+x.unitCostYER+" ر.ي · الإجمالي "+(x.quantity*x.unitCostYER)+" ر.ي")].filter(Boolean).join("؛ ")};
    // All reads are completed before the first write to keep the operation atomic.
-   transaction.update(taskRef,{status:"مكتملة",completionReport:updatedReport,managerNote:updatedReport.managerNote||"",closedBy:userEmail,closedAt:serverTimestamp(),approvedBy:userEmail,approvedAt:serverTimestamp(),updatedAt:serverTimestamp()});
-   transaction.set(reportRef,{...updatedReport,approvedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
-   if(equipmentRef)transaction.update(equipmentRef,{lastMaintenanceDate:updatedReport.completedAt,lastMaintenanceReportId:task.id,lastMaintenanceStatus:"approved",lastMaintenanceBy:updatedReport.technician,lastMaintenanceUpdatedAt:serverTimestamp()});
-   transaction.set(doc(db,"equipmentMaintenanceHistory",task.id),{...updatedReport,taskId:task.id,equipmentId:task.equipmentId||"",equipment:task.equipment,taskTitle:task.title,archivedAt:serverTimestamp()},{merge:true});
+   transaction.update(taskRef,{status:"مكتملة",completionReport:approvedReport,managerNote:approvedReport.managerNote||"",closedBy:userEmail,closedAt:serverTimestamp(),approvedBy:userEmail,approvedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   transaction.set(reportRef,{...approvedReport,approvedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+   if(equipmentRef)transaction.update(equipmentRef,{lastMaintenanceDate:approvedReport.completedAt,lastMaintenanceReportId:task.id,lastMaintenanceStatus:"approved",lastMaintenanceBy:approvedReport.technicianName||approvedReport.technician,lastMaintenanceUpdatedAt:serverTimestamp()});
+   transaction.set(doc(db,"equipmentMaintenanceHistory",task.id),{...approvedReport,taskId:task.id,equipmentId:task.equipmentId||"",equipment:task.equipment,taskTitle:task.title,archivedAt:serverTimestamp()},{merge:true});
    for(const change of changes){
     const refs=partRefs.find(p=>p.item.partId===change.partId)!;
     transaction.update(refs.ref,{quantity:change.after,balance:change.after,updatedAt:serverTimestamp()});
