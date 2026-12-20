@@ -150,7 +150,9 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      // Store approvals may create the linked equipment-cost entry atomically with stock issue.
+      allow create: if canManageStock() || canManageMaintenance();
+      allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
