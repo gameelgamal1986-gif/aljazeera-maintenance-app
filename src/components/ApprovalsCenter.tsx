@@ -21,7 +21,7 @@ const versionText=(d:any)=>dateText(d.updatedAt||d.createdAt||d.date||d.occurred
 const isApproved=(d:any)=>d.approvalStatus==="approved"||d.managerApproval==="approved"||d.approved===true||["approved","معتمد","ordered","received"].includes(String(d.status||"").toLowerCase());
 const isRejected=(d:any)=>["rejected","returned","مرفوض","معاد للتعديل"].includes(String(d.approvalStatus||d.status||"").toLowerCase());
 const needsApproval=(source:string,d:any)=>{
- if(isApproved(d)||isRejected(d)||d.deleted===true)return false;
+ if(isApproved(d)||isRejected(d)||d.deleted===true||d.archived===true)return false;
  if(d.approvalStatus==="pending"||d.managerApproval==="pending")return true;
  if(source==="inventoryRequests")return d.status==="pending";
  if(source==="purchaseRequests")return d.status==="pending";
