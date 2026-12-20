@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { collection, doc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 import { db } from "../firebase";
 
@@ -100,6 +100,7 @@ export default function ApprovalsCenter(p:Props){
    if(item.source==="inventoryRequests"){
     if(!p.online)throw new Error("اعتماد أو رفض الصرف يتطلب اتصالاً لحماية رصيد المخزون.");
     if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
+    const verified=await getDoc(doc(db,"inventoryRequests",item.id));const expected=decision==="approved"?"approved":"rejected";if(!verified.exists()||String(verified.data().status||"")!==expected)throw new Error("لم يؤكد النظام تنفيذ قرار طلب الصرف؛ بقي الطلب دون تغيير.");
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
     await p.onApprovePurchase(item.id);
