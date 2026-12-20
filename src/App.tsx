@@ -22,7 +22,7 @@ type Part = { id:string; name:string; code:string; quantity:number; min:number; 
 type WarehouseDepartment = { id:string; name:string; active?:boolean };
 type WarehouseBranch = { id:string; name:string; departmentId:string; active?:boolean };
 type InventoryTransaction = {id:string;partId:string;partName:string;type:"استلام"|"صرف"|"جرد";quantity:number;before:number;after:number;by:string;date:string;equipmentId?:string;equipmentName?:string;unitCostYER?:number;totalCostYER?:number;requestId?:string};
-type InventoryRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;};
+type InventoryRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;unitCostYER?:number;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;};
 type PurchaseRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;createdAt?:any;requestedBy?:string;receivedBy?:string;receivedAt?:any;receivedQuantity?:number;};
 type AuditEntry = {id:string;action:string;entity:string;details:string;by:string;at:string};
 type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;category?:string;partId?:string;quantity?:number;unitPrice?:number;sourceRequestId?:string};
@@ -96,7 +96,7 @@ export default function App(){
     if(expensesResult.status==="fulfilled")setExpenses(local=>{const cloud=expensesResult.value.docs.filter(d=>d.data().deleted!==true).map(d=>({...d.data(),id:d.id}) as EquipmentExpense);const byId=new Map(local.map(x=>[x.id,x]));cloud.forEach(x=>byId.set(x.id,x));return [...byId.values()].sort((a,b)=>b.date.localeCompare(a.date))});
     else console.warn("تعذر تحميل مصروفات المعدات؛ تم الاحتفاظ بالبيانات المحلية.",expensesResult.reason);
     if(transactionsSnap&&!transactionsSnap.empty){const txs=transactionsSnap.docs.map(d=>({...d.data(),id:d.id,date:String(d.data().date||new Date().toISOString())} as InventoryTransaction));setStore(s=>{const byId=new Map(s.transactions.map(x=>[x.id,x]));txs.forEach(x=>byId.set(x.id,x));return {...s,transactions:[...byId.values()].sort((a,b)=>b.date.localeCompare(a.date))}})}
-    if(partsSnap&&!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity??p.balance??0),min:Number(p.min??p.minimumQuantity??0),unit:String(p.unit||"قطعة"),departmentId:String(p.departmentId||""),branchId:String(p.branchId||"")} as Part});setStore(s=>{const byId=new Map(s.parts.map(x=>[x.id,x]));cloudParts.forEach(x=>byId.set(x.id,x));return {...s,parts:[...byId.values()]}})}
+    if(partsSnap&&!partsSnap.empty){const cloudParts=partsSnap.docs.map(d=>{const p=d.data();return{id:d.id,name:String(p.name||p.partName||d.id),code:String(p.code||p.partNumber||d.id),quantity:Number(p.quantity??p.balance??0),min:Number(p.min??p.minimumQuantity??0),unit:String(p.unit||"قطعة"),unitCostYER:Number(p.unitCostYER??p.costYER??p.purchasePriceYER??0),departmentId:String(p.departmentId||""),branchId:String(p.branchId||"")} as Part});setStore(s=>{const byId=new Map(s.parts.map(x=>[x.id,x]));cloudParts.forEach(x=>byId.set(x.id,x));return {...s,parts:[...byId.values()]}})}
     const planDocs=plansSnap?plansSnap.docs.filter(d=>{const referencedIds=new Set(plansSnap.docs.map(x=>String(x.data().tasksDocumentId||"")).filter(Boolean));return !referencedIds.has(d.id)&&(d.data().planName||d.data().equipmentNumber||d.data().frequency||d.data().maintenanceFrequency||d.data().equipmentId)}):[];const cloudPlans=planDocs.map(d=>{const p=d.data();const intervalDays=Math.max(1,Number(p.intervalDays||30));const base=p.lastCompletedAt?.toDate?p.lastCompletedAt.toDate():p.createdAt?.toDate?p.createdAt.toDate():new Date();const calc=new Date(base);calc.setDate(calc.getDate()+intervalDays);return{id:d.id,planName:String(p.planName||p.equipmentName||p.equipmentId||d.id),equipmentId:String(p.equipmentId||""),equipmentName:String(p.equipmentName||p.equipmentId||""),intervalDays,frequency:String(p.frequency||p.maintenanceFrequency||"monthly"),nextDueDate:String(p.nextDueDate||calc.toISOString().slice(0,10)),planStatus:String(p.planStatus||"active"),tasksDocumentId:String(p.tasksDocumentId||"")}});if(plansSnap&&!plansSnap.empty)setPlans(local=>{const byId=new Map(local.map(x=>[x.id,x]));cloudPlans.forEach(x=>byId.set(x.id,x));return [...byId.values()]});
     const generatedTasks:Task[]=[];
     for(const planDoc of planDocs){
@@ -181,7 +181,7 @@ export default function App(){
     if(!requesterUid)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
     const equipment=store.equipment.find(e=>e.id===stockPickerEquipmentId);
     if(!equipment)throw new Error("المعدة المختارة غير موجودة. حدّد المعدة المستفيدة من القائمة مجدداً.");
-    const request:InventoryRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid,status:"pending",equipmentId:equipment.id,equipmentName:equipment.name};
+    const request:InventoryRequest={id,serialNumber,partId:part.id,partName:part.name,partCode:part.code,quantity,unit:part.unit,unitCostYER:Number(part.unitCostYER||0),note:stockPickerNote.trim(),requestedBy:userEmail,requesterUid,status:"pending",equipmentId:equipment.id,equipmentName:equipment.name};
     if(online){try{await setDoc(doc(db,"inventoryRequests",id),{...request,createdAt:serverTimestamp()});}catch(err){console.warn("تعذر حفظ طلب الصرف سحابياً؛ حُفظ في قائمة المزامنة",err);queueOfflineWrite("inventoryRequests",id,request);savedToCloud=false;}}else{queueOfflineWrite("inventoryRequests",id,request);savedToCloud=false;}
     setInventoryRequests(s=>[request,...s]);recordAudit("طلب صرف",request.partCode,quantity+" "+part.unit+" - "+request.note);
     alert(savedToCloud?"تم حفظ طلب الصرف وإرساله للمراجعة. لن يُخصم المخزون قبل الاعتماد.":"حُفظ طلب الصرف محلياً في قائمة المزامنة وسيُرسل عند عودة الاتصال.");
@@ -230,8 +230,9 @@ export default function App(){
     equipmentId=String(requestData.equipmentId||"");
     equipmentName=String(requestData.equipmentName||"");
     if(equipmentId&&!equipmentName)equipmentName=equipmentId;
-    unitCostYER=Number(part.unitCostYER??part.costYER??part.purchasePriceYER??0);
-    if(!Number.isFinite(unitCostYER)||unitCostYER<0)throw new Error("تكلفة الوحدة المسجلة للصنف غير صحيحة.");
+    unitCostYER=Number(requestData.unitCostYER??part.unitCostYER??part.costYER??part.purchasePriceYER??0);
+    if(!Number.isFinite(unitCostYER)||unitCostYER<=0)throw new Error("لا يمكن اعتماد الصرف قبل تسجيل تكلفة الوحدة للصنف؛ حدّث تكلفة الصنف في المخزن ثم أعد الاعتماد حتى لا تُسجّل مصروفات المعدة بقيمة صفرية.");
+    if(!equipmentId)throw new Error("طلب الصرف غير مرتبط بمعدة. حدّد المعدة المستفيدة قبل الاعتماد حتى يُقيد المصروف على حسابها الصحيح.");
     moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
     transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
