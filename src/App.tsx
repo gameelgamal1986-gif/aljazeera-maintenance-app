@@ -237,7 +237,7 @@ export default function App(){
    if(!reportSnap.exists()||!taskSnap.exists())throw new Error("تقرير الصيانة أو أمر المهمة غير موجود.");
    const currentReport=reportSnap.data(),taskData=taskSnap.data();
    if(String(currentReport.status||"")!=="pending"||(currentReport.approvalStatus!==undefined&&String(currentReport.approvalStatus)!=="pending")||(currentReport.managerApproval!==undefined&&String(currentReport.managerApproval)!=="pending"))throw new Error("تمت معالجة تقرير الصيانة مسبقاً أو أن حالته غير متطابقة؛ حدّث القائمة قبل إعادة المحاولة.");
-    if(String(taskData.approvalStatus||taskData.managerApproval||"pending")!=="pending"&&String(taskData.status||"")==="مكتملة")throw new Error("أمر الصيانة مغلق مسبقاً ولا يمكن اعتماد التقرير مرة ثانية.");
+    if(String(taskData.status||"")==="مكتملة"||String(taskData.approvalStatus||"")==="approved"||String(taskData.managerApproval||"")==="approved")throw new Error("أمر الصيانة مغلق مسبقاً ولا يمكن اعتماد التقرير مرة ثانية.");
    const approved=decision==="approved",stamp=serverTimestamp();
    const updatedReport={...currentReport,status:approved?"approved":"returned",approvalStatus:decision,managerApproval:decision,managerNote:reason,approvedBy:approved?userEmail:"",approvedAt:approved?stamp:null,returnedBy:approved?"":userEmail,returnedAt:approved?null:stamp};
    const planId=String(taskData.planId||"");
