@@ -231,7 +231,7 @@ export default function App(){
   if(!isAdmin)throw new Error("لا تملك صلاحية اعتماد تقارير الصيانة.");
   if(!online)throw new Error("اعتماد وإقفال الصيانة يتطلب اتصالاً بالإنترنت.");
   if(id.startsWith("GROUP-")){
-   const reportRef=doc(db,"maintenanceReports",id);let groupTasks:Task[]=[];let createdGroupTasks:Task[]=[];let groupPlanId="";
+   const reportRef=doc(db,"maintenanceReports",id);let groupTasks:Task[]=[];let createdGroupTasks:Task[]=[];let groupPlanId="";let groupNextDueDate="",groupNextPlanId="";
    await runTransaction(db,async transaction=>{
     const reportSnap=await transaction.get(reportRef);if(!reportSnap.exists())throw new Error("تقرير الصيانة الموحد غير موجود.");
     const currentReport=reportSnap.data();if(String(currentReport.status||"")!=="pending"||(currentReport.approvalStatus!==undefined&&String(currentReport.approvalStatus)!=="pending")||(currentReport.managerApproval!==undefined&&String(currentReport.managerApproval)!=="pending"))throw new Error("تمت معالجة التقرير الموحد مسبقاً؛ حدّث القائمة.");
@@ -242,16 +242,16 @@ export default function App(){
     const approved=decision==="approved",stamp=serverTimestamp();groupPlanId=String(groupTasks[0]?.planId||"");
     if(groupTasks.some(t=>String(t.planId||"")!==groupPlanId||t.due!==groupTasks[0].due))throw new Error("بنود التقرير لا تنتمي إلى خطة وموعد واحد؛ لم يتم ترحيلها.");
     let planRef:any=null,planSnap:any=null,nextRefs:any[]=[];
-    if(approved&&groupPlanId){planRef=doc(db,"maintenancePlans",groupPlanId);planSnap=await transaction.get(planRef);if(!planSnap.exists())throw new Error("خطة الصيانة المرتبطة بالتقرير غير موجودة.");const interval=Math.max(1,Number(groupTasks[0].intervalDays||30));const base=new Date(Math.max(Date.parse(String(groupTasks[0].due||new Date().toISOString().slice(0,10))+"T00:00:00"),Date.parse(new Date().toISOString().slice(0,10))));base.setDate(base.getDate()+interval);nextDueDate=base.toISOString().slice(0,10);nextPlanId=groupPlanId;
-     createdGroupTasks=groupTasks.map((t,index)=>({...t,id:groupPlanId+"-"+nextDueDate+"-"+(t.id.split("-").pop()||String(index)),due:nextDueDate,status:"مجدولة" as Task["status"],result:""}));nextRefs=createdGroupTasks.map(t=>doc(db,"maintenanceTasks",t.id));const nextSnaps=await Promise.all(nextRefs.map(r=>transaction.get(r)));
-     transaction.set(planRef,{lastCompletedAt:stamp,nextDueDate,updatedAt:stamp},{merge:true});
+    if(approved&&groupPlanId){planRef=doc(db,"maintenancePlans",groupPlanId);planSnap=await transaction.get(planRef);if(!planSnap.exists())throw new Error("خطة الصيانة المرتبطة بالتقرير غير موجودة.");const interval=Math.max(1,Number(groupTasks[0].intervalDays||30));const base=new Date(Math.max(Date.parse(String(groupTasks[0].due||new Date().toISOString().slice(0,10))+"T00:00:00"),Date.parse(new Date().toISOString().slice(0,10))));base.setDate(base.getDate()+interval);groupNextDueDate=base.toISOString().slice(0,10);groupNextPlanId=groupPlanId;
+     createdGroupTasks=groupTasks.map((t,index)=>({...t,id:groupPlanId+"-"+groupNextDueDate+"-"+(t.id.split("-").pop()||String(index)),due:groupNextDueDate,status:"مجدولة" as Task["status"],result:""}));nextRefs=createdGroupTasks.map(t=>doc(db,"maintenanceTasks",t.id));const nextSnaps=await Promise.all(nextRefs.map(r=>transaction.get(r)));
+     transaction.set(planRef,{lastCompletedAt:stamp,groupNextDueDate,updatedAt:stamp},{merge:true});
      nextSnaps.forEach((s,index)=>{if(!s.exists()){const t=createdGroupTasks[index];transaction.set(nextRefs[index],{title:t.title,equipment:t.equipment,due:t.due,assignedTo:t.assignedTo||"",status:"مجدولة",planId:groupPlanId,intervalDays:t.intervalDays||interval,maintenanceType:t.maintenanceType||"وقائية",frequency:t.frequency||"monthly",createdBy:userEmail,createdAt:stamp,updatedAt:stamp})}});
     }
     const updatedReport={...currentReport,status:approved?"approved":"returned",approvalStatus:decision,managerApproval:decision,managerNote:reason,approvedBy:approved?userEmail:"",approvedAt:approved?stamp:null,returnedBy:approved?"":userEmail,returnedAt:approved?null:stamp,updatedAt:stamp};
     transaction.update(reportRef,updatedReport);
     taskRefs.forEach((r,index)=>transaction.update(r,{status:approved?"مكتملة":"قيد التنفيذ",completionReport:updatedReport,completionGroupId:id,approvalStatus:decision,managerApproval:decision,managerNote:reason,...(approved?{closedBy:userEmail,closedAt:stamp}:{returnedBy:userEmail,returnedAt:stamp}),updatedAt:stamp}));
    });
-   setStore(s=>{const byId=new Map(s.tasks.map(t=>[t.id,t]));groupTasks.forEach(t=>{const old=byId.get(t.id);if(old)byId.set(t.id,{...old,status:decision==="approved"?"مكتملة":"قيد التنفيذ",result:old.result||reason})});createdGroupTasks.forEach(t=>{if(!byId.has(t.id))byId.set(t.id,t)});return {...s,tasks:[...byId.values()]}});if(nextPlanId)setPlans(s=>s.map(p=>p.id===nextPlanId?{...p,nextDueDate}:p));recordAudit(decision==="approved"?"اعتماد وإقفال تقرير صيانة موحد":"إعادة تقرير صيانة موحد للفني",id,reason||("عدد البنود: "+groupTasks.length));return;
+   setStore(s=>{const byId=new Map(s.tasks.map(t=>[t.id,t]));groupTasks.forEach(t=>{const old=byId.get(t.id);if(old)byId.set(t.id,{...old,status:decision==="approved"?"مكتملة":"قيد التنفيذ",result:old.result||reason})});createdGroupTasks.forEach(t=>{if(!byId.has(t.id))byId.set(t.id,t)});return {...s,tasks:[...byId.values()]}});if(groupNextPlanId)setPlans(s=>s.map(p=>p.id===groupNextPlanId?{...p,groupNextDueDate}:p));recordAudit(decision==="approved"?"اعتماد وإقفال تقرير صيانة موحد":"إعادة تقرير صيانة موحد للفني",id,reason||("عدد البنود: "+groupTasks.length));return;
   }
   const reportRef=doc(db,"maintenanceReports",id),taskRef=doc(db,"maintenanceTasks",id);
   let nextDueDate="",nextPlanId="",createdNextTasks:Task[]=[];
