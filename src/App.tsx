@@ -156,7 +156,7 @@ export default function App(){
  const deletePart=async(part:Part)=>{if(!isAdmin)return;if(!confirm("تأكيد حذف الصنف «"+part.name+"»؟ لن يُحذف سجل حركاته السابق."))return;setStore(v=>({...v,parts:v.parts.filter(x=>x.id!==part.id)}));recordAudit("حذف صنف مخزني",part.code,part.name);try{await deleteDoc(doc(db,"spareParts",part.id))}catch{alert("تعذر مزامنة الحذف؛ بقي الصنف محفوظاً في السحابة.")}};
  const deleteEquipment=async(item:Equipment)=>{if(!isAdmin)return;if(!confirm("تأكيد حذف المعدة «"+item.name+"»؟ سيبقى سجل الصيانة السابق كما هو."))return;setStore(v=>({...v,equipment:v.equipment.filter(x=>x.id!==item.id)}));recordAudit("حذف معدة",item.code,item.name);try{await deleteDoc(doc(db,"equipment",item.id))}catch{alert("تعذر مزامنة الحذف مع السحابة.")}};
  const canRequestStock=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
- const openStockPicker=(mode:"issue"|"purchase")=>{if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن حالياً.");return}setStockPickerMode(mode);setStockPickerSearch("");setStockPickerPartId("");setStockPickerQuantity("1");setStockPickerNote("");};
+ const openStockPicker=(mode:"issue"|"purchase")=>{if(!store.parts.length){alert("لا توجد أصناف مسجلة في المخزن حالياً.");return}setStockPickerMode(mode);setStockPickerSearch("");setStockPickerPartId("");setStockPickerQuantity("1");setStockPickerEquipmentId("");setStockPickerNote("");};
  const submitInventoryRequest=async()=>{if(!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}openStockPicker("issue")};
  const allocateDocumentNumber=async(prefix:string)=>{if(!online)return prefix+"-PENDING-"+Date.now().toString().slice(-8);try{const counterRef=doc(db,"documentCounters",prefix);let serial=0;await runTransaction(db,async tx=>{const snap=await tx.get(counterRef);serial=Number(snap.exists()?snap.data().last||0:0)+1;tx.set(counterRef,{prefix,last:serial,updatedAt:serverTimestamp()},{merge:true})});return prefix+"-"+String(serial).padStart(6,"0")}catch(err){console.warn("تعذر حجز الرقم السحابي؛ سيُستخدم رقم محلي مؤقت",err);return prefix+"-PENDING-"+Date.now().toString().slice(-8)}};
  const submitStockPicker=async()=>{
@@ -166,6 +166,7 @@ export default function App(){
   if(!Number.isInteger(quantity)||quantity<=0){alert("أدخل كمية صحيحة أكبر من صفر.");return}
   if(stockPickerMode==="issue"&&!canRequestStock){alert("حسابك غير مخوّل لطلب قطع الغيار.");return}
   if(stockPickerMode==="purchase"&&!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}
+  if(stockPickerMode==="issue"&&!stockPickerEquipmentId){alert("اختر المعدة المستفيدة حتى يُربط الصرف بتكلفتها.");return}
   setStockPickerBusy(true);
   const mode=stockPickerMode;
   let savedToCloud=online;
