@@ -54,6 +54,7 @@ export default function ApprovalsCenter(p:Props){
   if(!p.online){setItems(loadInboxCache());return;}
   setError("");
   const collected:ApprovalItem[]=[];
+  const readErrors:string[]=[];
   for(const [source,sourceLabel,targetPage] of SOURCES){
    try{
     const snap=await getDocs(collection(db,source));
@@ -62,8 +63,9 @@ export default function ApprovalsCenter(p:Props){
      const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=seen[key]!==undefined?seen[key]===version:readKeysRef.current.includes(key);
      collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d});
     });
-   }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
+   }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e);readErrors.push(source)}
   }
+  if(readErrors.length)setError("تعذر قراءة بعض سجلات الاعتمادات ("+readErrors.join("، ")+"). تحقق من صلاحيات Firestore المنشورة لهذا الحساب؛ بقية السجلات ستظل ظاهرة.");
   collected.sort((a,b)=>b.date.localeCompare(a.date));
   setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
  },[p.online,manager,p.onPendingCount]);
@@ -78,7 +80,7 @@ export default function ApprovalsCenter(p:Props){
     return {id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d};
    });
    setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
-  },err=>{console.warn("تعذر تحديث إشعارات "+source,err)}));
+  },err=>{console.warn("تعذر تحديث إشعارات "+source,err);setError("تعذر تحديث سجل "+source+" بسبب صلاحيات قاعدة البيانات. لم يتم تعديل بيانات هذا السجل.")}));
   return ()=>stops.forEach(stop=>stop());
  },[p.online,manager,p.onPendingCount]);
  useEffect(()=>{if(!p.online||!manager)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]")}catch{}if(!q.length)return;(async()=>{const rest=[];for(const x of q){try{await setDoc(doc(db,x.source,x.id),{...x.data,approvalSyncedAt:serverTimestamp()},{merge:true})}catch{rest.push(x)}}localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(rest));if(rest.length===0)void refresh()})()},[p.online,manager,refresh]);
