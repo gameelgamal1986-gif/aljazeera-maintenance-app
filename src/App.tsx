@@ -193,14 +193,14 @@ export default function App(){
   const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
   const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId),txRef=doc(db,"inventoryTransactions","ISSUE-"+id),counterRef=doc(db,"documentCounters","MOV"),expenseRef=request.equipmentId?doc(db,"equipmentExpenses","ISSUE-"+id):null;
   try{
-   let before=0,after=0,moveSerial=0;let createPurchase=false;let issueExpense:EquipmentExpense|null=null;
+   let before=0,after=0,moveSerial=0,issueUnitCost=0,issueTotalCost=0;let createPurchase=false;let issueExpense:EquipmentExpense|null=null;
    await runTransaction(db,async transaction=>{
     const requestSnap=await transaction.get(requestRef);if(!requestSnap.exists()||requestSnap.data().status!=="pending")throw new Error("تمت معالجة هذا الطلب مسبقاً.");
     const partSnap=await transaction.get(partRef);if(!partSnap.exists())throw new Error("الصنف غير موجود في المخزن.");
     before=Number(partSnap.data().quantity??partSnap.data().balance??0);if(!Number.isFinite(before)||before<request.quantity)throw new Error("الرصيد غير كافٍ. الرصيد الحالي: "+before);
     after=before-request.quantity;
     const unitCost=Number(partSnap.data().unitCostYER??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
-    const totalCost=request.quantity*unitCost;
+    const totalCost=request.quantity*unitCost;issueUnitCost=unitCost;issueTotalCost=totalCost;
     if(expenseRef)issueExpense={id:expenseRef.id,equipmentId:request.equipmentId||"",equipmentName:request.equipmentName||"",description:"صرف قطع غيار: "+request.partName+" ("+request.partCode+") × "+request.quantity,amount:totalCost,currency:"YER",date:new Date().toISOString().slice(0,10),by:userEmail};
     const purchaseSnap=await transaction.get(purchaseRef);const counterSnap=await transaction.get(counterRef);const expenseSnap=expenseRef?await transaction.get(expenseRef):null;moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
@@ -214,7 +214,7 @@ export default function App(){
      createPurchase=true;
     }
    });
-   setStore(s=>({...s,parts:s.parts.map(p=>p.id===request.partId?{...p,quantity:after}:p),transactions:[{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,equipmentId:request.equipmentId,equipmentName:request.equipmentName,unitCostYER:Number((store.parts.find(p=>p.id===request.partId) as any)?.unitCostYER||0),totalCostYER:request.quantity*Number((store.parts.find(p=>p.id===request.partId) as any)?.unitCostYER||0),requestId:id,before,after,by:userEmail,date:new Date().toISOString()},...s.transactions]}));
+   setStore(s=>({...s,parts:s.parts.map(p=>p.id===request.partId?{...p,quantity:after}:p),transactions:[{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,equipmentId:request.equipmentId,equipmentName:request.equipmentName,unitCostYER:issueUnitCost,totalCostYER:issueTotalCost,requestId:id,before,after,by:userEmail,date:new Date().toISOString()},...s.transactions]}));
    setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"approved",approvedBy:userEmail}:r));if(issueExpense)setExpenses(s=>[issueExpense!,...s.filter(x=>x.id!==issueExpense!.id)]);recordAudit("اعتماد طلب صرف",request.partCode,request.quantity+" "+request.unit);
    if(createPurchase){const pr:PurchaseRequest={id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==pr.id)]);alert("تم اعتماد الصرف وخصم المخزون. وصل الرصيد إلى حد إعادة الطلب أو أقل، فتم إنشاء طلب شراء تلقائي بكمية 2.");}
    else alert("تم اعتماد الطلب وخصم الكمية وتسجيل حركة المخزن.");
