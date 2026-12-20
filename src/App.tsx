@@ -266,7 +266,7 @@ export default function App(){
    const planId=String(taskData.planId||"");
    let planRef:any=null,planSnap:any=null,nextRefs:any[]=[];
    if(approved&&planId){
-    const siblings=store.tasks.filter(t=>t.planId===planId);
+    const siblings=store.tasks.filter(t=>t.planId===planId&&t.due===String(taskData.due||""));
     const currentTask:Task={id,title:String(taskData.title||""),equipment:String(taskData.equipment||""),due:String(taskData.due||""),assignedTo:String(taskData.assignedTo||""),status:"مكتملة",planId,intervalDays:Number(taskData.intervalDays||30),maintenanceType:String(taskData.maintenanceType||taskData.frequency||"وقائية"),frequency:String(taskData.frequency||"monthly")};
     if(!siblings.some(t=>t.id===id))siblings.push(currentTask);
     const siblingRefs=siblings.map(t=>doc(db,"maintenanceReports",t.id));
