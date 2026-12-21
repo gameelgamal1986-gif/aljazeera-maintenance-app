@@ -185,7 +185,7 @@ export default function App(){
      transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
      transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
      transaction.set(txRef,{id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:serialNumber,partId:part.id,partName:part.name,partCode:part.code,type:"صرف",quantity,before,after,by:userEmail,equipmentId:equipment?.id||"",equipmentName:equipment?.name||"",unitCostYER:unitCost,totalCostYER:totalCost,note:stockPickerNote.trim(),date,createdAt:serverTimestamp()});
-     if(expenseRef&&totalCost>0)transaction.set(expenseRef,{id,equipmentId:equipment.id,equipmentName:equipment.name,description:"صرف قطع غيار: "+part.name+" × "+quantity,amount:totalCost,currency:"YER",date,by:userEmail,source:"inventory_issue",inventoryTransactionId:id,partId:part.id,quantity,unitCostYER:unitCost});
+     if(equipment&&expenseRef&&totalCost>0)transaction.set(expenseRef,{id,equipmentId:equipment.id,equipmentName:equipment.name,description:"صرف قطع غيار: "+part.name+" × "+quantity,amount:totalCost,currency:"YER",date,by:userEmail,source:"inventory_issue",inventoryTransactionId:id,partId:part.id,quantity,unitCostYER:unitCost});
      const min=Math.max(0,Number(d.min??part.min??0));
      if(after<=min&&(!rs.exists()||["received","closed","rejected"].includes(String(rs.data().status||"")))){transaction.set(reorderRef,{id:reorderRef.id,partId:part.id,partName:part.name,partCode:part.code,quantity:2,unit:part.unit,status:"ordered",trigger:"auto_reorder",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});createPurchase=true}
     });
