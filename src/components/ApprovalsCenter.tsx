@@ -103,7 +103,7 @@ export default function ApprovalsCenter(p:Props){
     const stamp=p.online?serverTimestamp():new Date().toISOString();
     const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:stamp,updatedAt:stamp};
     if(decision==="returned")patch.managerNote=reason;else patch.approvedBy=p.userEmail;
-    if(item.source==="maintenanceReports"||item.source==="workOrders")patch.status=decision==="approved"?"approved":"returned";
+    if(item.source==="maintenanceReports"||item.source==="workOrders"||item.source==="purchaseRequests")patch.status=decision==="approved"?"approved":"returned";
     const maintenanceSource=item.source==="maintenanceTasks"||item.source==="maintenanceReports";
     const taskId=item.source==="maintenanceTasks"?item.id:String(item.data.taskId||item.id);
     const reportData=item.source==="maintenanceTasks"?(item.data.completionReport||{}):item.data;
