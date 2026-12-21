@@ -97,7 +97,8 @@ export default function ApprovalsCenter(p:Props){
     if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
-    await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
+    // Preserve status "ordered" so the warehouse can receive the purchase.
+    await p.onApprovePurchase(item.id);
    }else{
     const reason=decision==="returned"?(window.prompt("اكتب سبب إعادة المستند للتعديل ليظهر لمقدم الطلب:")||"يرجى المراجعة والتعديل"):"";
     const stamp=p.online?serverTimestamp():new Date().toISOString();
