@@ -26,7 +26,7 @@ const needsApproval=(source:string,d:any)=>{
  if(source==="inventoryRequests")return d.status==="pending";
  if(source==="purchaseRequests")return d.status==="pending";
  if(source==="maintenanceReports")return ["pending","submitted","بانتظار الاعتماد"].includes(String(d.status||""));
- if(source==="maintenanceTasks")return ["مكتملة","completed","منفذة","بانتظار الاعتماد"].includes(String(d.status||""))&&d.completionReport?.status!=="approved";
+ if(source==="maintenanceTasks")return ["مكتملة","completed","منفذة","بانتظار الاعتماد","بانتظار اعتماد المدير"].includes(String(d.status||""))&&d.completionReport?.status!=="approved";
  if(source==="workOrders")return ["pending","submitted","completed","مكتملة","بانتظار الاعتماد"].includes(String(d.status||""));
  return false;
 };
@@ -97,13 +97,14 @@ export default function ApprovalsCenter(p:Props){
     if(decision==="approved")await p.onApproveIssue(item.id);else await p.onRejectIssue(item.id);
    }else if(item.source==="purchaseRequests"&&decision==="approved"){
     if(!p.online)throw new Error("اعتماد أمر الشراء يتطلب اتصالاً بالإنترنت.");
-    await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
+    // Preserve status "ordered" so the warehouse can receive the purchase.
+    await p.onApprovePurchase(item.id);
    }else{
     const reason=decision==="returned"?(window.prompt("اكتب سبب إعادة المستند للتعديل ليظهر لمقدم الطلب:")||"يرجى المراجعة والتعديل"):"";
     const stamp=p.online?serverTimestamp():new Date().toISOString();
     const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:stamp,updatedAt:stamp};
     if(decision==="returned")patch.managerNote=reason;else patch.approvedBy=p.userEmail;
-    if(item.source==="maintenanceReports"||item.source==="workOrders")patch.status=decision==="approved"?"approved":"returned";
+    if(item.source==="maintenanceReports"||item.source==="workOrders"||item.source==="purchaseRequests")patch.status=decision==="approved"?"approved":"returned";
     const maintenanceSource=item.source==="maintenanceTasks"||item.source==="maintenanceReports";
     const taskId=item.source==="maintenanceTasks"?item.id:String(item.data.taskId||item.id);
     const reportData=item.source==="maintenanceTasks"?(item.data.completionReport||{}):item.data;
