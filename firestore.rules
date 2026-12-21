@@ -25,6 +25,9 @@ service cloud.firestore {
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
     }
+    function canIssueStock() {
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+    }
 
     match /companyMessages/{messageId} {
       allow read: if activeUser() && request.auth.uid in resource.data.participants;
@@ -108,12 +111,13 @@ service cloud.firestore {
     }
     match /spareParts/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageStock();
+      allow create: if canManageStock();
+      allow update: if canManageStock() || canIssueStock();
       allow delete: if isAdmin();
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if canManageStock();
+      allow create: if canIssueStock();
       allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
@@ -150,7 +154,8 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      allow create: if canManageMaintenance() || canIssueStock();
+      allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
