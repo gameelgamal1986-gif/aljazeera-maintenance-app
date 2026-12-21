@@ -150,7 +150,8 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance() || canManageStock();\n      allow update: if canManageMaintenance();
+      allow create: if canManageMaintenance() || canManageStock();
+      allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
