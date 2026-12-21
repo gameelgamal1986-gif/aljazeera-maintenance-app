@@ -44,7 +44,7 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
     const local=localSiblings[i],def=definitions[i];
     return {id:local?.id||task.planId+"-"+task.due+"-"+i,title:typeof def==="string"?def:String(def?.title||def?.description||def?.tasks||local?.title||"مهمة صيانة"),equipment:local?.equipment||task.equipment,due:task.due,assignedTo:local?.assignedTo||task.assignedTo||"",intervalDays:local?.intervalDays||task.intervalDays||Number(plan.intervalDays||30),maintenanceType:local?.maintenanceType||task.maintenanceType||"وقائية",frequency:local?.frequency||task.frequency||"monthly"};
    });
-   if(!siblings.some(x=>x.id===task.id))siblings.push({...task,due:task.due});
+   if(!siblings.some(x=>x.id===task.id))siblings.push({...task,due:task.due,assignedTo:task.assignedTo||"",intervalDays:Number(task.intervalDays||plan.intervalDays||30),maintenanceType:task.maintenanceType||"وقائية",frequency:task.frequency||"monthly"});
    const siblingRefs=siblings.map(x=>doc(db,"maintenanceTasks",x.id));
    const reportRefs=siblings.map(x=>doc(db,"maintenanceReports",x.id));
    const planCycle=String(plan.nextDueDate||task.due).slice(0,10);
