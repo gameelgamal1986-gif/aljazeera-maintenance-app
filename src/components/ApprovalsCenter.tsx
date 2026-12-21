@@ -54,18 +54,22 @@ export default function ApprovalsCenter(p:Props){
   if(!p.online){setItems(loadInboxCache());return;}
   setError("");
   const collected:ApprovalItem[]=[];
+  const successfulSources:string[]=[];
+  const failures:string[]=[];
   for(const [source,sourceLabel,targetPage] of SOURCES){
    try{
     const snap=await getDocs(collection(db,source));
+    successfulSources.push(source);
     snap.docs.forEach(s=>{
      const d=s.data(),key=source+":"+s.id,version=versionText(d);let seen:any={};try{seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}")}catch{}
      const approved=isApproved(d), rejected=isRejected(d), pending=needsApproval(source,d), read=seen[key]!==undefined?seen[key]===version:readKeysRef.current.includes(key);
      collected.push({id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d});
     });
-   }catch(e){console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
+   }catch(e){const reason=e instanceof Error?e.message:String(e);failures.push(source+" ("+reason+")");console.warn("تعذر قراءة صندوق الاعتمادات: "+source,e)}
   }
   collected.sort((a,b)=>b.date.localeCompare(a.date));
-  setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
+  setError(failures.length?"تعذر تحميل بعض مصادر الاعتمادات: "+failures.join("، "):"");
+  setItems(old=>{const map=new Map(old.filter(x=>!successfulSources.includes(x.source)).map(x=>[x.source+":"+x.id,x]));collected.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
  },[p.online,manager,p.onPendingCount]);
  useEffect(()=>{void refresh()},[refresh]);
  useEffect(()=>{
@@ -77,8 +81,8 @@ export default function ApprovalsCenter(p:Props){
     const d=s.data(),approved=isApproved(d),rejected=isRejected(d),pending=needsApproval(source,d),key=source+":"+s.id,version=versionText(d);let seen:any={};try{seen=JSON.parse(localStorage.getItem("aljazeera-approval-seen-v1")||"{}")}catch{}const read=seen[key]!==undefined?seen[key]===version:readKeysRef.current.includes(key)||(firstSync&&!pending&&!approved&&!rejected);
     return {id:s.id,source,sourceLabel,targetPage,title:summary(d),subtitle:String(d.equipmentName||d.partName||d.taskTitle||d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),date:dateText(d.createdAt||d.date||d.occurredAt||d.completedAt||d.updatedAt),by:String(d.requestedBy||d.technician||d.by||d.createdBy||d.email||""),status:approved?"approved":rejected?"returned":pending?"pending":read?"read":"new",data:d};
    });
-   setItems(old=>{const map=new Map(old.map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
-  },err=>{console.warn("تعذر تحديث إشعارات "+source,err)}));
+   setItems(old=>{const map=new Map(old.filter(x=>x.source!==source).map(x=>[x.source+":"+x.id,x]));incoming.forEach(x=>map.set(x.source+":"+x.id,x));const next=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));p.onPendingCount?.(next.filter(x=>x.status==="pending"||x.status==="new").length);return next});
+  },err=>{const reason=err instanceof Error?err.message:String(err);setError(old=>[old,source+": "+reason].filter(Boolean).join(" | "));console.warn("تعذر تحديث إشعارات "+source,err)}));
   return ()=>stops.forEach(stop=>stop());
  },[p.online,manager,p.onPendingCount]);
  useEffect(()=>{if(!p.online||!manager)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]")}catch{}if(!q.length)return;(async()=>{const rest=[];for(const x of q){try{await setDoc(doc(db,x.source,x.id),{...x.data,approvalSyncedAt:serverTimestamp()},{merge:true})}catch{rest.push(x)}}localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(rest));if(rest.length===0)void refresh()})()},[p.online,manager,refresh]);
