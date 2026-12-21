@@ -49,10 +49,35 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
     if(allDone){
      const base=new Date(Math.max(Date.parse(task.due+"T00:00:00"),Date.parse(completedAt+"T00:00:00")));base.setDate(base.getDate()+(task.intervalDays||30));const nextDueDate=localYmd(base);
      const planData={lastCompletedAt:online?serverTimestamp():lastCompletedAt,nextDueDate,updatedAt:online?serverTimestamp():lastCompletedAt};
-     if(online)await setDoc(doc(db,"maintenancePlans",task.planId),planData,{merge:true});else{const q=JSON.parse(localStorage.getItem("aljazeera-maintenance-outbox-v1")||"[]");q.push({collection:"maintenancePlans",id:task.planId,data:planData});localStorage.setItem("aljazeera-maintenance-outbox-v1",JSON.stringify(q))}
-     onPlanCycleComplete?.(task.planId,nextDueDate,lastCompletedAt);
      const ordered=[...siblings].sort((a,b)=>a.id.localeCompare(b.id));
-     for(let i=0;i<ordered.length;i++){const source=ordered[i],nextId=task.planId+"-"+nextDueDate+"-"+i;if(tasks.some(x=>x.id===nextId))continue;const nextTask:Task={...source,id:nextId,due:nextDueDate,status:"مجدولة",result:""};await persist(nextId,{title:nextTask.title,equipment:nextTask.equipment,due:nextTask.due,assignedTo:nextTask.assignedTo||"",status:"مجدولة",planId:task.planId,intervalDays:task.intervalDays||30,maintenanceType:task.maintenanceType||"وقائية",frequency:task.frequency||"monthly",createdBy:userEmail,createdAt:online?serverTimestamp():lastCompletedAt,updatedAt:online?serverTimestamp():lastCompletedAt});onTaskAdd?.(nextTask)}
+     const nextTasks:Task[]=[];
+     const outbox:any[]=[];
+     if(online){
+      const cycleBatch=writeBatch(db);
+      cycleBatch.set(doc(db,"maintenancePlans",task.planId),planData,{merge:true});
+      for(let i=0;i<ordered.length;i++){
+       const source=ordered[i],nextId=task.planId+"-"+nextDueDate+"-"+i;
+       if(tasks.some(x=>x.id===nextId))continue;
+       const nextTask:Task={...source,id:nextId,due:nextDueDate,status:"مجدولة",result:""};
+       nextTasks.push(nextTask);
+       cycleBatch.set(doc(db,"maintenanceTasks",nextId),{title:nextTask.title,equipment:nextTask.equipment,due:nextTask.due,assignedTo:nextTask.assignedTo||"",status:"مجدولة",planId:task.planId,intervalDays:task.intervalDays||30,maintenanceType:task.maintenanceType||"وقائية",frequency:task.frequency||"monthly",createdBy:userEmail,createdAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+      }
+      await cycleBatch.commit();
+     }else{
+      outbox.push({collection:"maintenancePlans",id:task.planId,data:planData});
+      for(let i=0;i<ordered.length;i++){
+       const source=ordered[i],nextId=task.planId+"-"+nextDueDate+"-"+i;
+       if(tasks.some(x=>x.id===nextId))continue;
+       const nextTask:Task={...source,id:nextId,due:nextDueDate,status:"مجدولة",result:""};
+       nextTasks.push(nextTask);
+       outbox.push({collection:"maintenanceTasks",id:nextId,data:{title:nextTask.title,equipment:nextTask.equipment,due:nextTask.due,assignedTo:nextTask.assignedTo||"",status:"مجدولة",planId:task.planId,intervalDays:task.intervalDays||30,maintenanceType:task.maintenanceType||"وقائية",frequency:task.frequency||"monthly",createdBy:userEmail,createdAt:lastCompletedAt,updatedAt:lastCompletedAt}});
+      }
+      const queue=JSON.parse(localStorage.getItem("aljazeera-maintenance-outbox-v1")||"[]");
+      queue.push(...outbox);
+      localStorage.setItem("aljazeera-maintenance-outbox-v1",JSON.stringify(queue));
+     }
+     onPlanCycleComplete?.(task.planId,nextDueDate,lastCompletedAt);
+     nextTasks.forEach(nextTask=>onTaskAdd?.(nextTask));
     }
    }
    setSelected("");setNotes("");setParts("");setRecommendation("");setChecked([]);
