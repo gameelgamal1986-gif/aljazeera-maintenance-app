@@ -25,6 +25,9 @@ service cloud.firestore {
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
     }
+    function canIssueStock() {
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن", "supervisor", "maintenanceSupervisor", "technician", "مشرف الصيانة", "فني"]);
+    }
 
     match /companyMessages/{messageId} {
       allow read: if activeUser() && request.auth.uid in resource.data.participants;
@@ -78,7 +81,7 @@ service cloud.firestore {
     match /maintenanceTasks/{id} {
       allow read: if activeUser();
       allow create: if canManageMaintenance() || hasRole(["technician", "فني"]);
-      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt"]));
+      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt", "completedBy", "completedAt", "closedBy", "closedAt"]));
       allow delete: if isAdmin();
     }
     match /reportNotes/{id} {
@@ -108,12 +111,13 @@ service cloud.firestore {
     }
     match /spareParts/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageStock();
+      allow create: if canManageStock();
+      allow update: if canManageStock() || (canIssueStock() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["quantity", "balance", "updatedAt"]));
       allow delete: if isAdmin();
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if canManageStock();
+      allow create: if canManageStock() || (canIssueStock() && request.resource.data.type == "صرف" && request.resource.data.quantity is number && request.resource.data.quantity > 0 && request.resource.data.before is number && request.resource.data.after is number && request.resource.data.after == request.resource.data.before - request.resource.data.quantity);
       allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
@@ -150,7 +154,8 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      allow create: if canManageMaintenance() || (canIssueStock() && request.resource.data.source == "inventory_issue" && request.resource.data.inventoryTransactionId is string);
+      allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
@@ -168,7 +173,10 @@ service cloud.firestore {
     }
     match /purchaseRequests/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageStock();
+      // Manual orders remain restricted to stockkeepers. Authorized maintenance
+      // users can create or renew only system-generated reorder records.
+      allow create: if canManageStock() || (canIssueStock() && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي");
+      allow update: if canManageStock() || (canIssueStock() && resource.data.trigger == "auto_reorder" && resource.data.status in ["received", "closed", "rejected"] && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["id", "partId", "partName", "partCode", "quantity", "unit", "status", "trigger", "requestedBy", "createdAt", "updatedAt"]));
       allow delete: if isAdmin();
     }
     match /warehouseDepartments/{id} {
