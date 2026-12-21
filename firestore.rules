@@ -112,12 +112,12 @@ service cloud.firestore {
     match /spareParts/{id} {
       allow read: if activeUser();
       allow create: if canManageStock();
-      allow update: if canManageStock() || canIssueStock();
+      allow update: if canManageStock() || (canIssueStock() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["quantity", "balance", "updatedAt"]));
       allow delete: if isAdmin();
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if canIssueStock();
+      allow create: if canManageStock() || (canIssueStock() && request.resource.data.type == "صرف" && request.resource.data.quantity is number && request.resource.data.quantity > 0 && request.resource.data.before is number && request.resource.data.after is number && request.resource.data.after == request.resource.data.before - request.resource.data.quantity);
       allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
@@ -154,7 +154,7 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance() || canIssueStock();
+      allow create: if canManageMaintenance() || (canIssueStock() && request.resource.data.source == "inventory_issue" && request.resource.data.inventoryTransactionId is string);
       allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
