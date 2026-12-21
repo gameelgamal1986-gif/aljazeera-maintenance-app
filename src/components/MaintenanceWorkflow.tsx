@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 
 type Task={id:string;title:string;equipment:string;due:string;assignedTo?:string;status:string;result?:string;planId?:string;intervalDays?:number;maintenanceType?:string;frequency?:string};
@@ -33,8 +33,16 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
   const completedAt=today(),lastCompletedAt=new Date().toISOString();
   const report:Report={taskId:task.id,equipment:task.equipment,taskTitle:task.title,maintenanceType:task.maintenanceType||task.frequency||"غير محدد",dueDate:task.due,technician:userEmail,completedAt,checklist:checked,notes:notes.trim(),parts:parts.trim(),recommendation:recommendation.trim(),status:"approved",approvedBy:"النظام تلقائياً",approvedAt:completedAt};
   try{
-   await persist(task.id,{status:"مكتملة",result:report.notes,completionReport:report,completedBy:userEmail,completedAt:online?serverTimestamp():lastCompletedAt,closedBy:"النظام تلقائياً",closedAt:online?serverTimestamp():lastCompletedAt});
-   await persist(task.id,report,"maintenanceReports");
+   const taskCompletion={status:"مكتملة",result:report.notes,completionReport:report,completedBy:userEmail,completedAt:online?serverTimestamp():lastCompletedAt,closedBy:"النظام تلقائياً",closedAt:online?serverTimestamp():lastCompletedAt};
+   if(online){
+    const batch=writeBatch(db);
+    batch.set(doc(db,"maintenanceTasks",task.id),taskCompletion,{merge:true});
+    batch.set(doc(db,"maintenanceReports",task.id),report,{merge:true});
+    await batch.commit();
+   }else{
+    await persist(task.id,taskCompletion);
+    await persist(task.id,report,"maintenanceReports");
+   }
    setReports(v=>({...v,[task.id]:report}));onTaskChange?.(task.id,"مكتملة",report.notes);
    if(task.planId){
     const siblings=tasks.filter(x=>x.planId===task.planId),allDone=siblings.every(x=>x.id===task.id||reports[x.id]?.status==="approved"||x.status==="مكتملة");
