@@ -96,10 +96,19 @@ export default function ApprovalsCenter(p:Props){
     await p.onApprovePurchase(item.id);await setDoc(doc(db,"purchaseRequests",item.id),{approvalStatus:"approved",managerApproval:"approved",approvedBy:p.userEmail,approvalAt:serverTimestamp()},{merge:true});
    }else{
     const reason=decision==="returned"?(window.prompt("اكتب سبب إعادة المستند للتعديل ليظهر لمقدم الطلب:")||"يرجى المراجعة والتعديل"):"";
-    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:p.online?serverTimestamp():new Date().toISOString()};
+    const stamp=p.online?serverTimestamp():new Date().toISOString();
+    const patch:any={approvalStatus:decision,managerApproval:decision,approvalBy:p.userEmail,approvalAt:stamp,updatedAt:stamp};
     if(decision==="returned")patch.managerNote=reason;else patch.approvedBy=p.userEmail;
-    if(item.source==="maintenanceReports")patch.status=decision==="approved"?"approved":"returned";
-    if(p.online)await setDoc(doc(db,item.source,item.id),{...patch,updatedAt:serverTimestamp()},{merge:true});
+    if(item.source==="maintenanceReports"||item.source==="workOrders")patch.status=decision==="approved"?"approved":"returned";
+    const maintenanceSource=item.source==="maintenanceTasks"||item.source==="maintenanceReports";
+    const taskId=item.source==="maintenanceTasks"?item.id:String(item.data.taskId||item.id);
+    const reportData=item.source==="maintenanceTasks"?(item.data.completionReport||{}):item.data;
+    if(maintenanceSource){
+     const reportPatch={...reportData,...patch,status:decision==="approved"?"approved":"returned",managerNote:decision==="returned"?reason:(reportData.managerNote||""),...(decision==="approved"?{approvedBy:p.userEmail,approvedAt:stamp}:{})};
+     const taskPatch={status:decision==="approved"?"مكتملة":"قيد التنفيذ",completionReport:reportPatch,managerNote:decision==="returned"?reason:(item.data.managerNote||""),...(decision==="approved"?{closedBy:p.userEmail,closedAt:stamp}:{returnedBy:p.userEmail,returnedAt:stamp}),approvalStatus:decision,managerApproval:decision,updatedAt:stamp};
+     if(p.online){const batch=writeBatch(db);batch.set(doc(db,item.source,item.id),{...patch,status:decision==="approved"?"approved":"returned"},{merge:true});batch.set(doc(db,"maintenanceTasks",taskId),taskPatch,{merge:true});batch.set(doc(db,"maintenanceReports",taskId),reportPatch,{merge:true});await batch.commit();}
+     else{const q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]");q.push({source:item.source,id:item.id,data:{...patch,status:decision==="approved"?"approved":"returned"}});q.push({source:"maintenanceTasks",id:taskId,data:taskPatch});q.push({source:"maintenanceReports",id:taskId,data:reportPatch});localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(q))}
+    }else if(p.online)await setDoc(doc(db,item.source,item.id),{...patch,updatedAt:serverTimestamp()},{merge:true});
     else{const q=JSON.parse(localStorage.getItem("aljazeera-approvals-outbox-v1")||"[]");q.push({source:item.source,id:item.id,data:patch});localStorage.setItem("aljazeera-approvals-outbox-v1",JSON.stringify(q))}
    }
    setItems(old=>{const next=old.map(x=>x.id===item.id&&x.source===item.source?{...x,status:decision,data:{...x.data,approvalStatus:decision,managerApproval:decision,...(decision==="approved"?{approvedBy:p.userEmail}:{managerNote:(x.data.managerNote||"يرجى المراجعة والتعديل")})}}:x);p.onPendingCount?.(next.filter(x=>x.status==="pending").length);localStorage.setItem("aljazeera-approvals-cache-v1",JSON.stringify(next));return next});
