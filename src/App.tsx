@@ -25,7 +25,7 @@ type InventoryTransaction = {id:string;partId:string;partName:string;type:"اس�
 type InventoryRequest = {id:string;serialNumber?:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;note:string;requestedBy:string;requesterUid:string;status:"pending"|"approved"|"rejected";equipmentId?:string;equipmentName?:string;createdAt?:any;approvedBy?:string;rejectedBy?:string;};
 type PurchaseRequest = {id:string;partId:string;partName:string;partCode:string;quantity:number;unit:string;status:string;trigger:string;createdAt?:any;requestedBy?:string;receivedBy?:string;receivedAt?:any;receivedQuantity?:number;};
 type AuditEntry = {id:string;action:string;entity:string;details:string;by:string;at:string};
-type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string};
+type EquipmentExpense = {id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;partId?:string;quantity?:number;unitCostYER?:number;sourceRequestId?:string};
 type MaintenancePlan = {id:string;planName:string;equipmentId:string;equipmentName:string;intervalDays:number;frequency:string;nextDueDate:string;planStatus:string;tasksDocumentId?:string};
 type Store = { equipment:Equipment[]; tasks:Task[]; parts:Part[]; transactions:InventoryTransaction[] };
 
@@ -218,7 +218,7 @@ export default function App(){
     }
    });
    setStore(s=>({...s,parts:s.parts.map(p=>p.id===request.partId?{...p,quantity:after}:p),transactions:[{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,equipmentId:request.equipmentId,equipmentName:request.equipmentName,unitCostYER,totalCostYER,requestId:id,before,after,by:userEmail,date:new Date().toISOString()},...s.transactions]}));
-   if(request.equipmentId&&totalCostYER>0){const expenseId="ISSUE-"+id;setExpenses(v=>[{id:expenseId,equipmentId:request.equipmentId!,equipmentName:request.equipmentName||"",description:"صرف "+request.partName+" ("+request.quantity+" "+request.unit+") - سند "+(request.serialNumber||id),amount:totalCostYER,currency:"YER",date:new Date().toISOString(),by:userEmail},...v.filter(x=>x.id!==expenseId)]);}
+   if(request.equipmentId&&totalCostYER>0){const expenseId="ISSUE-"+id;setExpenses(v=>[{id:expenseId,equipmentId:request.equipmentId!,equipmentName:request.equipmentName||"",description:"صرف "+request.partName+" ("+request.quantity+" "+request.unit+") - سند "+(request.serialNumber||id),amount:totalCostYER,currency:"YER",date:new Date().toISOString(),by:userEmail,partId:request.partId,quantity:request.quantity,unitCostYER,sourceRequestId:id},...v.filter(x=>x.id!==expenseId)]);}
    setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"approved",approvedBy:userEmail}:r));recordAudit("اعتماد طلب صرف",request.partCode,request.quantity+" "+request.unit);
    if(createPurchase){const pr:PurchaseRequest={id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"pending",trigger:"auto_zero"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==pr.id)]);alert("تم اعتماد الصرف وخصم المخزون. وصل الرصيد إلى حد إعادة الطلب أو أقل، فتم إنشاء طلب شراء تلقائي بكمية 2.");}
    else alert("تم اعتماد الطلب وخصم الكمية وتسجيل حركة المخزن.");
