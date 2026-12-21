@@ -35,7 +35,7 @@ const localYmd=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+
 const initial:Store = { equipment:[], tasks:[], parts:[], transactions:[] };
 const readStore=():Store=>{try{const raw=localStorage.getItem("aljazeera-store-v1");if(!raw)return initial;const saved=JSON.parse(raw);return {...initial,...saved,transactions:saved.transactions||[]}}catch{return initial}};
 const nav=[["الرئيسية",LayoutDashboard],["المعدات",Wrench],["مصروفات المعدات",Activity],["مركز التقارير والموازنة",Activity],["محطة الطاقة الشمسية",Activity],["خطط الصيانة",ClipboardList],["مهام الصيانة",ClipboardList],["أوامر الصيانة",ClipboardList],["إقفال الصيانة",ClipboardList],["سجل الأعطال",AlertTriangle],["ورديات المجمدات",RefreshCw],["العمل اليومي",RefreshCw],["إدارة المخازن",Boxes],["التقارير",Activity],["المستخدمون",UserCog],["المراسلات",MessageCircle]] as const;
-const navEnglish:Record<string,string>={"الرئيسية":"Dashboard","المعدات":"Equipment","مصروفات المعدات":"Equipment Expenses","مركز التقارير والموازنة":"Power, Budget & Reports","محطة الطاقة الشمسية":"Solar Power Station","خطط الصيانة":"Maintenance Plans","مهام الصيانة":"Maintenance Tasks","أوامر الصيانة":"Work Orders & Approvals","إقفال الصيانة":"Monthly & Annual Closing","سجل الأعطال":"Unexpected Fault Log","ورديات المجمدات":"Freezer Shift Logs","العمل اليومي":"Daily Work","إدارة المخازن":"Warehouse Management","التقارير":"Reports","المستخدمون":"User Management","المراسلات":"Company Messages"};
+const navEnglish:Record<string,string>={"الرئيسية":"Dashboard","المعدات":"Equipment","مصروفات المعدات":"Equipment Expenses","مركز التقارير والموازنة":"Power, Budget & Reports","محطة الطاقة الشمسية":"Solar Power Station","خطط الصيانة":"Maintenance Plans","مهام الصيانة":"Maintenance Tasks","أوامر الصيانة":"Work Orders & Execution","إقفال الصيانة":"Monthly & Annual Closing","سجل الأعطال":"Unexpected Fault Log","ورديات المجمدات":"Freezer Shift Logs","العمل اليومي":"Daily Work","إدارة المخازن":"Warehouse Management","التقارير":"Reports","المستخدمون":"User Management","المراسلات":"Company Messages"};
 export default function App(){
  const [store,setStore]=useState<Store>(readStore);
  const [expenses,setExpenses]=useState<EquipmentExpense[]>(()=>{try{return JSON.parse(localStorage.getItem("aljazeera-equipment-expenses-v1")||"[]")}catch{return []}});
@@ -204,47 +204,7 @@ export default function App(){
   }catch(err){alert("تعذر تنفيذ العملية: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
   finally{setStockPickerBusy(false)}
  };
- const approveInventoryRequest=async(id:string)=>{
-  if(!canManageStock||!online){alert("اعتماد الطلب يحتاج اتصالاً بالإنترنت وحساب أمين المخزن أو المدير.");return}
-  const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
-  const requestRef=doc(db,"inventoryRequests",id),partRef=doc(db,"spareParts",request.partId),purchaseRef=doc(db,"purchaseRequests","AUTO-"+request.partId),txRef=doc(db,"inventoryTransactions","ISSUE-"+id),counterRef=doc(db,"documentCounters","MOV");
-  try{
-   let before=0,after=0,moveSerial=0;let createPurchase=false;
-   await runTransaction(db,async transaction=>{
-    const requestSnap=await transaction.get(requestRef);if(!requestSnap.exists()||requestSnap.data().status!=="pending")throw new Error("تمت معالجة هذا الطلب مسبقاً.");
-    const partSnap=await transaction.get(partRef);if(!partSnap.exists())throw new Error("الصنف غير موجود في المخزن.");
-    before=Number(partSnap.data().quantity??partSnap.data().balance??0);if(!Number.isFinite(before)||before<request.quantity)throw new Error("الرصيد غير كافٍ. الرصيد الحالي: "+before);
-    after=before-request.quantity;
-    const purchaseSnap=await transaction.get(purchaseRef);const counterSnap=await transaction.get(counterRef);moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
-    transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
-    transaction.update(partRef,{quantity:after,balance:after,updatedAt:serverTimestamp()});
-    transaction.update(requestRef,{status:"approved",approvedBy:userEmail,approvedAt:serverTimestamp(),approvedByUid:auth.currentUser?.uid||"",issueVoucherNumber:request.serialNumber||("ISS-"+id)});
-    transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:request.serialNumber||("ISS-"+id),partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,before,after,by:userEmail,requestId:id,equipmentId:request.equipmentId||"",equipmentName:request.equipmentName||"",unitCostYER:Number((partSnap.data() as any).unitCostYER??(partSnap.data() as any).costYER??(partSnap.data() as any).purchasePriceYER??0),totalCostYER:request.quantity*Number((partSnap.data() as any).unitCostYER??(partSnap.data() as any).costYER??(partSnap.data() as any).purchasePriceYER??0),date:new Date().toISOString(),createdAt:serverTimestamp()});
-    const reorderLevel=Math.max(0,Number(partSnap.data().min??partSnap.data().minimumQuantity??0));
-    if(after<=reorderLevel&&(!purchaseSnap.exists()||["received","closed","rejected"].includes(String(purchaseSnap.data().status||"")))){
-     transaction.set(purchaseRef,{id:purchaseRef.id,serialNumber:"AUTO-"+request.partCode+"-"+Date.now().toString().slice(-6),partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"ordered",trigger:"auto_reorder",requestedBy:"النظام الآلي",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),sourceRequestId:id},{merge:true});
-     createPurchase=true;
-    }
-   });
-   setStore(s=>({...s,parts:s.parts.map(p=>p.id===request.partId?{...p,quantity:after}:p),transactions:[{id:txRef.id,partId:request.partId,partName:request.partName,type:"صرف",quantity:request.quantity,equipmentId:request.equipmentId,equipmentName:request.equipmentName,unitCostYER:Number((store.parts.find(p=>p.id===request.partId) as any)?.unitCostYER||0),totalCostYER:request.quantity*Number((store.parts.find(p=>p.id===request.partId) as any)?.unitCostYER||0),requestId:id,before,after,by:userEmail,date:new Date().toISOString()},...s.transactions]}));
-   setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"approved",approvedBy:userEmail}:r));recordAudit("اعتماد طلب صرف",request.partCode,request.quantity+" "+request.unit);
-   if(createPurchase){const pr:PurchaseRequest={id:purchaseRef.id,partId:request.partId,partName:request.partName,partCode:request.partCode,quantity:2,unit:request.unit,status:"ordered",trigger:"auto_zero"};setPurchaseRequests(s=>[pr,...s.filter(x=>x.id!==pr.id)]);alert("تم اعتماد الصرف وخصم المخزون. وصل الرصيد إلى حد إعادة الطلب أو أقل، فتم إنشاء طلب شراء تلقائي بكمية 2.");}
-   else alert("تم اعتماد الطلب وخصم الكمية وتسجيل حركة المخزن.");
-  }catch(err){alert(err instanceof Error?err.message:"تعذر اعتماد الطلب. لم يتم تغيير الرصيد.");}
- };
- const rejectInventoryRequest=async(id:string)=>{
-  if(!canManageStock)return;const request=inventoryRequests.find(r=>r.id===id);if(!request||request.status!=="pending")return;
-  const reason=prompt("سبب رفض طلب الصرف:");if(reason===null)return;
-  try{await setDoc(doc(db,"inventoryRequests",id),{status:"rejected",rejectedBy:userEmail,rejectionReason:reason,rejectedAt:serverTimestamp()},{merge:true});setInventoryRequests(s=>s.map(r=>r.id===id?{...r,status:"rejected",rejectedBy:userEmail}:r));recordAudit("رفض طلب صرف",request.partCode,reason);}
-  catch{alert("تعذر تسجيل رفض الطلب.")}
- };
  const createManualPurchaseRequest=async()=>{if(!canManageStock){alert("ليس لديك صلاحية إنشاء طلب شراء.");return}openStockPicker("purchase")};
- const markPurchaseOrdered=async(id:string)=>{
-  if(!canManageStock||!online){alert("إصدار أمر الشراء يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
-  const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="pending")return;
-  try{await setDoc(doc(db,"purchaseRequests",id),{status:"ordered",orderedBy:userEmail,orderedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"ordered"}:p));recordAudit("إصدار أمر شراء",item.partCode,item.quantity+" "+item.unit);alert("تم إصدار أمر الشراء وتحديث حالته.");}
-  catch(err){alert("تعذر إصدار أمر الشراء: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
- };
  const receivePurchaseRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||!["ordered","pending"].includes(item.status))return;
