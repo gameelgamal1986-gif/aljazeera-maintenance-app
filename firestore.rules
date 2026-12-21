@@ -176,7 +176,7 @@ service cloud.firestore {
       // Manual orders remain restricted to stockkeepers. Authorized maintenance
       // users can create or renew only system-generated reorder records.
       allow create: if canManageStock() || (canIssueStock() && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي");
-      allow update: if canManageStock() || (canIssueStock() && resource.data.trigger == "auto_reorder" && resource.data.status in ["received", "closed", "rejected"] && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي");
+      allow update: if canManageStock() || (canIssueStock() && resource.data.trigger == "auto_reorder" && resource.data.status in ["received", "closed", "rejected"] && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["id", "partId", "partName", "partCode", "quantity", "unit", "status", "trigger", "requestedBy", "createdAt", "updatedAt"]));
       allow delete: if isAdmin();
     }
     match /warehouseDepartments/{id} {
