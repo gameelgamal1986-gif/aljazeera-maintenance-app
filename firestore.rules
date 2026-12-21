@@ -174,9 +174,9 @@ service cloud.firestore {
     match /purchaseRequests/{id} {
       allow read: if activeUser();
       // Manual orders remain restricted to stockkeepers. Authorized maintenance
-      // users can create only system-generated reorder records during stock issue.
+      // users can create or renew only system-generated reorder records.
       allow create: if canManageStock() || (canIssueStock() && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي");
-      allow update: if canManageStock();
+      allow update: if canManageStock() || (canIssueStock() && resource.data.trigger == "auto_reorder" && resource.data.status in ["received", "closed", "rejected"] && request.resource.data.trigger == "auto_reorder" && request.resource.data.status == "ordered" && request.resource.data.requestedBy == "النظام الآلي");
       allow delete: if isAdmin();
     }
     match /warehouseDepartments/{id} {
