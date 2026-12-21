@@ -46,7 +46,7 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
    }
    setReports(v=>({...v,[task.id]:report}));onTaskChange?.(task.id,"مكتملة",report.notes);
    if(task.planId){
-    const siblings=tasks.filter(x=>x.planId===task.planId),allDone=siblings.every(x=>x.id===task.id||reports[x.id]?.status==="approved"||x.status==="مكتملة");
+    const siblings=tasks.filter(x=>x.planId===task.planId&&x.due===task.due),allDone=siblings.every(x=>x.id===task.id||reports[x.id]?.status==="approved"||x.status==="مكتملة");
     if(allDone){
      const base=new Date(Math.max(Date.parse(task.due+"T00:00:00"),Date.parse(completedAt+"T00:00:00")));base.setDate(base.getDate()+(task.intervalDays||30));const nextDueDate=localYmd(base);
      const planData={lastCompletedAt:online?serverTimestamp():lastCompletedAt,nextDueDate,updatedAt:online?serverTimestamp():lastCompletedAt};
