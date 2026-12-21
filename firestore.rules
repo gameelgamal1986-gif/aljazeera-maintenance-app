@@ -81,7 +81,7 @@ service cloud.firestore {
     match /maintenanceTasks/{id} {
       allow read: if activeUser();
       allow create: if canManageMaintenance() || hasRole(["technician", "فني"]);
-      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt"]));
+      allow update: if canManageMaintenance() || (hasRole(["technician", "فني"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "result", "updatedBy", "updatedAt", "completionReport", "submittedBy", "submittedAt", "completedBy", "completedAt", "closedBy", "closedAt"]));
       allow delete: if isAdmin();
     }
     match /reportNotes/{id} {
