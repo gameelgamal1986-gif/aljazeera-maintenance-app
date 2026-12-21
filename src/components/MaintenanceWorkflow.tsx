@@ -38,7 +38,7 @@ export default function MaintenanceWorkflow({tasks,userRole,userEmail,online,can
    const taskListRef=plan.tasksDocumentId?doc(db,"maintenancePlans",String(plan.tasksDocumentId)):null;
    const taskListSnap=taskListRef?await tx.get(taskListRef):null;
    const definitions=Array.isArray(plan.tasks)?plan.tasks:(taskListSnap?.exists()&&Array.isArray(taskListSnap.data().tasks)?taskListSnap.data().tasks:[]);
-   const localSiblings=tasks.filter(x=>x.planId===task.planId&&x.due===task.due).sort((a,b)=>a.id.localeCompare(b.id));
+   const localSiblings=tasks.filter(x=>x.planId===task.planId&&x.due===task.due).sort((a,b)=>Number(a.id.slice(a.id.lastIndexOf("-")+1))-Number(b.id.slice(b.id.lastIndexOf("-")+1)));
    const count=Math.max(definitions.length,localSiblings.length,1);
    const siblings=Array.from({length:count},(_,i)=>{
     const local=localSiblings[i],def=definitions[i];
