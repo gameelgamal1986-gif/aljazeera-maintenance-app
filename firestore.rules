@@ -25,6 +25,17 @@ service cloud.firestore {
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
     }
+    function canIssueStock() {
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
+    }
+    function hasMatchingIssueAfter(partId) {
+      return request.resource.data.lastIssueTransactionId is string
+        && existsAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.lastIssueTransactionId))
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.lastIssueTransactionId)).data.type == "صرف"
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.lastIssueTransactionId)).data.partId == partId
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.lastIssueTransactionId)).data.issuedByUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.lastIssueTransactionId)).data.after == request.resource.data.quantity;
+    }
 
     match /companyMessages/{messageId} {
       allow read: if activeUser() && request.auth.uid in resource.data.participants;
@@ -108,12 +119,21 @@ service cloud.firestore {
     }
     match /spareParts/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageStock();
+      allow create: if canManageStock();
+      allow update: if canManageStock() || (canIssueStock()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["quantity", "balance", "lastIssueTransactionId", "updatedAt"])
+        && hasMatchingIssueAfter(id));
       allow delete: if isAdmin();
     }
     match /inventoryTransactions/{id} {
       allow read: if activeUser();
-      allow create: if canManageStock();
+      allow create: if canManageStock() || (canIssueStock()
+        && request.resource.data.type == "صرف"
+        && request.resource.data.issuedByUid == request.auth.uid
+        && request.resource.data.partId is string
+        && request.resource.data.quantity is number
+        && request.resource.data.before is number
+        && request.resource.data.after == request.resource.data.before - request.resource.data.quantity);
       allow update, delete: if isAdmin();
     }
     match /inventoryRequests/{id} {
@@ -150,7 +170,13 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create, update: if canManageMaintenance();
+      allow create: if canManageMaintenance() || (canIssueStock()
+        && request.resource.data.sourceTransactionId is string
+        && existsAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId))
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.type == "صرف"
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.equipmentId == request.resource.data.equipmentId
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCostYER == request.resource.data.amount);
+      allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
