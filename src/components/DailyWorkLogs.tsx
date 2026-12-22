@@ -26,7 +26,7 @@ const canWrite=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير
 const canManage=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(r);
 const today=()=>new Date().toISOString().slice(0,10);
 export default function DailyWorkLogs({equipment,userRole,userEmail,online}:Props){
- const [tab,setTab]=useState<"station"|"freezer3">("station");
+ const [search,setSearch]=useState(""),[tab,setTab]=useState<"station"|"freezer3">("station");
  const [station,setStation]=useState<LogRow[]>(()=>read(KEY_STATION));
  const [freezer,setFreezer]=useState<LogRow[]>(()=>read(KEY_FREEZER3));
  const [date,setDate]=useState(today()),[shift,setShift]=useState(shifts[0]),[time,setTime]=useState("08:00"),[notes,setNotes]=useState(""),[values,setValues]=useState<Record<string,string>>({}),[error,setError]=useState(""),[editingId,setEditingId]=useState("");
@@ -52,7 +52,7 @@ export default function DailyWorkLogs({equipment,userRole,userEmail,online}:Prop
     <button className="primary" type="submit">{editingId?"حفظ تعديل السجل":"حفظ قراءة الوردية"}</button>{editingId&&<button type="button" className="secondary" onClick={()=>{setEditingId("");setValues({});setNotes("");}}>إلغاء التعديل</button>}{error&&<p className="login-error">{error}</p>}
    </form>}
   </div>
-  <h3 className="section-title">السجلات المحفوظة ({rows.length})</h3>
-  <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>الوردية</th><th>الوقت</th><th>المسؤول</th><th>القراءات</th><th>ملاحظات</th><th>الإجراء</th></tr></thead><tbody>{rows.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.shift}</td><td>{x.time}</td><td>{x.by}</td><td>{Object.entries(x.values).filter(([,v])=>v).map(([k,v])=>{const f=labels.find(([key])=>key===k);return (f?.[1]||k)+": "+v}).join(" · ")||"—"}</td><td>{x.notes||"—"}</td><td>{canManage(userRole)&&<div className="stock-actions no-print"><button type="button" className="small-btn" onClick={()=>{setEditingId(x.id);setDate(x.date);setShift(x.shift);setTime(x.time);setValues({...x.values});setNotes(x.notes);setError("");}}>تعديل</button><button type="button" className="small-btn danger-btn" onClick={()=>remove(x)}>حذف</button></div>}</td></tr>)}</tbody></table>{!rows.length&&<div className="empty">لا توجد سجلات لهذه النافذة حتى الآن.</div>}</div>
+  <h3 className="section-title">السجلات المحفوظة ({rows.length})</h3><label className="field no-print">بحث في السجلات اليومية<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="التاريخ، الوردية، المسؤول، القراءة أو الملاحظات..."/></label>
+  <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>الوردية</th><th>الوقت</th><th>المسؤول</th><th>القراءات</th><th>ملاحظات</th><th>الإجراء</th></tr></thead><tbody>{rows.filter(x=>!search.trim()||(x.id+" "+x.date+" "+x.shift+" "+x.time+" "+x.by+" "+x.notes+" "+JSON.stringify(x.values)).toLowerCase().includes(search.trim().toLowerCase())).map(x=><tr key={x.id}><td>{x.date}</td><td>{x.shift}</td><td>{x.time}</td><td>{x.by}</td><td>{Object.entries(x.values).filter(([,v])=>v).map(([k,v])=>{const f=labels.find(([key])=>key===k);return (f?.[1]||k)+": "+v}).join(" · ")||"—"}</td><td>{x.notes||"—"}</td><td>{canManage(userRole)&&<div className="stock-actions no-print"><button type="button" className="small-btn" onClick={()=>{setEditingId(x.id);setDate(x.date);setShift(x.shift);setTime(x.time);setValues({...x.values});setNotes(x.notes);setError("");}}>تعديل</button><button type="button" className="small-btn danger-btn" onClick={()=>remove(x)}>حذف</button></div>}</td></tr>)}</tbody></table>{!rows.length&&<div className="empty">لا توجد سجلات لهذه النافذة حتى الآن.</div>}</div>
  </section>;
 }
