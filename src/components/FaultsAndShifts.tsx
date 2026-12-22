@@ -12,7 +12,7 @@ const canWrite=(role:string)=>["admin","مدير عام","supervisor","maintenan
 const isAdmin=(role:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(role);
 const nowLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Props){
- const [tab,setTab]=useState<"faults"|"shifts">("faults");
+ const [search,setSearch]=useState(""),[tab,setTab]=useState<"faults"|"shifts">("faults");
  const [faults,setFaults]=useState<Fault[]>(()=>read(FAULTS_KEY));
  const [shifts,setShifts]=useState<Shift[]>(()=>read(SHIFTS_KEY));
  const [busy,setBusy]=useState(false);
@@ -30,7 +30,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  return <section className="panel">
   <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div>
   <div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>{tab==="faults"?"طباعة سجل الأعطال PDF":"طباعة سجل الورديات PDF"}</button><div className="backup-actions no-print"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div></div>
-  {error&&<p className="login-error">{error}</p>}
+  {error&&<p className="login-error">{error}</p>}<label className="field no-print">بحث في السجلات<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث بالمعدة أو التاريخ أو الوصف أو الفني أو الملاحظات..."/></label>
   {tab==="faults"?<>
    <h3 className="section-title">تسجيل عطل مفاجئ</h3>
    {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitFault}>
@@ -46,7 +46,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
     <label className="field">ملاحظات إضافية<textarea name="notes" rows={2}/></label>
     <button className="primary" disabled={busy}>حفظ سجل العطل</button>
    </form>}
-   <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المعدة</th><th>الخطورة</th><th>وصف العطل</th><th>الإجراء</th><th>الفني</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>{faults.map(x=><tr key={x.id}><td>{x.occurredAt?.replace("T"," ")}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.severity}</td><td>{x.description}</td><td>{x.action||"—"}</td><td>{x.technician}</td><td>{x.status}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("faultLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!faults.length&&<div className="empty">لا توجد أعطال مسجلة.</div>}</div>
+   <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المعدة</th><th>الخطورة</th><th>وصف العطل</th><th>الإجراء</th><th>الفني</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>{faults.filter(x=>!search.trim()||(x.id+" "+x.occurredAt+" "+x.equipmentName+" "+x.equipmentCode+" "+x.severity+" "+x.description+" "+x.action+" "+x.technician+" "+x.status+" "+x.notes).toLowerCase().includes(search.trim().toLowerCase())).map(x=><tr key={x.id}><td>{x.occurredAt?.replace("T"," ")}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.severity}</td><td>{x.description}</td><td>{x.action||"—"}</td><td>{x.technician}</td><td>{x.status}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("faultLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!faults.length&&<div className="empty">لا توجد أعطال مسجلة.</div>}</div>
   </>:<>
    <h3 className="section-title">تسجيل وردية مجمدة</h3>
    {canWrite(userRole)&&<form className="user-create-form no-print" onSubmit={submitShift}>
@@ -65,7 +65,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
     <label className="field">ملاحظات الوردية<textarea name="notes" rows={3}/></label>
     <button className="primary" disabled={busy}>حفظ سجل الوردية</button>
    </form>}
-   <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المجمدة</th><th>الوردية</th><th>المسؤول</th><th>ضغط السحب / الطرد</th><th>حرارة السحب / الطرد</th><th>الزيت</th><th>التشغيل</th><th>ملاحظات</th><th>إدارة</th></tr></thead><tbody>{shifts.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.shift}</td><td>{x.responsible}</td><td>{x.suctionPressure||"—"} / {x.dischargePressure||"—"}</td><td>{x.suctionTemp||"—"} / {x.dischargeTemp||"—"}</td><td>{x.oilLevel||"—"}</td><td>{x.operatingStatus} · {x.compressorCondition}</td><td>{x.notes||"—"}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("freezerShiftLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!shifts.length&&<div className="empty">لا توجد ورديات مسجلة.</div>}</div>
+   <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>المجمدة</th><th>الوردية</th><th>المسؤول</th><th>ضغط السحب / الطرد</th><th>حرارة السحب / الطرد</th><th>الزيت</th><th>التشغيل</th><th>ملاحظات</th><th>إدارة</th></tr></thead><tbody>{shifts.filter(x=>!search.trim()||(x.id+" "+x.date+" "+x.equipmentName+" "+x.equipmentCode+" "+x.shift+" "+x.responsible+" "+x.suctionPressure+" "+x.dischargePressure+" "+x.notes+" "+x.operatingStatus+" "+x.compressorCondition).toLowerCase().includes(search.trim().toLowerCase())).map(x=><tr key={x.id}><td>{x.date}</td><td>{x.equipmentName} ({x.equipmentCode})</td><td>{x.shift}</td><td>{x.responsible}</td><td>{x.suctionPressure||"—"} / {x.dischargePressure||"—"}</td><td>{x.suctionTemp||"—"} / {x.dischargeTemp||"—"}</td><td>{x.oilLevel||"—"}</td><td>{x.operatingStatus} · {x.compressorCondition}</td><td>{x.notes||"—"}</td><td>{isAdmin(userRole)&&<button className="small-btn danger-btn" onClick={()=>remove("freezerShiftLogs",x.id)}>حذف</button>}</td></tr>)}</tbody></table>{!shifts.length&&<div className="empty">لا توجد ورديات مسجلة.</div>}</div>
   </>}
  </section>;
 }
