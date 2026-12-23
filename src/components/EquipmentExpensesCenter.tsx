@@ -2,7 +2,7 @@ import {useMemo,useState} from "react";
 import {collection,doc,setDoc,serverTimestamp} from "firebase/firestore";
 import {db} from "../firebase";
 type Equipment={id:string;name:string;code:string};
-type Expense={id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;category?:string;partId?:string;quantity?:number;unitPrice?:number;fxRateToYER?:number;amountYER?:number};
+type Expense={id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;category?:string;partId?:string;partCode?:string;sourceTransactionId?:string;quantity?:number;unitPrice?:number;fxRateToYER?:number;amountYER?:number};
 type Part={id:string;name:string;code:string;unit?:string;unitCostYER?:number};
 type Tx={id:string;partId:string;partName:string;type:string;quantity:number;by:string;date:string;equipmentId?:string;equipmentName?:string;requestId?:string;unitCostYER?:number;totalCostYER?:number};
 type Request={id:string;partId:string;partName:string;quantity:number;unit?:string;status:string;equipmentId?:string;equipmentName?:string;serialNumber?:string};
@@ -23,7 +23,7 @@ export default function EquipmentExpensesCenter({equipment,expenses,setExpenses,
  const toYER=(amount:number,currency:string,explicit?:number)=>amount*rateFor(currency,explicit);
  const selectedEquipment=equipment.find(x=>x.id===selected);
  const issueRows=useMemo(()=>{const reqMap=new Map(requests.map(r=>[r.id,r]));return transactions.filter(t=>t.type==="صرف").map(t=>{const req=t.requestId?reqMap.get(t.requestId):undefined;const storedUnit=Number(t.unitCostYER||0);const partUnit=Number(parts.find(p=>p.id===t.partId)?.unitCostYER||0);const unitCostYER=storedUnit>0?storedUnit:partUnit;const storedTotal=Number(t.totalCostYER||0);const totalCostYER=storedTotal>0?storedTotal:unitCostYER>0?Number(t.quantity||0)*unitCostYER:0;return{...t,equipmentId:t.equipmentId||req?.equipmentId||"",equipmentName:t.equipmentName||req?.equipmentName||"",unitCostYER,totalCostYER}})},[transactions,requests,parts]);
- const filteredExpenses=expenses.filter(x=>(selected==="all"||x.equipmentId===selected)&&x.date>=from&&x.date<=to&&!x.partId);
+ const filteredExpenses=expenses.filter(x=>(selected==="all"||x.equipmentId===selected)&&x.date>=from&&x.date<=to&&!x.partId&&!x.sourceTransactionId);
  const filteredIssues=issueRows.filter(x=>(selected==="all"||x.equipmentId===selected)&&String(x.date||"").slice(0,10)>=from&&String(x.date||"").slice(0,10)<=to);
  const allLines=[...filteredExpenses.map(x=>({date:x.date,type:x.category||"مصروف",description:x.description,quantity:x.quantity||1,unitPrice:Number(x.unitPrice||0)>0?Number(x.unitPrice):Number(x.amount||0)/Math.max(1,Number(x.quantity||1)),currency:x.currency,originalAmount:Number(x.amount||0),yer:Number(x.amountYER??toYER(x.amount,x.currency,x.fxRateToYER)),by:x.by})),...filteredIssues.map(x=>({date:String(x.date||"").slice(0,10),type:"صرف مخزني",description:x.partName+" · "+(x.equipmentName||"غير مربوط بمعدة"),quantity:x.quantity,unitPrice:Number(x.unitCostYER||0),currency:"YER",originalAmount:Number(x.totalCostYER||0),yer:x.totalCostYER,by:x.by}))].sort((a,b)=>a.date.localeCompare(b.date));
  const lines=allLines.filter(x=>!search.trim()||(x.date+" "+x.type+" "+x.description+" "+x.by).toLowerCase().includes(search.trim().toLowerCase()));
