@@ -332,16 +332,17 @@ export default function App(){
   const nextDueDate=dueRaw.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)||Number.isNaN(Date.parse(nextDueDate+"T00:00:00"))){alert("تاريخ غير صحيح. استخدم YYYY-MM-DD.");return}
   const tasksDocumentId=plan.tasksDocumentId||("TASKS-"+plan.id);
   const updatedPlan:MaintenancePlan={...plan,planName:planName.trim(),equipmentId:equipment.id,equipmentName:equipment.name,intervalDays,frequency:frequency.trim(),nextDueDate,tasksDocumentId};
-  const nextTasks:Task[]=tasks.map((title,index)=>{const previous=oldTasks[index];return{id:plan.id+"-"+nextDueDate+"-"+index,planId:plan.id,intervalDays,title,equipment:equipment.name,due:nextDueDate,status:previous?.status||"مجدولة",result:previous?.result||""}});
+  const currentCycleTasks=oldTasks.filter(t=>t.due===plan.nextDueDate&&t.status!=="مكتملة");
+  const nextTasks:Task[]=tasks.map((title,index)=>{const previous=currentCycleTasks[index];return{id:previous?.id||plan.id+"-"+nextDueDate+"-"+index,planId:plan.id,intervalDays,title,equipment:equipment.name,due:nextDueDate,status:previous?.status==="قيد التنفيذ"?"قيد التنفيذ":nextDueDate<localYmd()?"متأخرة":"مجدولة",result:previous?.result||"",assignedTo:previous?.assignedTo||""}});
   try{
    const batch=writeBatch(db);
    batch.set(doc(db,"maintenancePlans",plan.id),{planName:updatedPlan.planName,equipmentId:equipment.id,equipmentNumber:equipment.code,equipmentName:equipment.name,tasksDocumentId,intervalDays,frequency:frequency.trim(),maintenanceFrequency:frequency.trim(),month:frequency.trim()==="monthly"?"شهري":frequency.trim(),planStatus:plan.planStatus||"active",nextDueDate,updatedBy:userEmail,updatedAt:serverTimestamp()},{merge:true});
    batch.set(doc(db,"maintenancePlans",tasksDocumentId),{equipmentId:equipment.id,equipmentName:equipment.name,tasks,intervalDays,updatedBy:userEmail,updatedAt:serverTimestamp()},{merge:true});
-   oldTasks.forEach(t=>{if(!nextTasks.some(n=>n.id===t.id))batch.set(doc(db,"maintenanceTasks",t.id),{deleted:true,deletedBy:userEmail,deletedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})});
+   // لا نحذف أو نخفي أي مهمة سابقة؛ تُحدّث المهام المفتوحة للدورة الحالية بمعرّفاتها، وتبقى التقارير المكتملة محفوظة كسجل تاريخي.
    nextTasks.forEach(t=>batch.set(doc(db,"maintenanceTasks",t.id),{title:t.title,equipment:t.equipment,due:t.due,status:t.status,result:t.result||"",planId:t.planId,intervalDays:t.intervalDays,updatedBy:userEmail,deleted:false,updatedAt:serverTimestamp()},{merge:true}));
    await batch.commit();
    setPlans(s=>s.map(p=>p.id===plan.id?updatedPlan:p));
-   setStore(s=>({...s,tasks:[...s.tasks.filter(t=>t.planId!==plan.id),...nextTasks]}));
+   setStore(s=>{const byId=new Map(s.tasks.map(t=>[t.id,t]));nextTasks.forEach(t=>byId.set(t.id,t));return {...s,tasks:[...byId.values()]}});
    alert("تم حفظ تعديلات الخطة وبنودها ومزامنتها مع Firebase.");
   }catch(err){alert("تعذر مزامنة تعديل الخطة. لم يتم تأكيد الحفظ السحابي؛ تحقق من الاتصال وصلاحيات Firestore.");}
  };
