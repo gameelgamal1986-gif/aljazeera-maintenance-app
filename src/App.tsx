@@ -363,7 +363,7 @@ export default function App(){
  const receivePurchaseRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="ordered")return;
-  const knownPart=store.parts.find(p=>p.id===item.partId);const costRaw=prompt("تكلفة الوحدة الفعلية بالريال اليمني (اتركها فارغة إذا لم تتوفر):",knownPart?.unitCostYER===undefined?"":String(knownPart.unitCostYER));if(costRaw===null)return;const receivedUnitCost=costRaw.trim()===""?Number(knownPart?.unitCostYER||0):Number(costRaw);if(!Number.isFinite(receivedUnitCost)||receivedUnitCost<=0){alert("لا يمكن استلام الصنف دون تكلفة فعلية بالريال اليمني أكبر من صفر.");return}if(!confirm("تأكيد استلام "+item.quantity+" "+item.unit+" من الصنف "+item.partName+" وإضافتها إلى رصيد المخزن؟"))return;
+  const knownPart=store.parts.find(p=>p.id===item.partId);const costRaw=prompt("تكلفة الوحدة الفعلية بالريال اليمني YER (إلزامي وأكبر من صفر):",knownPart?.unitCostYER===undefined?"":String(knownPart.unitCostYER));if(costRaw===null)return;const receivedUnitCost=costRaw.trim()===""?Number(knownPart?.unitCostYER||0):Number(costRaw);if(!Number.isFinite(receivedUnitCost)||receivedUnitCost<=0){alert("لا يمكن استلام الصنف دون تكلفة فعلية بالريال اليمني أكبر من صفر.");return}if(!confirm("تأكيد استلام "+item.quantity+" "+item.unit+" من الصنف "+item.partName+" وإضافتها إلى رصيد المخزن؟"))return;
   const purchaseRef=doc(db,"purchaseRequests",id),partRef=doc(db,"spareParts",item.partId),txRef=doc(db,"inventoryTransactions","RECEIPT-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
    let before=0,after=0,moveSerial=0,receivedQuantity=0;
