@@ -175,7 +175,11 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId))
         && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.type == "صرف"
         && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.equipmentId == request.resource.data.equipmentId
-        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCostYER == request.resource.data.amount);
+        && request.resource.data.amount is number
+        && request.resource.data.currency in ["YER", "SAR", "USD"]
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCost is number
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCost == request.resource.data.amount
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCostCurrency == request.resource.data.currency);
       allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
