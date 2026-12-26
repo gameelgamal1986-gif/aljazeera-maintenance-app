@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
-import {collection,doc,setDoc,serverTimestamp} from "firebase/firestore";
+import {collection,doc,setDoc,serverTimestamp,getDoc} from "firebase/firestore";
 import {db} from "../firebase";
 type Equipment={id:string;name:string;code:string};
 type Expense={id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;category?:string;partId?:string;partCode?:string;sourceTransactionId?:string;quantity?:number;unitPrice?:number;fxRateToYER?:number;amountYER?:number};
@@ -19,7 +19,7 @@ export default function EquipmentExpensesCenter({equipment,expenses,setExpenses,
  const [draft,setDraft]=useState({equipmentId:"",description:"",category:"أخرى",amount:"",currency:"YER",date:ymd(),rate:"1"});
  const canEdit=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة"].includes(userRole);
  const saveRates=(next:Rates)=>{setRates(next);localStorage.setItem(RATE_KEY,JSON.stringify(next));if(online)setDoc(doc(db,"appSettings","currencyRates"),{...next,updatedAt:serverTimestamp(),updatedBy:userEmail},{merge:true}).catch(()=>setError("تم حفظ أسعار الصرف محلياً وتعذرت مزامنتها."))};
- useEffect(()=>{if(!online)return;import("firebase/firestore").then(({getDoc})=>getDoc(doc(db,"appSettings","currencyRates"))).then(s=>{if(s.exists()){const next={SAR:Number(s.data().SAR||0),USD:Number(s.data().USD||0)};setRates(next);localStorage.setItem(RATE_KEY,JSON.stringify(next))}}).catch(()=>{})},[online]);
+ useEffect(()=>{if(!online)return;getDoc(doc(db,"appSettings","currencyRates")).then(s=>{if(s.exists()){const next={SAR:Number(s.data().SAR||0),USD:Number(s.data().USD||0)};setRates(next);localStorage.setItem(RATE_KEY,JSON.stringify(next))}}).catch(()=>{})},[online]);
  const rateFor=(currency:string,explicit?:number)=>currency==="YER"?1:Number(explicit||rates[currency as keyof Rates]||0);
  const toYER=(amount:number,currency:string,explicit?:number)=>amount*rateFor(currency,explicit);
  const selectedEquipment=equipment.find(x=>x.id===selected);
