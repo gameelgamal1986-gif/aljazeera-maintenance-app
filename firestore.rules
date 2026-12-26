@@ -20,7 +20,7 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "manager", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
     }
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
@@ -170,12 +170,26 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance() || (canIssueStock()
+      allow create: if canManageMaintenance()
+        || (hasRole(["technician", "فني"])
+          && request.resource.data.sourceType == "maintenance_manual"
+          && request.resource.data.sourceId is string
+          && request.resource.data.maintenanceTaskId is string
+          && exists(/databases/$(database)/documents/maintenanceTasks/$(request.resource.data.maintenanceTaskId))
+          && get(/databases/$(database)/documents/maintenanceTasks/$(request.resource.data.maintenanceTaskId)).data.assignedTo == request.auth.token.email
+          && request.resource.data.by == request.auth.token.email
+          && request.resource.data.amount is number
+          && request.resource.data.currency in ["YER", "SAR", "USD"])
+        || (canIssueStock()
         && request.resource.data.sourceTransactionId is string
         && existsAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId))
         && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.type == "صرف"
         && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.equipmentId == request.resource.data.equipmentId
-        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCostYER == request.resource.data.amount);
+        && request.resource.data.amount is number
+        && request.resource.data.currency in ["YER", "SAR", "USD"]
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCost is number
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCost == request.resource.data.amount
+        && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.totalCostCurrency == request.resource.data.currency);
       allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
