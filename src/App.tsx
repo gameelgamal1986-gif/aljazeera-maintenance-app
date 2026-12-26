@@ -363,12 +363,13 @@ export default function App(){
  const receivePurchaseRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("استلام المشتريات يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
   const item=purchaseRequests.find(p=>p.id===id);if(!item||item.status!=="ordered")return;
-  const knownPart=store.parts.find(p=>p.id===item.partId);const costRaw=prompt("تكلفة الوحدة الفعلية بالريال اليمني (اتركها فارغة إذا لم تتوفر):",knownPart?.unitCostYER===undefined?"":String(knownPart.unitCostYER));if(costRaw===null)return;const receivedUnitCost=costRaw.trim()===""?Number(knownPart?.unitCostYER||0):Number(costRaw);if(!Number.isFinite(receivedUnitCost)||receivedUnitCost<0){alert("تكلفة الوحدة غير صحيحة.");return}if(!confirm("تأكيد استلام "+item.quantity+" "+item.unit+" من الصنف "+item.partName+" وإضافتها إلى رصيد المخزن؟"))return;
+  const knownPart=store.parts.find(p=>p.id===item.partId);const costRaw=prompt("تكلفة الوحدة الفعلية بالريال اليمني (اتركها فارغة إذا لم تتوفر):",knownPart?.unitCostYER===undefined?"":String(knownPart.unitCostYER));if(costRaw===null)return;const receivedUnitCost=costRaw.trim()===""?Number(knownPart?.unitCostYER||0):Number(costRaw);if(!Number.isFinite(receivedUnitCost)||receivedUnitCost<=0){alert("لا يمكن استلام الصنف دون تكلفة فعلية بالريال اليمني أكبر من صفر.");return}if(!confirm("تأكيد استلام "+item.quantity+" "+item.unit+" من الصنف "+item.partName+" وإضافتها إلى رصيد المخزن؟"))return;
   const purchaseRef=doc(db,"purchaseRequests",id),partRef=doc(db,"spareParts",item.partId),txRef=doc(db,"inventoryTransactions","RECEIPT-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
    let before=0,after=0,moveSerial=0;
    await runTransaction(db,async transaction=>{
-    const purchaseSnap=await transaction.get(purchaseRef);
+    const [purchaseSnap,existingReceipt]=await Promise.all([transaction.get(purchaseRef),transaction.get(txRef)]);
+    if(existingReceipt.exists())throw new Error("سند استلام هذا الطلب مسجل مسبقاً؛ لن تُضاف الكمية مرة أخرى.");
     if(!purchaseSnap.exists())throw new Error("طلب الشراء غير موجود.");
     if(purchaseSnap.data().status==="received"||purchaseSnap.data().status==="closed")throw new Error("تم استلام الطلب أو إغلاقه مسبقاً.");
     if(purchaseSnap.data().status!=="ordered")throw new Error("يجب إصدار أمر الشراء قبل تسجيل الاستلام.");
@@ -380,9 +381,9 @@ export default function App(){
     if(!Number.isInteger(received)||received<=0)throw new Error("كمية الاستلام غير صحيحة.");
     after=before+received;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
-    transaction.update(partRef,{quantity:after,balance:after,...(receivedUnitCost>0?{unitCostYER:receivedUnitCost}:{}),updatedAt:serverTimestamp()});
+    transaction.update(partRef,{quantity:after,balance:after,unitCost:receivedUnitCost,unitCostCurrency:"YER",unitCostYER:receivedUnitCost,updatedAt:serverTimestamp()});
     transaction.update(purchaseRef,{status:"received",receivedQuantity:received,receivedBy:userEmail,receivedAt:serverTimestamp(),receiptVoucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),updatedAt:serverTimestamp()});
-    transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),partId:item.partId,partName:item.partName,type:"استلام",quantity:received,before,after,by:userEmail,purchaseRequestId:id,unitCostYER:receivedUnitCost,totalCostYER:receivedUnitCost>0?received*receivedUnitCost:0,date:new Date().toISOString(),createdAt:serverTimestamp()});
+    transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),partId:item.partId,partName:item.partName,type:"استلام",quantity:received,before,after,by:userEmail,purchaseRequestId:id,unitCost:receivedUnitCost,unitCostCurrency:"YER",totalCost:received*receivedUnitCost,totalCostCurrency:"YER",unitCostYER:receivedUnitCost,totalCostYER:received*receivedUnitCost,date:new Date().toISOString(),createdAt:serverTimestamp()});
    });
    setStore(v=>({...v,parts:v.parts.map(p=>p.id===item.partId?{...p,quantity:after,...(receivedUnitCost>0?{unitCostYER:receivedUnitCost}:{})}:p),transactions:[{id:txRef.id,partId:item.partId,partName:item.partName,type:"استلام",quantity:item.quantity,before,after,by:userEmail,unitCostYER:receivedUnitCost,totalCostYER:receivedUnitCost>0?item.quantity*receivedUnitCost:0,date:new Date().toISOString()},...v.transactions]}));
    setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"received",receivedBy:userEmail,receivedQuantity:item.quantity}:p));
