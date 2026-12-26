@@ -58,6 +58,12 @@ const isValidMaintenanceTaskTitle=(value:unknown)=>{
  return !uiLabels.has(normalized);
 };
 const initial:Store = { equipment:[], tasks:[], parts:[], transactions:[] };
+const inferPartDepartment=(name:string)=>{
+ const value=String(name||"").toLowerCase();
+ if(/r22|r404|nh3|ammonia|أمونيا|فريون|غاز تبريد|refrigerant|compressor|ضاغط|solenoid|سلونايد|valve|صمام|condenser|مكثف تبريد|evaporator|مبخر|cooling|تبريد/.test(value))return "التبريد";
+ if(/cable|wire|كابل|سلك|breaker|قاطع|fuse|فيوز|contactor|كونتاكتور|relay|ريليه|coil|كويل|ملف|motor|موتور|محرك|capacitor|مكثف كهربائي|sensor|حساس|lamp|لمبة|switch|مفتاح|كهرب/.test(value))return "الكهرباء";
+ return "الميكانيك";
+};
 const readStore=():Store=>{try{const raw=localStorage.getItem("aljazeera-store-v1");if(!raw)return initial;const saved=JSON.parse(raw);return {...initial,...saved,tasks:(saved.tasks||[]).filter((x:any)=>isValidMaintenanceTaskTitle(x?.title)),transactions:saved.transactions||[]}}catch{return initial}};
 const nav=[["الرئيسية",LayoutDashboard],["المعدات",Wrench],["مصروفات المعدات",Activity],["مركز التقارير والموازنة",Activity],["محطة الطاقة الشمسية",Activity],["خطط الصيانة",ClipboardList],["مهام الصيانة",ClipboardList],["أوامر الصيانة",ClipboardList],["الاعتمادات",CheckCircle2],["إقفال الصيانة",ClipboardList],["سجل الأعطال",AlertTriangle],["ورديات المجمدات",RefreshCw],["العمل اليومي",RefreshCw],["إدارة المخازن",Boxes],["التقارير",Activity],["المستخدمون",UserCog],["المراسلات",MessageCircle]] as const;
 const navEnglish:Record<string,string>={"الرئيسية":"Dashboard","المعدات":"Equipment","مصروفات المعدات":"Equipment Expenses","مركز التقارير والموازنة":"Power, Budget & Reports","محطة الطاقة الشمسية":"Solar Power Station","خطط الصيانة":"Maintenance Plans","مهام الصيانة":"Maintenance Tasks","أوامر الصيانة":"Work Orders & Approvals","الاعتمادات":"Central Approvals","إقفال الصيانة":"Monthly & Annual Closing","سجل الأعطال":"Unexpected Fault Log","ورديات المجمدات":"Freezer Shift Logs","العمل اليومي":"Daily Work","إدارة المخازن":"Warehouse Management","التقارير":"Reports","المستخدمون":"User Management","المراسلات":"Company Messages"};
@@ -171,6 +177,21 @@ export default function App(){
    const defaultBranches=resolved.filter(d=>!warehouseBranches.some(b=>b.departmentId===d.id&&b.active!==false)).map(d=>({id:"BR-"+d.id,name:"المخزن الرئيسي",departmentId:d.id,active:true}));
    if(defaultBranches.length){setWarehouseBranches(v=>[...v,...defaultBranches.filter(b=>!v.some(x=>x.id===b.id))]);defaultBranches.forEach(b=>void saveWarehouseRecord("warehouseBranches",b.id,{name:b.name,departmentId:b.departmentId,active:true}));}
   },[authorized,canManageStock,warehouseCatalogReady,warehouseDepartments,warehouseBranches]);
+  useEffect(()=>{
+   if(!authorized||!canManageStock||!warehouseCatalogReady||!warehouseDepartments.length||!warehouseBranches.length)return;
+   const updates=store.parts.flatMap(part=>{
+    const department=warehouseDepartments.find(d=>d.id===part.departmentId)||warehouseDepartments.find(d=>d.name===inferPartDepartment(part.name));
+    if(!department)return [];
+    const branch=warehouseBranches.find(b=>b.departmentId===department.id&&b.active!==false);
+    if(!branch|| (part.departmentId===department.id&&part.branchId===branch.id))return [];
+    return [{...part,departmentId:department.id,branchId:branch.id}];
+   });
+   if(!updates.length)return;
+   const byId=new Map(updates.map(p=>[p.id,p]));
+   setStore(v=>({...v,parts:v.parts.map(p=>byId.get(p.id)||p)}));
+   updates.forEach(p=>void saveWarehouseRecord("spareParts",p.id,{departmentId:p.departmentId,branchId:p.branchId}));
+   updates.forEach(p=>recordAudit("تصنيف وربط صنف مخزني",p.code,p.name+" - "+(warehouseDepartments.find(d=>d.id===p.departmentId)?.name||"")));
+  },[authorized,canManageStock,warehouseCatalogReady,store.parts,warehouseDepartments,warehouseBranches]);
  const canUpdateTasks=isAdmin||["supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
  const canManageTasks=canManageEquipment;
  const counts=useMemo(()=>({equipment:store.equipment.length,tasks:store.tasks.length,done:store.tasks.filter(t=>t.status==="مكتملة").length,late:store.tasks.filter(t=>t.status==="متأخرة").length,low:store.parts.filter(p=>p.quantity<=p.min).length}),[store]);
