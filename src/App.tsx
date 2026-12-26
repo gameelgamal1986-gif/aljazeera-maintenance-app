@@ -214,9 +214,9 @@ export default function App(){
     setPurchaseRequests(v=>[purchase,...v]);recordAudit("إنشاء طلب شراء يدوي",part.code,quantity+" "+part.unit+" - "+stockPickerNote.trim());
     alert(savedToCloud?"تم إنشاء طلب الشراء اليدوي وحفظه في السحابة.":"حُفظ طلب الشراء محلياً في قائمة المزامنة وسيُرسل عند عودة الاتصال.");
    }
-   setStockPickerMode(null);
+   setStockPickerMode(null);setStockPickerTask(null);
   }catch(err){alert("تعذر حفظ الطلب: "+(err instanceof Error?err.message:"خطأ غير معروف"))}
-  finally{setStockPickerBusy(false);if(stockPickerMode==="issue")setStockPickerTask(null)}
+  finally{setStockPickerBusy(false)}
  };
  const approveInventoryRequest=async(id:string)=>{
   if(!canManageStock||!online){alert("اعتماد طلب الصرف يحتاج اتصالاً بالإنترنت وصلاحية أمين المخزن.");return}
