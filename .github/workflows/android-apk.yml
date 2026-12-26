@@ -7,8 +7,18 @@ concurrency:
   cancel-in-progress: true
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [main]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'firestore.rules'
+      - 'README.md'
+      - '.github/workflows/android-apk.yml'
+  push:
+    branches: [main, maintenance-global-system-phase1]
     paths:
       - 'src/**'
       - 'package.json'
