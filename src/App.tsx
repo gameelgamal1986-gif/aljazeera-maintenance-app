@@ -137,7 +137,7 @@ export default function App(){
  const visibleNav=[...nav.filter(([label])=>(label!=="المستخدمون"&&label!=="الاعتمادات")||isAdmin),...(isAdmin?[[ "تصميم التطبيق", LayoutDashboard] as const]:[])];
  const canManageEquipment=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة"].includes(userRole);
  const canManageStock=["admin","delegatedAdmin","مدير مفوض","storekeeper","مدير عام","أمين المخزن"].includes(userRole);
- const canUpdateTasks=["admin","supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
+ const canUpdateTasks=isAdmin||["supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
  const canManageTasks=canManageEquipment;
  const counts=useMemo(()=>({equipment:store.equipment.length,tasks:store.tasks.length,done:store.tasks.filter(t=>t.status==="مكتملة").length,late:store.tasks.filter(t=>t.status==="متأخرة").length,low:store.parts.filter(p=>p.quantity<=p.min).length}),[store]);
  const addWarehouseDepartment=()=>{if(!canManageStock)return;const name=prompt("اسم القسم الجديد:");if(!name?.trim())return;const item:WarehouseDepartment={id:"DEP-"+Date.now(),name:name.trim(),active:true};setWarehouseDepartments(v=>[...v,item]);void saveWarehouseRecord("warehouseDepartments",item.id,item);recordAudit("إضافة قسم مخزني",item.id,item.name)};
