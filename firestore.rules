@@ -10,6 +10,11 @@ service cloud.firestore {
     function activeUser() {
       return signedIn() && exists(userPath()) && get(userPath()).data.status == "active";
     }
+    // Signed-in accounts with a user profile may read operational records.
+    // Write permissions remain restricted by each collection's role checks.
+    function hasUserProfile() {
+      return signedIn() && exists(userPath());
+    }
     function userRole() {
       return get(userPath()).data.role;
     }
@@ -20,7 +25,7 @@ service cloud.firestore {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
     }
     function canManageMaintenance() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "manager", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
     }
     function canManageStock() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "storekeeper", "أمين المخزن"]);
@@ -93,16 +98,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     match /reportNotes/{id} {
-      allow read: if activeUser();
+      allow read: if hasUserProfile();
       allow create, update, delete: if isAdmin();
     }
     match /maintenancePeriodClosings/{periodId} {
-      allow read: if activeUser();
+      allow read: if hasUserProfile();
       allow create, update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
     match /maintenanceReports/{id} {
-      allow read: if activeUser();
+      allow read: if hasUserProfile();
       allow create: if activeUser() && request.resource.data.technician == request.auth.token.email;
       allow update: if canManageMaintenance() || (activeUser() && resource.data.technician == request.auth.token.email && request.resource.data.technician == request.auth.token.email);
       allow delete: if isAdmin();
@@ -163,7 +168,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     match /workOrders/{id} {
-      allow read: if activeUser();
+      allow read: if hasUserProfile();
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
       allow update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة", "technician", "فني"]);
       allow delete: if isAdmin();
@@ -180,12 +185,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     match /powerStationMonths/{monthId} {
-      allow read: if activeUser();
+      allow read: if hasUserProfile();
       allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
       allow delete: if isAdmin();
     }
     match /annualBudgets/{budgetId} {
-      allow read: if activeUser();
+      allow read: if hasUserProfile();
       allow create, update, delete: if isAdmin();
     }
     match /documentCounters/{prefix} {
