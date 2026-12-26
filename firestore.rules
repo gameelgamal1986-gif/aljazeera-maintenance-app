@@ -170,7 +170,17 @@ service cloud.firestore {
     }
     match /equipmentExpenses/{id} {
       allow read: if activeUser();
-      allow create: if canManageMaintenance() || (canIssueStock()
+      allow create: if canManageMaintenance()
+        || (hasRole(["technician", "فني"])
+          && request.resource.data.sourceType == "maintenance_manual"
+          && request.resource.data.sourceId is string
+          && request.resource.data.maintenanceTaskId is string
+          && exists(/databases/$(database)/documents/maintenanceTasks/$(request.resource.data.maintenanceTaskId))
+          && get(/databases/$(database)/documents/maintenanceTasks/$(request.resource.data.maintenanceTaskId)).data.assignedTo == request.auth.token.email
+          && request.resource.data.by == request.auth.token.email
+          && request.resource.data.amount is number
+          && request.resource.data.currency in ["YER", "SAR", "USD"])
+        || (canIssueStock()
         && request.resource.data.sourceTransactionId is string
         && existsAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId))
         && getAfter(/databases/$(database)/documents/inventoryTransactions/$(request.resource.data.sourceTransactionId)).data.type == "صرف"
