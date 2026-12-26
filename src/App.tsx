@@ -366,7 +366,7 @@ export default function App(){
   const knownPart=store.parts.find(p=>p.id===item.partId);const costRaw=prompt("تكلفة الوحدة الفعلية بالريال اليمني (اتركها فارغة إذا لم تتوفر):",knownPart?.unitCostYER===undefined?"":String(knownPart.unitCostYER));if(costRaw===null)return;const receivedUnitCost=costRaw.trim()===""?Number(knownPart?.unitCostYER||0):Number(costRaw);if(!Number.isFinite(receivedUnitCost)||receivedUnitCost<=0){alert("لا يمكن استلام الصنف دون تكلفة فعلية بالريال اليمني أكبر من صفر.");return}if(!confirm("تأكيد استلام "+item.quantity+" "+item.unit+" من الصنف "+item.partName+" وإضافتها إلى رصيد المخزن؟"))return;
   const purchaseRef=doc(db,"purchaseRequests",id),partRef=doc(db,"spareParts",item.partId),txRef=doc(db,"inventoryTransactions","RECEIPT-"+id),counterRef=doc(db,"documentCounters","MOV");
   try{
-   let before=0,after=0,moveSerial=0;
+   let before=0,after=0,moveSerial=0,receivedQuantity=0;
    await runTransaction(db,async transaction=>{
     const [purchaseSnap,existingReceipt]=await Promise.all([transaction.get(purchaseRef),transaction.get(txRef)]);
     if(existingReceipt.exists())throw new Error("سند استلام هذا الطلب مسجل مسبقاً؛ لن تُضاف الكمية مرة أخرى.");
@@ -377,17 +377,17 @@ export default function App(){
     if(!partSnap.exists())throw new Error("الصنف غير موجود في المخزن.");
     const data=partSnap.data();
     before=Number(data.quantity??data.balance??0);
-    const received=Number(purchaseSnap.data().quantity??item.quantity);
-    if(!Number.isInteger(received)||received<=0)throw new Error("كمية الاستلام غير صحيحة.");
-    after=before+received;
+    receivedQuantity=Number(purchaseSnap.data().quantity??item.quantity);
+    if(!Number.isInteger(receivedQuantity)||receivedQuantity<=0)throw new Error("كمية الاستلام غير صحيحة.");
+    after=before+receivedQuantity;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
     transaction.update(partRef,{quantity:after,balance:after,unitCost:receivedUnitCost,unitCostCurrency:"YER",unitCostYER:receivedUnitCost,updatedAt:serverTimestamp()});
-    transaction.update(purchaseRef,{status:"received",receivedQuantity:received,receivedBy:userEmail,receivedAt:serverTimestamp(),receiptVoucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),updatedAt:serverTimestamp()});
-    transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),partId:item.partId,partName:item.partName,type:"استلام",quantity:received,before,after,by:userEmail,purchaseRequestId:id,unitCost:receivedUnitCost,unitCostCurrency:"YER",totalCost:received*receivedUnitCost,totalCostCurrency:"YER",unitCostYER:receivedUnitCost,totalCostYER:received*receivedUnitCost,date:new Date().toISOString(),createdAt:serverTimestamp()});
+    transaction.update(purchaseRef,{status:"received",receivedQuantity,receivedBy:userEmail,receivedAt:serverTimestamp(),receiptVoucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),updatedAt:serverTimestamp()});
+    transaction.set(txRef,{id:txRef.id,serialNumber:"MOV-"+String(moveSerial).padStart(6,"0"),voucherNumber:"REC-"+String(moveSerial).padStart(6,"0"),partId:item.partId,partName:item.partName,type:"استلام",quantity:receivedQuantity,before,after,by:userEmail,purchaseRequestId:id,unitCost:receivedUnitCost,unitCostCurrency:"YER",totalCost:received*receivedUnitCost,totalCostCurrency:"YER",unitCostYER:receivedUnitCost,totalCostYER:received*receivedUnitCost,date:new Date().toISOString(),createdAt:serverTimestamp()});
    });
-   setStore(v=>({...v,parts:v.parts.map(p=>p.id===item.partId?{...p,quantity:after,...(receivedUnitCost>0?{unitCostYER:receivedUnitCost}:{})}:p),transactions:[{id:txRef.id,partId:item.partId,partName:item.partName,type:"استلام",quantity:item.quantity,before,after,by:userEmail,unitCostYER:receivedUnitCost,totalCostYER:receivedUnitCost>0?item.quantity*receivedUnitCost:0,date:new Date().toISOString()},...v.transactions]}));
-   setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"received",receivedBy:userEmail,receivedQuantity:item.quantity}:p));
-   recordAudit("استلام أمر شراء",item.partCode,item.quantity+" "+item.unit+"؛ الرصيد "+before+" ← "+after);
+   setStore(v=>({...v,parts:v.parts.map(p=>p.id===item.partId?{...p,quantity:after,unitCost:receivedUnitCost,unitCostCurrency:"YER",unitCostYER:receivedUnitCost}:p),transactions:[{id:txRef.id,partId:item.partId,partName:item.partName,type:"استلام",quantity:receivedQuantity,before,after,by:userEmail,unitCost:receivedUnitCost,unitCostCurrency:"YER",totalCost:receivedQuantity*receivedUnitCost,totalCostCurrency:"YER",unitCostYER:receivedUnitCost,totalCostYER:receivedQuantity*receivedUnitCost,date:new Date().toISOString()},...v.transactions]}));
+   setPurchaseRequests(v=>v.map(p=>p.id===id?{...p,status:"received",receivedBy:userEmail,receivedQuantity}:p));
+   recordAudit("استلام أمر شراء",item.partCode,receivedQuantity+" "+item.unit+"؛ الرصيد "+before+" ← "+after);
    alert("تم تسجيل الاستلام وإضافة الكمية إلى رصيد المخزن بنجاح.");
   }catch(err){alert(err instanceof Error?err.message:"تعذر تسجيل الاستلام. لم يتغير الرصيد.")}
  };
