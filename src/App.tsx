@@ -194,9 +194,11 @@ export default function App(){
   const choice=prompt("اختر قسم الصنف:\n"+choices,String(departments.findIndex(x=>x.name===suggestion)+1));
   if(choice===null)return;const department=departments[Number(choice)-1];
   if(!department){alert("اختر قسماً صحيحاً.");return}
-  const id="P-"+Date.now(),part={id,name:name.trim(),code:"NEW-"+Date.now().toString().slice(-4),quantity:0,min,unit:"قطعة",unitCost:unitCostYER,unitCostYER,unitCostCurrency:"YER",departmentId:department.id};
+  const branch=warehouseBranches.find(x=>x.departmentId===department.id&&x.active!==false)||{id:"BR-"+department.id,name:"المخزن الرئيسي",departmentId:department.id,active:true};
+  if(!warehouseBranches.some(x=>x.id===branch.id)){setWarehouseBranches(v=>[...v,branch]);await saveWarehouseRecord("warehouseBranches",branch.id,{name:branch.name,departmentId:department.id,active:true});}
+  const id="P-"+Date.now(),part={id,name:name.trim(),code:"NEW-"+Date.now().toString().slice(-4),quantity:0,min,unit:"قطعة",unitCost:unitCostYER,unitCostYER,unitCostCurrency:"YER",departmentId:department.id,branchId:branch.id};
   setStore(v=>({...v,parts:[...v.parts,part]}));
-  await saveWarehouseRecord("spareParts",id,{name:part.name,code:part.code,quantity:0,min,unit:part.unit,unitCost:unitCostYER,unitCostYER,unitCostCurrency:"YER",departmentId:department.id,branchId:""});
+  await saveWarehouseRecord("spareParts",id,{name:part.name,code:part.code,quantity:0,min,unit:part.unit,unitCost:unitCostYER,unitCostYER,unitCostCurrency:"YER",departmentId:department.id,branchId:branch.id});
   recordAudit("إضافة صنف مخزني",part.code,part.name+" - "+unitCostYER+" YER - "+department.name);
  };
  const addEquipment=async(f:FormData)=>{const id=editingEquipment?.id||String(f.get("code")||Date.now());const item:Equipment={id,code:String(f.get("code")||id),name:String(f.get("name")||""),model:String(f.get("model")||""),refrigerant:String(f.get("refrigerant")||""),location:String(f.get("location")||""),status:editingEquipment?.status||"يعمل"};setStore(s=>({...s,equipment:editingEquipment?s.equipment.map(x=>x.id===id?item:x):[item,...s.equipment]}));setShowAdd(false);setEditingEquipment(null);try{await setDoc(doc(db,"equipment",item.id),{equipment_number:item.code,equipment_name:item.name,model:item.model,refrigerant:item.refrigerant,location:item.location,status:item.status,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.warn("تم حفظ المعدة محلياً وتعذرت مزامنتها حالياً",err)}};
