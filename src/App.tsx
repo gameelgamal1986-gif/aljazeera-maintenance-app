@@ -286,9 +286,9 @@ export default function App(){
      if(existingTx.exists())throw new Error("هذه العملية مسجلة مسبقاً؛ لم يتكرر الخصم.");
      if(!partSnap.exists())throw new Error("الصنف غير موجود في المخزن.");
      before=Number(partSnap.data().quantity??partSnap.data().balance??0);
-     if(!Number.isFinite(before)||before<quantity)throw new Error(before<=0?"الصنف غير متوفر في المخزن، هل تريد إضافته كقطعة خارجية؟ لا يمكن تسجيله خارجياً إلا بعد موافقة المدير.":"الرصيد غير كافٍ. الرصيد الحالي: "+before+" "+partUnit);
+     if(!Number.isFinite(before)||before<quantity)throw new Error(before<=0?"الصنف غير متوفر في المخزن. يجب توريده واستلامه في المخزن قبل صرفه لأي معدة.":"الرصيد غير كافٍ. الرصيد الحالي: "+before+" "+partUnit);
      after=before-quantity;
-     unitCostCurrency=String(partSnap.data().unitCostCurrency||"YER").toUpperCase();unitCost=Number(partSnap.data().unitCostYER??(unitCostCurrency==="YER"?partSnap.data().unitCost:0)??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
+     unitCostCurrency=String(partSnap.data().unitCostCurrency||"YER").toUpperCase();unitCost=Number(partSnap.data().unitCostYER||(unitCostCurrency==="YER"?partSnap.data().unitCost:0)||partSnap.data().costYER||partSnap.data().purchasePriceYER||0);
      if(unitCostCurrency!=="YER"||!Number.isFinite(unitCost)||unitCost<=0)throw new Error("عملة النظام YER فقط. حدّث تكلفة الصنف بالريال اليمني قبل الصرف.");
      totalCost=quantity*unitCost;fxRateToYER=unitCostCurrency==="YER"?1:Number(rateSettings[unitCostCurrency]||0);totalCostYER=fxRateToYER>0?totalCost*fxRateToYER:0;
      transaction.update(partRef,{quantity:after,balance:after,unit:partUnit,lastIssueTransactionId:txId,updatedAt:serverTimestamp()});
@@ -327,9 +327,9 @@ export default function App(){
     before=Number(partSnap.data().quantity??partSnap.data().balance??0);
     if(!Number.isFinite(before)||before<request.quantity)throw new Error("الرصيد غير كافٍ. الرصيد الحالي: "+before);
     after=before-request.quantity;
-    unitCostCurrency=String(partSnap.data().unitCostCurrency||"YER").toUpperCase();unitCost=Number(partSnap.data().unitCost??partSnap.data().unitCostYER??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
-    if(!["YER","SAR","USD"].includes(unitCostCurrency)||!Number.isFinite(unitCost)||unitCost<0)throw new Error("تكلفة أو عملة الوحدة المسجلة غير صحيحة.");
-    totalCost=request.quantity*unitCost;fxRateToYER=unitCostCurrency==="YER"?1:Number(rateSettings[unitCostCurrency]||0);totalCostYER=fxRateToYER>0?totalCost*fxRateToYER:0;
+    unitCostCurrency=String(partSnap.data().unitCostCurrency||"YER").toUpperCase();unitCost=Number(partSnap.data().unitCostYER||(unitCostCurrency==="YER"?partSnap.data().unitCost:0)||partSnap.data().costYER||partSnap.data().purchasePriceYER||0);
+    if(unitCostCurrency!=="YER"||!Number.isFinite(unitCost)||unitCost<=0)throw new Error("لا يمكن صرف الصنف قبل تسجيل تكلفة وحدته بالريال اليمني YER أكبر من صفر.");
+    totalCost=request.quantity*unitCost;fxRateToYER=1;totalCostYER=totalCost;
     moveSerial=Number(counterSnap.exists()?counterSnap.data().last||0:0)+1;
     transaction.set(counterRef,{prefix:"MOV",last:moveSerial,updatedAt:serverTimestamp()},{merge:true});
     transaction.update(partRef,{quantity:after,balance:after,unit:requestUnit,lastIssueTransactionId:txRef.id,updatedAt:serverTimestamp()});
