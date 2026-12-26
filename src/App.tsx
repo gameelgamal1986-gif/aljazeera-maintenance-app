@@ -162,6 +162,15 @@ export default function App(){
  const visibleNav=[...nav.filter(([label])=>(label!=="المستخدمون"&&label!=="الاعتمادات")||isAdmin),...(isAdmin?[[ "تصميم التطبيق", LayoutDashboard] as const]:[])];
  const canManageEquipment=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة"].includes(userRole);
  const canManageStock=["admin","delegatedAdmin","مدير مفوض","storekeeper","مدير عام","أمين المخزن"].includes(userRole);
+  useEffect(()=>{
+   if(!authorized||!canManageStock)return;
+   const defaults=[{id:"DEP-COOLING",name:"التبريد"},{id:"DEP-ELECTRICAL",name:"الكهرباء"},{id:"DEP-MECHANICAL",name:"الميكانيك"}];
+   const resolved=defaults.map(d=>warehouseDepartments.find(x=>x.name.trim()===d.name)||d);
+   const missingDepartments=resolved.filter(d=>!warehouseDepartments.some(x=>x.id===d.id||x.name.trim()===d.name));
+   if(missingDepartments.length){setWarehouseDepartments(v=>{const map=new Map(v.map(x=>[x.id,x]));missingDepartments.forEach(x=>map.set(x.id,{...x,active:true}));return [...map.values()]});missingDepartments.forEach(d=>void saveWarehouseRecord("warehouseDepartments",d.id,{name:d.name,active:true}));}
+   const defaultBranches=resolved.filter(d=>!warehouseBranches.some(b=>b.departmentId===d.id&&b.active!==false)).map(d=>({id:"BR-"+d.id,name:"المخزن الرئيسي",departmentId:d.id,active:true}));
+   if(defaultBranches.length){setWarehouseBranches(v=>[...v,...defaultBranches.filter(b=>!v.some(x=>x.id===b.id))]);defaultBranches.forEach(b=>void saveWarehouseRecord("warehouseBranches",b.id,{name:b.name,departmentId:b.departmentId,active:true}));}
+  },[authorized,canManageStock,warehouseDepartments,warehouseBranches]);
  const canUpdateTasks=isAdmin||["supervisor","maintenanceSupervisor","technician","مدير عام","مشرف الصيانة","فني"].includes(userRole);
  const canManageTasks=canManageEquipment;
  const counts=useMemo(()=>({equipment:store.equipment.length,tasks:store.tasks.length,done:store.tasks.filter(t=>t.status==="مكتملة").length,late:store.tasks.filter(t=>t.status==="متأخرة").length,low:store.parts.filter(p=>p.quantity<=p.min).length}),[store]);
