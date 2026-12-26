@@ -55,12 +55,12 @@ const isValidMaintenanceTaskTitle=(value:unknown)=>{
  if(title.length<3)return false;
  const normalized=title.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,"").trim();
  const uiLabels=new Set(["aj","الجزيرة","الرئيسية","dashboard","المعدات","equipment","مصروفات المعدات","equipment expenses","التقارير","reports","مركز التقارير والموازنة","power budget reports","المستخدمون","user management","متصل","غير متصل","تسجيل الخروج","logout","الإصدار الأولي","الإصدار المطور","maintenance management system","الصفحة الرئيسية","warehouse management","maintenance tasks","maintenance plans","work orders","company messages","خطط الصيانة","مهام الصيانة","أوامر الصيانة","الاعتمادات","central approvals","سجل الأعطال","unexpected fault log","ورديات المجمدات","freezer shift logs","العمل اليومي","daily work","محطة الطاقة الشمسية","solar power station","إدارة المخازن","المراسلات","الإعدادات","الإصدار"]);
- const tokens=normalized.split(/[\\s،,.:؛/|_\\-]+/).filter(Boolean);return ![...uiLabels].some(label=>label.includes(" ")?normalized.includes(label):tokens.includes(label));
+ const tokens=normalized.split(/[\\s،,.:؛/|_\\-]+/).filter(Boolean);return !uiLabels.has(normalized)&&!(tokens.length>0&&tokens.every(token=>uiLabels.has(token)));
 };
 const initial:Store = { equipment:[], tasks:[], parts:[], transactions:[] };
 const inferPartDepartment=(name:string)=>{
  const value=String(name||"").toLowerCase();
- if(/r22|r404|nh3|ammonia|أمونيا|فريون|غاز تبريد|refrigerant|compressor|ضاغط|solenoid|سلونايد|valve|صمام|condenser|مكثف تبريد|evaporator|مبخر|cooling|تبريد/.test(value))return "التبريد";
+ if(/r22|r404|nh3|ammonia|nitrogen|نتروجين|نيتروجين|أمونيا|فريون|غاز تبريد|refrigerant|compressor|ضاغط|solenoid|سلونايد|valve|صمام|condenser|مكثف تبريد|evaporator|مبخر|cooling|تبريد/.test(value))return "التبريد";
  if(/cable|wire|كابل|سلك|breaker|قاطع|fuse|فيوز|contactor|كونتاكتور|relay|ريليه|coil|كويل|ملف|motor|موتور|محرك|capacitor|مكثف كهربائي|sensor|حساس|lamp|لمبة|switch|مفتاح|كهرب/.test(value))return "الكهرباء";
  return "الميكانيك";
 };
