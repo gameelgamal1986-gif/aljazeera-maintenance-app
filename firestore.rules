@@ -207,5 +207,12 @@ service cloud.firestore {
       allow create, update: if canManageStock();
       allow delete: if isAdmin();
     }
+
+    // Administrative edit override: general and delegated managers may correct
+    // any existing company record without weakening technician/storekeeper roles.
+    // Deletion remains governed by each collection's explicit delete rule.
+    match /{document=**} {
+      allow update: if isAdmin();
+    }
   }
 }
