@@ -124,7 +124,7 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["منها الطاقة الشمسية","—","—",String(solarGenerated),"عداد الطاقة المنتجة من الطاقة الشمسية"],
  ["منها المولدات","—","—",String(generatorGenerated),"مولد الفولفو والكتربلر والكتربلر الكبير"]
  ]);
- const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(userRole);
+ const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"].includes(userRole);
  return <section className="panel">
  <div className="panel-head"><div><h2>مركز التقارير ومحطة القوى والموازنة</h2><p>تقارير زمنية مترابطة · حسابات عدادات تلقائية · متابعة التكاليف</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"حفظ محلي"}</span></div>
  <div className="backup-actions no-print"><button className={tab==="reports"?"primary":"secondary"} onClick={()=>setTab("reports")}>التقارير والطباعة</button><button className={tab==="power"?"primary":"secondary"} onClick={()=>setTab("power")}>محطة القوى والطاقة</button><button className={tab==="budget"?"primary":"secondary"} onClick={()=>setTab("budget")}>الموازنة السنوية</button></div>
