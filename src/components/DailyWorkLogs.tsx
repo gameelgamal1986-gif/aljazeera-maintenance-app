@@ -22,8 +22,8 @@ const fieldsFreezer=[
  ["capacity","Capacity (%)"],["current","Motor Current (A)"],["hours","Running Hours (h)"],["roomTemp","Freezing Room Temperature (°C)"]
 ] as const;
 const shifts=["08:00–16:00","16:00–00:00","00:00–08:00"];
-const canWrite=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","technician","مشرف الصيانة","فني"].includes(r);
-const canManage=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض"].includes(r);
+const canWrite=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","technician","مشرف الصيانة","فني","GeneralManager","generalManager","general_manager","general manager"].includes(r);
+const canManage=(r:string)=>["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"].includes(r);
 const today=()=>new Date().toISOString().slice(0,10);
 export default function DailyWorkLogs({equipment,userRole,userEmail,online}:Props){
  const [search,setSearch]=useState(""),[tab,setTab]=useState<"station"|"freezer3">("station");
