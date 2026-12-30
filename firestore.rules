@@ -17,7 +17,7 @@ service cloud.firestore {
       return activeUser() && userRole() in roles;
     }
     function isAdmin() {
-      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض"]);
+      return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "GeneralManager", "generalManager", "general_manager", "general manager"]);
     }
     function canManageMaintenance() {
       return hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
