@@ -17,7 +17,7 @@ function printReport(title:string,subtitle:string,rows:string[][],totals:string[
 export default function EquipmentExpensesCenter({equipment,expenses,setExpenses,parts,transactions,requests,online,userRole,userEmail}:Props){
  const [selected,setSelected]=useState("all"),[search,setSearch]=useState(""),[from,setFrom]=useState(new Date().getFullYear()+"-01-01"),[to,setTo]=useState(ymd()),[rates,setRates]=useState<Rates>(readRates),[showForm,setShowForm]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [draft,setDraft]=useState({equipmentId:"",description:"",category:"أخرى",amount:"",currency:"YER",date:ymd(),rate:"1"});
- const canEdit=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة"].includes(userRole);
+ const canEdit=["admin","delegatedAdmin","مدير مفوض","supervisor","maintenanceSupervisor","مدير عام","مشرف الصيانة","GeneralManager","generalManager","general_manager","general manager"].includes(userRole);
  const saveRates=(next:Rates)=>{setRates(next);localStorage.setItem(RATE_KEY,JSON.stringify(next))};
  const rateFor=(currency:string,explicit?:number)=>currency==="YER"?1:Number(explicit||rates[currency as keyof Rates]||0);
  const toYER=(amount:number,currency:string,explicit?:number)=>amount*rateFor(currency,explicit);
