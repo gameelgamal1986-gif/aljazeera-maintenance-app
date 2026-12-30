@@ -119,10 +119,16 @@ service cloud.firestore {
     }
     match /spareParts/{id} {
       allow read: if activeUser();
-      allow create: if canManageStock();
-      allow update: if canManageStock() || (canIssueStock()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["quantity", "balance", "lastIssueTransactionId", "updatedAt"])
-        && hasMatchingIssueAfter(id));
+      // Item identity, unit, minimum balance and old-YER unit price are admin-managed.
+      allow create: if isAdmin();
+      // Storekeepers may update stock balances and warehouse placement only.
+      // Direct issue transactions are separately validated and linked to their expense.
+      allow update: if isAdmin()
+        || (canManageStock()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["quantity", "balance", "updatedAt", "departmentId", "branchId"]))
+        || (canIssueStock()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["quantity", "balance", "lastIssueTransactionId", "updatedAt"])
+          && hasMatchingIssueAfter(id));
       allow delete: if isAdmin();
     }
     match /inventoryTransactions/{id} {
