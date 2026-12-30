@@ -5,7 +5,7 @@ import { MessageCircle, Send, RefreshCw, Search } from "lucide-react";
 
 type Contact={id:string;email:string;username:string;role:string;status:string};
 type Message={id:string;senderUid:string;recipientUid:string;senderName:string;recipientName:string;senderRole:string;recipientRole:string;text:string;participants:string[];createdAt?:any;readBy?:string[];kind?:"text"|"image"|"audio";category?:"ملاحظة"|"اقتراح"|"بلاغ";deliveryStatus?:"pending"|"sent"};
-const adminRoles=["admin","مدير عام","delegatedAdmin","مدير مفوض"], storeRoles=["storekeeper","أمين المخزن"];
+const adminRoles=["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"], storeRoles=["storekeeper","أمين المخزن"];
 const isAdminRole=(r:string)=>adminRoles.includes(r);
 const isStoreRole=(r:string)=>storeRoles.includes(r);
 const roleName=(r:string)=>isAdminRole(r)?"مدير النظام":isStoreRole(r)?"أمين المخزن":r;
