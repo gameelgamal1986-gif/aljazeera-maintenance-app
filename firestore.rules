@@ -224,7 +224,10 @@ service cloud.firestore {
     // any existing company record without weakening technician/storekeeper roles.
     // Deletion remains governed by each collection's explicit delete rule.
     match /{document=**} {
-      allow update: if isAdmin();
+      // Historical power-station snapshots are immutable, including for admins.
+      // Firestore combines matching allow rules with OR, so exclude this collection
+      // from the broad administrative update override as well.
+      allow update: if isAdmin() && !document.matches("powerStationMonthHistory/[^/]+");
     }
   }
 }
