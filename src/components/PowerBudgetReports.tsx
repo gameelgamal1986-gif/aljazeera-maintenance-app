@@ -81,10 +81,12 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  else if(remaining.length)setMessage("بعض التغييرات ما زالت في قائمة انتظار المزامنة.");
  }catch(e){console.warn("تعذر مزامنة سجل محطة القوى والموازنة",e)}})();return()=>{live=false}},[online]);
  const current=months.find(x=>x.month===month);
- const previous=months.filter(x=>x.month<month).sort((a,b)=>b.month.localeCompare(a.month))[0];
+ // الترحيل يكون من الشهر التقويمي السابق مباشرة فقط، مع عبور السنة (ديسمبر ← يناير).
+ const previousMonthKey=(()=>{const [y,m]=month.split("-").map(Number);if(!y||!m)return "";return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`})();
+ const previous=months.find(x=>x.month===previousMonthKey);
  const meters=useMemo(()=>{const saved=current?.meters||[];const savedById=new Map(saved.map(m=>[m.id,m]));const merged=[...baseMeters.map(m=>savedById.get(m.id)||m),...saved.filter(m=>!baseMeters.some(b=>b.id===m.id))];return merged.map(m=>{const priorEnd=previous?.meters.find(p=>p.id===m.id)?.end;return {...m,start:previous&&priorEnd!==undefined&&priorEnd!==""?priorEnd:m.start}})},[current,previous]);
  const updateMeter=(id:string,key:"start"|"end"|"price",value:string)=>{const next=meters.map(m=>m.id===id?{...m,[key]:value}:m);setMonths(old=>[...old.filter(x=>x.month!==month),{id:month,month,meters:next}].sort((a,b)=>a.month.localeCompare(b.month)))};
- const saveMonth=async()=>{const record:MonthRecord={id:month,month,meters:meters.map(m=>({...m,start:previous?.meters.find(p=>p.id===m.id)?.end||m.start})),updatedAt:new Date().toISOString(),updatedBy:userEmail} as MonthRecord;setMonths(old=>[...old.filter(x=>x.month!==month),record].sort((a,b)=>a.month.localeCompare(b.month)));queueWrite({kind:"month",id:month,data:record});if(online){try{await setDoc(doc(db,"powerStationMonths",month),{...record,updatedAt:serverTimestamp()},{merge:true});localStorage.setItem(PENDING,JSON.stringify(readPending().filter(x=>!(x.kind==="month"&&x.id===month))));setMessage("تم حفظ سجل الشهر ومزامنته.")}catch{setMessage("حُفظ محلياً وأضيف إلى قائمة انتظار المزامنة.")}}else setMessage("حُفظ سجل الشهر محلياً وسيزامن تلقائياً عند عودة الاتصال.")};
+ const saveMonth=async()=>{const record:MonthRecord={id:month,month,meters:meters.map(m=>{const priorEnd=previous?.meters.find(p=>p.id===m.id)?.end;return {...m,start:priorEnd!==undefined&&priorEnd!==""?priorEnd:m.start}}),updatedAt:new Date().toISOString(),updatedBy:userEmail} as MonthRecord;setMonths(old=>[...old.filter(x=>x.month!==month),record].sort((a,b)=>a.month.localeCompare(b.month)));queueWrite({kind:"month",id:month,data:record});if(online){try{await setDoc(doc(db,"powerStationMonths",month),{...record,updatedAt:serverTimestamp()},{merge:true});localStorage.setItem(PENDING,JSON.stringify(readPending().filter(x=>!(x.kind==="month"&&x.id===month))));setMessage("تم حفظ سجل الشهر ومزامنته.")}catch{setMessage("حُفظ محلياً وأضيف إلى قائمة انتظار المزامنة.")}}else setMessage("حُفظ سجل الشهر محلياً وسيزامن تلقائياً عند عودة الاتصال.")};
  const groups=["ديزل","طاقة كهربائية","طاقة شمسية","زمن تشغيل","خزانات"] as const;
  const visibleTx=transactions.filter(x=>dateOf(x.date)>=from&&dateOf(x.date)<=to);
  const visibleTasks=tasks.filter(x=>dateOf(x.due)>=from&&dateOf(x.due)<=to);
@@ -105,10 +107,10 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  const solarGenerated=meterValue("solar_energy");
  const generatorGenerated=productionMeters.filter(m=>m.id!=="solar_energy").reduce((s,m)=>s+meterValue(m.id),0);
  const gridImported=meterValue("grid");
- const printPowerStationReport=()=>printTable("تقرير محطة القوى الشهري",month,
- ["المجموعة","العداد","قراءة بداية الشهر","قراءة نهاية الشهر","الفرق المحسوب","الوحدة","سعر الوحدة","القيمة المحسوبة"],
+ const printPowerStationReport=()=>printTable("تقرير محطة القوى الشهري",`${month} · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
+ ["المجموعة","العداد","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الفرق المحسوب","الوحدة","سعر الوحدة","القيمة المحسوبة"],
  [
- ...meters.map(m=>[m.group,m.name,m.start||"—",m.end||"—",delta(m)===null?"—":String(delta(m)),m.unit,m.price||"—",String(Math.max(0,delta(m)||0)*Number(m.price||0))]),
+ ...meters.map(m=>[m.group,m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,delta(m)===null?"—":delta(m)!<0?"مراجعة تصفير/تغيير العداد":String(delta(m)),m.unit,m.price||"—",String(Math.max(0,delta(m)||0)*Number(m.price||0))]),
  ["ملخص","إجمالي الديزل","","",String(meters.filter(m=>m.group==="ديزل").reduce((s,m)=>s+meterValue(m.id),0)),"لتر","",""],
  ["ملخص","إجمالي الطاقة الكهربائية المسجلة","","",String(meters.filter(m=>m.group==="طاقة كهربائية").reduce((s,m)=>s+meterValue(m.id),0)),"kWh","",""],
  ["ملخص","إجمالي الطاقة الشمسية المنتجة","","",String(solarGenerated),"kWh","",""],
@@ -116,10 +118,10 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["ملخص","إجمالي الإنتاج (المولدات + الشمسية)","","",String(totalGenerated),"kWh","",""],
  ["ملخص","الكهرباء العمومية الواردة","","",String(gridImported),"kWh","",""]
  ]);
- const printEnergyProductionReport=()=>printTable("تقرير الطاقة المنتجة",month,
- ["مصدر الإنتاج","قراءة بداية الشهر","قراءة نهاية الشهر","الطاقة المنتجة (kWh)","ملاحظات"],
+ const printEnergyProductionReport=()=>printTable("تقرير الطاقة المنتجة",`${month} · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
+ ["مصدر الإنتاج","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الطاقة المنتجة (kWh)","ملاحظات"],
  [
- ...productionMeters.map(m=>[m.name,m.start||"—",m.end||"—",delta(m)===null?"—":String(delta(m)),"فرق قراءة العداد التراكمي"]),
+ ...productionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,delta(m)===null?"—":delta(m)!<0?"مراجعة العداد":String(delta(m)),"فرق قراءة العداد التراكمي"]),
  ["الإجمالي","—","—",String(totalGenerated),"إجمالي إنتاج المولدات والطاقة الشمسية"],
  ["منها الطاقة الشمسية","—","—",String(solarGenerated),"عداد الطاقة المنتجة من الطاقة الشمسية"],
  ["منها المولدات","—","—",String(generatorGenerated),"مولد الفولفو والكتربلر والكتربلر الكبير"]
