@@ -188,7 +188,8 @@ service cloud.firestore {
     match /powerStationMonthHistory/{snapshotId} {
       allow read: if activeUser();
       allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
-      allow update, delete: if false;
+      allow update: if activeUser() && request.resource.data == resource.data;
+      allow delete: if false;
     }
     match /powerStationMonths/{monthId} {
       allow read: if activeUser();
