@@ -111,12 +111,12 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["المجموعة","العداد","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الفرق المحسوب","الوحدة","سعر الوحدة","القيمة المحسوبة"],
  [
  ...meters.map(m=>[m.group,m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,delta(m)===null?"—":delta(m)!<0?"مراجعة تصفير/تغيير العداد":String(delta(m)),m.unit,m.price||"—",String(Math.max(0,delta(m)||0)*Number(m.price||0))]),
- ["ملخص","إجمالي الديزل","","",String(meters.filter(m=>m.group==="ديزل").reduce((s,m)=>s+meterValue(m.id),0)),"لتر","",""],
- ["ملخص","إجمالي الطاقة الكهربائية المسجلة","","",String(meters.filter(m=>m.group==="طاقة كهربائية").reduce((s,m)=>s+meterValue(m.id),0)),"kWh","",""],
- ["ملخص","إجمالي الطاقة الشمسية المنتجة","","",String(solarGenerated),"kWh","",""],
- ["ملخص","إجمالي الطاقة المنتجة من المولدات","","",String(generatorGenerated),"kWh","",""],
- ["ملخص","إجمالي الإنتاج (المولدات + الشمسية)","","",String(totalGenerated),"kWh","",""],
- ["ملخص","الكهرباء العمومية الواردة","","",String(gridImported),"kWh","",""]
+ ["ملخص","إجمالي الديزل","","","—",String(meters.filter(m=>m.group==="ديزل").reduce((s,m)=>s+meterValue(m.id),0)),"لتر","",""],
+ ["ملخص","إجمالي الطاقة الكهربائية المسجلة","","","—",String(meters.filter(m=>m.group==="طاقة كهربائية").reduce((s,m)=>s+meterValue(m.id),0)),"kWh","",""],
+ ["ملخص","إجمالي الطاقة الشمسية المنتجة","","","—",String(solarGenerated),"kWh","",""],
+ ["ملخص","إجمالي الطاقة المنتجة من المولدات","","","—",String(generatorGenerated),"kWh","",""],
+ ["ملخص","إجمالي الإنتاج (المولدات + الشمسية)","","","—",String(totalGenerated),"kWh","",""],
+ ["ملخص","الكهرباء العمومية الواردة","","","—",String(gridImported),"kWh","",""]
  ]);
  const printEnergyProductionReport=()=>printTable("تقرير الطاقة المنتجة",`${month} · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
  ["مصدر الإنتاج","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الطاقة المنتجة (kWh)","ملاحظات"],
