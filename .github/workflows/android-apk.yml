@@ -8,7 +8,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/power-station-linked-reports-2026]
     paths:
       - 'src/**'
       - 'package.json'
