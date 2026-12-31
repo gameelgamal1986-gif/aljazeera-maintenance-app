@@ -185,6 +185,12 @@ service cloud.firestore {
       allow update: if canManageMaintenance();
       allow delete: if isAdmin();
     }
+    match /powerStationMonthHistory/{snapshotId} {
+      allow read: if activeUser();
+      allow create: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
+      allow update: if activeUser() && request.resource.data == resource.data;
+      allow delete: if false;
+    }
     match /powerStationMonths/{monthId} {
       allow read: if activeUser();
       allow create, update: if hasRole(["admin", "مدير عام", "delegatedAdmin", "مدير مفوض", "supervisor", "maintenanceSupervisor", "مشرف الصيانة"]);
@@ -218,7 +224,10 @@ service cloud.firestore {
     // any existing company record without weakening technician/storekeeper roles.
     // Deletion remains governed by each collection's explicit delete rule.
     match /{document=**} {
-      allow update: if isAdmin();
+      // Historical power-station snapshots are immutable, including for admins.
+      // Firestore combines matching allow rules with OR, so exclude this collection
+      // from the broad administrative update override as well.
+      allow update: if isAdmin() && !document.matches("powerStationMonthHistory/[^/]+");
     }
   }
 }
