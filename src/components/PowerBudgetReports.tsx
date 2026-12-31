@@ -41,10 +41,10 @@ const read=<T,>(k:string, fallback:T):T=>{try{return JSON.parse(localStorage.get
 const delta=(m:Meter)=>{const a=Number(m.start),b=Number(m.end);if(m.start.trim()===""||m.end.trim()===""||!Number.isFinite(a)||!Number.isFinite(b))return null;return b-a};
 const dateOf=(x:any)=>typeof x==="string"?x:x?.toDate?x.toDate().toISOString().slice(0,10):"";
 const esc=(v:unknown)=>String(v??"—").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
-function printTable(title:string,subtitle:string,headers:string[],rows:string[][]){
+function printTable(title:string,subtitle:string,headers:string[],rows:string[][],orientation:"landscape"|"portrait"="landscape"){
  const w=window.open("","_blank","width=1100,height=800");if(!w){alert("اسمح بفتح نافذة الطباعة");return}
  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
- @page{size:A4 landscape;margin:27mm 12mm 22mm}
+ @page{size:A4 ${orientation};margin:${orientation==="landscape"?"27mm 12mm 22mm":"27mm 10mm 20mm"}}
  body{font-family:Tahoma,Arial,sans-serif;color:#15283a;font-size:11px}
  .head{position:fixed;top:-23mm;left:0;right:0;text-align:center;border-bottom:3px double #17415b;padding:0 0 7px}
  .head h1{font-size:16px;margin:2px}.head h2{font-size:12px;margin:3px}
@@ -129,7 +129,7 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["ملخص","الكهرباء العمومية الواردة","","","—",metricText(gridImported),"kWh","",""],
  ["ملخص","عدد أيام الشهر","","","—",String(monthDays),"يوم","",""],
  ["ملخص","إجمالي ساعات الشهر التقويمية","","","—",String(monthHours),"ساعة","",""]
- ]);
+ ],"landscape");
  const printEnergyProductionReport=()=>printTable("تقرير الطاقة الكهربائية المنتجة وتفاصيل استهلاكها",`${monthLabel} · ${month} · ${monthDays} يوم · ${monthHours} ساعة · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
  ["العداد / البيان","قراءة بداية الشهر","قراءة نهاية الشهر","المعادلة","الفارق / القيمة","الوحدة","ملاحظات"],
  [
@@ -142,7 +142,7 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["ساعات الشهر","—","—","—",String(monthHours),"ساعة","عدد الأيام × 24"],
  ["منها الطاقة الشمسية","—","—","—",metricText(solarGenerated),"kWh","عداد الطاقة المنتجة من الطاقة الشمسية"],
  ["منها المولدات","—","—","—",metricText(generatorGenerated),"kWh","مولد الفولفو والكتربلر والكتربلر الكبير"]
- ]);
+ ],"portrait");
  const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"].includes(userRole);
  return <section className="panel">
  <div className="panel-head"><div><h2>مركز التقارير ومحطة القوى والموازنة</h2><p>تقارير زمنية مترابطة · حسابات عدادات تلقائية · متابعة التكاليف</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"حفظ محلي"}</span></div>
