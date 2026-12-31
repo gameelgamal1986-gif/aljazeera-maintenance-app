@@ -134,14 +134,14 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  ["العداد / البيان","قراءة بداية الشهر","قراءة نهاية الشهر","المعادلة","الفارق / القيمة","الوحدة","ملاحظات"],
  [
  ...productionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),m.unit,"نفس فارق سجل محطة القوى"]),
- ["إنتاج إجمالي المولدات والطاقة الشمسية","—","—","—",String(totalGenerated),"kWh","مجموع فروق العدادات"],
+ ["إنتاج إجمالي المولدات والطاقة الشمسية","—","—","—",metricText(totalGenerated),"kWh","مجموع فروق العدادات"],
  ...dieselMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"لتر","نفس فارق سجل محطة القوى"]),
  ...runningHoursMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"ساعة","نفس فارق سجل محطة القوى"]),
  ...consumptionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"kWh","استهلاك حسب فارق العداد المسجل"]),
  ["عدد أيام الشهر","—","—","—",String(monthDays),"يوم","تقويم تلقائي"],
  ["ساعات الشهر","—","—","—",String(monthHours),"ساعة","عدد الأيام × 24"],
- ["منها الطاقة الشمسية","—","—","—",String(solarGenerated),"kWh","عداد الطاقة المنتجة من الطاقة الشمسية"],
- ["منها المولدات","—","—","—",String(generatorGenerated),"kWh","مولد الفولفو والكتربلر والكتربلر الكبير"]
+ ["منها الطاقة الشمسية","—","—","—",metricText(solarGenerated),"kWh","عداد الطاقة المنتجة من الطاقة الشمسية"],
+ ["منها المولدات","—","—","—",metricText(generatorGenerated),"kWh","مولد الفولفو والكتربلر والكتربلر الكبير"]
  ]);
  const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"].includes(userRole);
  return <section className="panel">
