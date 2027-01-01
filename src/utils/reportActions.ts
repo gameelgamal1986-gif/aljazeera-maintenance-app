@@ -37,3 +37,14 @@ export function attachReportActions(reportWindow:Window,title:string,orientation
  add("back-report","رجوع إلى التطبيق",()=>{try{reportWindow.opener?.focus()}catch{};try{reportWindow.close()}catch{};setTimeout(()=>{try{reportWindow.opener?.focus()}catch{};try{if(!reportWindow.closed)reportWindow.history.back()}catch{}},200)});
  doc.body.prepend(bar);
 }
+
+export function openElementReport(element:HTMLElement|null,title:string,orientation:"landscape"|"portrait"="landscape"){
+ if(!element){alert("تعذر تجهيز محتوى التقرير.");return}
+ const w=window.open("","_blank","width=1100,height=800");
+ if(!w){alert("اسمح بفتح النوافذ المنبثقة لعرض التقرير.");return}
+ const links=[...document.querySelectorAll('link[rel="stylesheet"]')].map(x=>(x as HTMLLinkElement).outerHTML).join("");
+ const styles=[...document.querySelectorAll("style")].map(x=>x.outerHTML).join("");
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${links}${styles}<style>@page{size:A4 ${orientation};margin:12mm}.no-print,.print-actions,.backup-actions{display:none!important}body{background:#fff!important;padding:12px!important}.panel{box-shadow:none!important;border:0!important;margin:0!important;max-width:none!important;width:100%!important}</style></head><body>${element.outerHTML}</body></html>`);
+ w.document.close();
+ attachReportActions(w,title,orientation);
+ }
