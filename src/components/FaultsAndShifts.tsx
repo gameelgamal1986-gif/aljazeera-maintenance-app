@@ -1,3 +1,4 @@
+import { openElementReport } from "../utils/reportActions";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
@@ -29,7 +30,7 @@ export default function FaultsAndShifts({equipment,userRole,userEmail,online}:Pr
  const recordOk=()=>{setError("");setBusy(false)};
  return <section className="panel">
   <div className="panel-head"><div><h3>سجلات التشغيل والأعطال</h3><p>تُحفظ محلياً وتُزامن مع Firebase عند توفر الاتصال</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"دون إنترنت"}</span></div>
-  <div className="print-actions"><button type="button" className="secondary no-print" onClick={()=>window.print()}>{tab==="faults"?"طباعة سجل الأعطال PDF":"طباعة سجل الورديات PDF"}</button><div className="backup-actions no-print"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div></div>
+  <div className="print-actions"><button type="button" className="secondary no-print" onClick={e=>openElementReport(e.currentTarget.closest(".panel") as HTMLElement|null,tab==="faults"?"سجل الأعطال":"سجل الورديات","landscape")}>{tab==="faults"?"طباعة سجل الأعطال PDF":"طباعة سجل الورديات PDF"}</button><div className="backup-actions no-print"><button type="button" className={tab==="faults"?"primary":"secondary"} onClick={()=>setTab("faults")}>سجل الأعطال المفاجئة ({faults.length})</button><button type="button" className={tab==="shifts"?"primary":"secondary"} onClick={()=>setTab("shifts")}>سجل ورديات المجمدات ({shifts.length})</button></div></div>
   {error&&<p className="login-error">{error}</p>}<label className="field no-print">بحث في السجلات<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث بالمعدة أو التاريخ أو الوصف أو الفني أو الملاحظات..."/></label>
   {tab==="faults"?<>
    <h3 className="section-title">تسجيل عطل مفاجئ</h3>
