@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { collection, deleteDoc, doc, getDocs, setDoc, serverTimestamp } from "firebase/firestore";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+// @ts-ignore html2pdf.js is consumed through its browser bundle API.
+import html2pdf from "html2pdf.js";
 import { db } from "../firebase";
 
 type Equipment={id:string;name:string;code:string};
@@ -42,6 +47,27 @@ const read=<T,>(k:string, fallback:T):T=>{try{return JSON.parse(localStorage.get
 const delta=(m:Meter)=>{const a=Number(m.start),b=Number(m.end);if(m.start.trim()===""||m.end.trim()===""||!Number.isFinite(a)||!Number.isFinite(b))return null;return b-a};
 const dateOf=(x:any)=>typeof x==="string"?x:x?.toDate?x.toDate().toISOString().slice(0,10):"";
 const esc=(v:unknown)=>String(v??"—").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
+const pdfBase64=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob)});
+async function exportReportPdf(reportWindow:Window,title:string,orientation:"landscape"|"portrait",share:boolean){
+ const toolbar=reportWindow.document.querySelector(".toolbar") as HTMLElement|null;
+ if(toolbar)toolbar.style.display="none";
+ try{
+  const fileName=(title.replace(/[^\\p{L}\\p{N}]+/gu,"-").replace(/^-|-$/g,"")||"Aljazeera-Report")+".pdf";
+  const blob:Blob=await html2pdf().set({margin:orientation==="landscape"?[12,10,12,10]:[12,9,12,9],filename:fileName,image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation}}).from(reportWindow.document.body).outputPdf("blob");
+  if(Capacitor.isNativePlatform()){
+   const data=await pdfBase64(blob);
+   const saved=await Filesystem.writeFile({path:fileName,data,directory:share?Directory.Cache:Directory.Documents,recursive:true});
+   if(share)await Share.share({title,text:title,files:[saved.uri]});
+   else alert("تم حفظ ملف PDF في مجلد مستندات التطبيق: "+fileName);
+  }else{
+   const url=URL.createObjectURL(blob);
+   if(share){const file=new File([blob],fileName,{type:"application/pdf"});if(navigator.canShare?.({files:[file]}))await navigator.share({title,files:[file]});else{const a=reportWindow.document.createElement("a");a.href=url;a.download=fileName;a.click();alert("المتصفح لا يدعم مشاركة الملفات مباشرة؛ تم تنزيل PDF لتتمكن من مشاركته.")}}
+   else{const a=reportWindow.document.createElement("a");a.href=url;a.download=fileName;a.click()}
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+ }catch(error){console.error("PDF export failed",error);alert("تعذر إنشاء ملف PDF أو مشاركته. يمكنك استخدام زر الطباعة وحفظ PDF.");}
+ finally{if(toolbar)toolbar.style.display="flex"}
+}
 function printTable(title:string,subtitle:string,headers:string[],rows:string[][],orientation:"landscape"|"portrait"="landscape"){
  const w=window.open("","_blank","width=1100,height=800");if(!w){alert("اسمح بفتح نافذة الطباعة");return}
  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
@@ -57,7 +83,7 @@ function printTable(title:string,subtitle:string,headers:string[],rows:string[][
  table{width:100%;border-collapse:collapse;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid;page-break-after:auto}
  th{background:#e8eff4;color:#173c55}td,th{border:1px solid #9aaab6;padding:7px;text-align:center}
  tbody tr:nth-child(even){background:#f6f8fa}.sign{display:flex;justify-content:space-around;margin-top:25px;page-break-inside:avoid}
- </style></head><body><div class="toolbar"><button onclick="window.print()">تنزيل PDF / طباعة</button><button onclick="window.close();setTimeout(()=>{if(!window.closed)history.back()},150)">رجوع إلى التطبيق</button></div><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div><script>window.onload=()=>window.print()</script></body></html>`);w.document.close()
+ </style></head><body><div class="toolbar"><button id="downloadPdf">تنزيل PDF</button><button id="sharePdf">مشاركة PDF</button><button id="printPdf">طباعة</button><button id="backToApp">رجوع إلى التطبيق</button></div><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div></body></html>`);w.document.close();w.document.getElementById("downloadPdf")?.addEventListener("click",()=>void exportReportPdf(w,title,orientation,false));w.document.getElementById("sharePdf")?.addEventListener("click",()=>void exportReportPdf(w,title,orientation,true));w.document.getElementById("printPdf")?.addEventListener("click",()=>w.print());w.document.getElementById("backToApp")?.addEventListener("click",()=>{w.close();setTimeout(()=>{if(!w.closed)w.history.back()},150)})
 }
 export default function PowerBudgetReports({equipment,tasks,parts,transactions,expenses,online,userRole,userEmail}:Props){
  const [tab,setTab]=useState<"reports"|"power"|"budget">("reports");
