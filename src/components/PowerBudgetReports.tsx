@@ -159,49 +159,54 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  const consumptionMeters=meters.filter(m=>["factory","arabia","admin"].includes(m.id));
  const exportPowerBackup=async()=>{if(busy)return;setBusy(true);try{let allMonths=months,allHistory=history,allBudgets=budgets,allSolar=solarLogs,cloudIncluded=false;if(online){try{const [m,h,b,s]=await Promise.all([getDocs(collection(db,"powerStationMonths")),getDocs(collection(db,"powerStationMonthHistory")),getDocs(collection(db,"annualBudgets")),getDocs(collection(db,"solarStationLogs"))]);const merge=(local:any[],docs:any[])=>{const map=new Map(local.map(x=>[String(x.id),x]));docs.forEach(d=>map.set(d.id,{...d.data(),id:d.id}));return [...map.values()]};allMonths=merge(months,m.docs) as MonthRecord[];allHistory=merge(history,h.docs) as MonthArchive[];allBudgets=merge(budgets,b.docs) as BudgetLine[];allSolar=merge(solarLogs,s.docs);cloudIncluded=true;setMonths(allMonths);setHistory(allHistory);setBudgets(allBudgets);setSolarLogs(allSolar)}catch(error){console.warn("تعذر تحميل كل السجلات السحابية قبل النسخ الاحتياطي",error)}}const payload={application:"Aljazeera Maintenance",backupType:"power-budget-complete",schemaVersion:1,exportedAt:new Date().toISOString(),cloudIncluded,months:allMonths,monthHistory:allHistory,annualBudgets:allBudgets,solarStationLogs:allSolar};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});const fileName="Aljazeera-Power-Backup-"+new Date().toISOString().slice(0,10)+".json";if(Capacitor.isNativePlatform()){const data=await pdfBase64(blob);const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Documents,recursive:true});await Share.share({title:"نسخة احتياطية لسجلات محطة القوى",text:"نسخة احتياطية تشمل الشهور والأرشيف والموازنة وسجلات الطاقة الشمسية.",files:[saved.uri]})}else{const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}setMessage("تم تجهيز نسخة احتياطية تضم "+allMonths.length+" سجلات شهرية و"+allHistory.length+" نسخة أرشيفية و"+allSolar.length+" سجل طاقة شمسية و"+allBudgets.length+" بند موازنة."+(cloudIncluded?" وتم تحديثها من السحابة.":" تنبيه: تعذر تأكيد اكتمال بيانات السحابة؛ النسخة تشمل البيانات المتاحة محلياً."))}catch(error){console.error("Power backup export failed",error);setMessage("تعذر إنشاء النسخة الاحتياطية. لم يتم حذف أو تعديل أي سجل.")}finally{setBusy(false)}};
  const printPowerStationReport=()=>{
-  const hours=(id:string)=>Math.max(0,meterValue(id)??0);
-  const energy=(id:string)=>meterValue(id);
   const capacity:Record<string,number>={gen_volvo:320,gen_cat:300,gen_cat_big:486};
+  const n=(v:number|null,d=0)=>v===null?"—":v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const pct=(v:number|null)=>v===null?"—":n(v,1)+"%";
   const generators=[
    {id:"gen_volvo",name:"الفولفو",hoursId:"hours_volvo",dieselId:"diesel_volvo"},
    {id:"gen_cat",name:"الكتربلر",hoursId:"hours_cat",dieselId:"diesel_cat"},
    {id:"gen_cat_big",name:"الكتربلر الكبير",hoursId:"hours_cat_big",dieselId:"diesel_cat_big"}
   ].map(g=>{
-   const kw=capacity[g.id],run=hours(g.hoursId),actual=energy(g.id),fuel=energy(g.dieselId);
-   const monthExpected=kw*monthHours,operatingExpected=kw*run,offHours=Math.max(0,monthHours-run);
-   const lost=kw*offHours,load=operatingExpected>0&&actual!==null&&actual>=0?actual/operatingExpected*100:0;
-   const fuelRate=actual!==null&&actual>0&&fuel!==null&&fuel>=0?fuel/actual:0;
-   return { ...g,kw,run,actual:actual!==null&&actual>=0?actual:0,fuel:fuel!==null&&fuel>=0?fuel:0,monthExpected,operatingExpected,offHours,lost,load,fuelRate,lossPct:monthExpected?lost/monthExpected*100:0 };
+   const kw=capacity[g.id],runRaw=meterValue(g.hoursId),actualRaw=energy(g.id),fuelRaw=energy(g.dieselId);
+   const run=runRaw!==null&&runRaw>=0?runRaw:null,actual=actualRaw!==null&&actualRaw>=0?actualRaw:null,fuel=fuelRaw!==null&&fuelRaw>=0?fuelRaw:null;
+   const monthExpected=kw*monthHours,operatingExpected=run===null?null:kw*run,offHours=run===null?null:Math.max(0,monthHours-run);
+   const lost=offHours===null?null:kw*offHours,load=operatingExpected!==null&&operatingExpected>0&&actual!==null?actual/operatingExpected*100:null;
+   const fuelRate=actual!==null&&actual>0&&fuel!==null?fuel/actual:null;
+   return {...g,kw,run,actual,fuel,monthExpected,operatingExpected,offHours,lost,load,fuelRate,lossPct:lost===null?null:monthExpected?lost/monthExpected*100:0};
   });
-  const sum=(key:"kw"|"run"|"actual"|"fuel"|"monthExpected"|"operatingExpected"|"offHours"|"lost")=>generators.reduce((n,g)=>n+g[key],0);
-  const solar=solarGenerated!==null&&solarGenerated>=0?solarGenerated:0;
-  const totalProduced=sum("actual")+solar;
-  const n=(v:number,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-  const pct=(v:number)=>n(v,1)+"%";
+  const sumKnown=(key:"actual"|"run"|"fuel"|"operatingExpected"|"offHours"|"lost")=>{
+   const values=generators.map(g=>g[key]);return values.some(v=>v===null)?null:values.reduce<number>((s,v)=>s+(v??0),0);
+  };
+  const solar=solarGenerated!==null&&solarGenerated>=0?solarGenerated:null;
+  const generatorTotal=sumKnown("actual"),totalProduced=solar===null||generatorTotal===null?null:solar+generatorTotal;
+  const totalOperating=sumKnown("operatingExpected"),totalRun=sumKnown("run"),totalFuel=sumKnown("fuel"),totalOff=sumKnown("offHours"),totalLost=sumKnown("lost");
+  const totalLoad=totalOperating!==null&&totalOperating>0&&generatorTotal!==null?generatorTotal/totalOperating*100:null;
+  const totalFuelRate=generatorTotal!==null&&generatorTotal>0&&totalFuel!==null?totalFuel/generatorTotal:null;
   const headers=["رقم المولد","القدرة التصميمية<br>KW","الطاقة المتوقعة<br>شهر كامل<br>KWh","الطاقة المنتجة فعلياً<br>KWh","زمن التشغيل الفعلي<br>hrs","المتوقع حسب التشغيل<br>KWh","التحميل الشهري<br>%","استهلاك الديزل<br>Ltr","الديزل لكل كيلووات<br>Ltr/KWh","زيت إضافة<br>Ltr","زيت تغيير<br>Ltr","الزيت لكل كيلووات<br>Ltr/KWh","ساعات عدم التشغيل<br>hrs","الطاقة الضائعة<br>KWh","نسبة الطاقة الضائعة<br>%"];
   const rows=generators.map(g=>[g.name,n(g.kw),n(g.monthExpected),n(g.actual),n(g.run),n(g.operatingExpected),pct(g.load),n(g.fuel),n(g.fuelRate,3),"—","—","—",n(g.offHours),n(g.lost),pct(g.lossPct)]);
-  rows.push(["Total",n(sum("kw")),n(sum("monthExpected")),n(sum("actual")),n(sum("run")),n(sum("operatingExpected")),pct(sum("operatingExpected")?sum("actual")/sum("operatingExpected")*100:0),n(sum("fuel")),n(sum("actual")?sum("fuel")/sum("actual"):0,3),"—","—","—",n(sum("offHours")),n(sum("lost")),pct(sum("monthExpected")?sum("lost")/sum("monthExpected")*100:0)]);
+  rows.push(["Total",n(1106),n(1106*monthHours),n(generatorTotal),n(totalRun),n(totalOperating),pct(totalLoad),n(totalFuel),n(totalFuelRate,3),"—","—","—",n(totalOff),n(totalLost),pct(totalLost===null?null:(1106*monthHours?totalLost/(1106*monthHours)*100:0))]);
   const summary=[
-   ["الطاقة الشمسية",n(solar)+" kWh","إجمالي الطاقة المنتجة",n(totalProduced)+" kWh"],
-   ["كهرباء مشتراة",n(gridImported!==null&&gridImported>0?gridImported:0)+" kWh","منها المولدات",n(sum("actual"))+" kWh"]
+   ["الطاقة الشمسية",solar===null?"مراجعة العداد":n(solar)+" kWh","إجمالي الطاقة المنتجة",totalProduced===null?"غير مكتمل / مراجعة العدادات":n(totalProduced)+" kWh"],
+   ["كهرباء مشتراة",gridImported===null?"مراجعة العداد":n(gridImported)+" kWh","منها المولدات",generatorTotal===null?"غير مكتمل / مراجعة العدادات":n(generatorTotal)+" kWh"]
   ];
   const subtitle="Month: "+monthLabel+"  |  No. of Hours / Per Month: "+monthHours;
   printTable("تقرير محطة القوى الشهري",subtitle,headers,rows,"landscape",summary);
  };
  const printEnergyProductionReport=()=>{
-  const safeSolar=solarGenerated!==null&&solarGenerated>=0?solarGenerated:0;
-  const safeGenerators=productionMeters.filter(m=>m.id!=="solar_energy").reduce((sum,m)=>{const value=delta(m);return sum+(value!==null&&value>=0?value:0)},0);
-  const safeTotal=safeSolar+safeGenerators;
+  const solarValue=solarGenerated!==null&&solarGenerated>=0?solarGenerated:null;
+  const generatorValue=generatorGenerated!==null&&generatorGenerated>=0?generatorGenerated:null;
+  const totalValue=totalGenerated!==null&&totalGenerated>=0?totalGenerated:null;
   const energyRows=productionMeters.map(m=>{
    const value=delta(m),valid=value!==null&&value>=0;
    return [m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,valid?value.toLocaleString("en-US"):"مراجعة العداد",value!==null&&value<0?"فرق سالب؛ مراجعة قراءة العداد":"فرق قراءة العداد التراكمي"];
   });
-  energyRows.push(["الإجمالي","—","—","—",safeTotal.toLocaleString("en-US"),"إجمالي إنتاج المولدات والطاقة الشمسية"]);
-  energyRows.push(["منها الطاقة الشمسية","—","—","—",safeSolar.toLocaleString("en-US"),"عداد الطاقة المنتجة من الطاقة الشمسية"]);
-  energyRows.push(["منها المولدات","—","—","—",safeGenerators.toLocaleString("en-US"),"مولد الفولفو والكتربلر والكتربلر الكبير"]);
-  printTable("تقرير الطاقة المنتجة",`${month} · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
-   ["مصدر الإنتاج","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الطاقة المنتجة (kWh)","ملاحظات"],energyRows,"portrait");
+  const display=(v:number|null)=>v===null?"غير مكتمل / مراجعة العدادات":v.toLocaleString("en-US");
+  energyRows.push(["الإجمالي","—","—","—",display(totalValue),"إجمالي إنتاج المولدات والطاقة الشمسية"]);
+  energyRows.push(["منها الطاقة الشمسية","—","—","—",display(solarValue),"عداد الطاقة المنتجة من الطاقة الشمسية"]);
+  energyRows.push(["منها المولدات","—","—","—",display(generatorValue),"مولد الفولفو والكتربلر والكتربلر الكبير"]);
+  printTable("تقرير الطاقة المنتجة",`${month} · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,["مصدر الإنتاج","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الطاقة المنتجة (kWh)","ملاحظات"],energyRows,"landscape");
  };
+
  const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"].includes(userRole);
  return <section className="panel">
  <div className="panel-head"><div><h2>مركز التقارير ومحطة القوى والموازنة</h2><p>تقارير زمنية مترابطة · حسابات عدادات تلقائية · متابعة التكاليف</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"حفظ محلي"}</span></div>
