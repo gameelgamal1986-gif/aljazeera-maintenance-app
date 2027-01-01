@@ -47,3 +47,10 @@ npx cap sync android
 - إدارة الخطط تتضمن الإنشاء والعرض والجدولة الدورية؛ تحرير الخطة القديمة وحذفها يحتاجان استكمالاً لاحقاً.
 - العناوين الأساسية ثنائية اللغة، لكن ترجمة كل الحقول والرسائل ليست مكتملة بعد.
 - ملف APK الناتج من GitHub Actions هو Debug APK؛ إصدار الإنتاج الموقّع يحتاج مفتاح توقيع خاص بالشركة.
+
+
+## Recent maintenance workflow updates
+- Maintenance execution reports now close their task automatically after the technician records the completed checklist and notes.
+- Preventive plan cycles are scheduled from the actual completion date.
+- The legacy central approvals screen is removed from the app navigation; historical records are retained.
+- Solar station shift logs are included in power-period summaries and daily work print reports.
