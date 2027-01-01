@@ -188,19 +188,20 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
   const subtitle="Month: "+monthLabel+"  |  No. of Hours / Per Month: "+monthHours;
   printTable("تقرير محطة القوى الشهري",subtitle,headers,rows,"landscape",summary);
  };
- const printEnergyProductionReport=()=>printTable("تقرير الطاقة الكهربائية المنتجة وتفاصيل استهلاكها",`${monthLabel} · ${month} · ${monthDays} يوم · ${monthHours} ساعة · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
- ["العداد / البيان","قراءة بداية الشهر","قراءة نهاية الشهر","المعادلة","الفارق / القيمة","الوحدة","ملاحظات"],
- [
- ...productionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),m.unit,delta(m)!<0?"القراءة النهائية أقل من البداية — مراجعة العداد":"نفس فارق سجل محطة القوى"]),
- ["إنتاج إجمالي المولدات والطاقة الشمسية","—","—","—",metricText(totalGenerated),"kWh","مجموع فروق العدادات"],
- ...dieselMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"لتر","نفس فارق سجل محطة القوى"]),
- ...runningHoursMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"ساعة",delta(m)===null?"أدخل القراءتين لحساب الفرق":delta(m)!<0?"الفرق محسوب تلقائياً بالسالب — راجع تصفير/استبدال العداد":"نفس فارق سجل محطة القوى"]),
- ...consumptionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"kWh","استهلاك حسب فارق العداد المسجل"]),
- ["عدد أيام الشهر","—","—","—",String(monthDays),"يوم","تقويم تلقائي"],
- ["ساعات الشهر","—","—","—",String(monthHours),"ساعة","عدد الأيام × 24"],
- ["منها الطاقة الشمسية","—","—","—",metricText(solarGenerated),"kWh","عداد الطاقة المنتجة من الطاقة الشمسية"],
- ["منها المولدات","—","—","—",metricText(generatorGenerated),"kWh","مولد الفولفو والكتربلر والكتربلر الكبير"]
- ],"portrait");
+ const printEnergyProductionReport=()=>{
+  const safeSolar=solarGenerated!==null&&solarGenerated>=0?solarGenerated:0;
+  const safeGenerators=productionMeters.filter(m=>m.id!=="solar_energy").reduce((sum,m)=>{const value=delta(m);return sum+(value!==null&&value>=0?value:0)},0);
+  const safeTotal=safeSolar+safeGenerators;
+  const energyRows=productionMeters.map(m=>{
+   const value=delta(m),valid=value!==null&&value>=0;
+   return [m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,valid?value.toLocaleString("en-US"):"مراجعة العداد",value!==null&&value<0?"فرق سالب؛ مراجعة قراءة العداد":"فرق قراءة العداد التراكمي"];
+  });
+  energyRows.push(["الإجمالي","—","—","—",safeTotal.toLocaleString("en-US"),"إجمالي إنتاج المولدات والطاقة الشمسية"]);
+  energyRows.push(["منها الطاقة الشمسية","—","—","—",safeSolar.toLocaleString("en-US"),"عداد الطاقة المنتجة من الطاقة الشمسية"]);
+  energyRows.push(["منها المولدات","—","—","—",safeGenerators.toLocaleString("en-US"),"مولد الفولفو والكتربلر والكتربلر الكبير"]);
+  printTable("تقرير الطاقة المنتجة",`${month} · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
+   ["مصدر الإنتاج","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الطاقة المنتجة (kWh)","ملاحظات"],energyRows,"portrait");
+ };
  const roleCanManage=["admin","مدير عام","delegatedAdmin","مدير مفوض","GeneralManager","generalManager","general_manager","general manager"].includes(userRole);
  return <section className="panel">
  <div className="panel-head"><div><h2>مركز التقارير ومحطة القوى والموازنة</h2><p>تقارير زمنية مترابطة · حسابات عدادات تلقائية · متابعة التكاليف</p></div><span className={online?"status good":"status warn"}>{online?"متصل":"حفظ محلي"}</span></div>
