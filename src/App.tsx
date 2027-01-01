@@ -199,16 +199,20 @@ export default function App(){
      before=Number(partSnap.data().quantity??partSnap.data().balance??0);
      if(!Number.isFinite(before)||before<quantity)throw new Error("الرصيد غير كافٍ. الرصيد الحالي: "+before+" "+part.unit);
      after=before-quantity;
-     unitCost=Number(partSnap.data().unitCostYER??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
-     if(!Number.isFinite(unitCost)||unitCost<0)throw new Error("تكلفة الوحدة المسجلة غير صحيحة؛ صحح سعر الصنف قبل الصرف.");
+     const currency=(["YER","SAR","USD"].includes(String(partSnap.data().unitCurrency||""))?String(partSnap.data().unitCurrency):"YER");
+     const fxRate=currency==="YER"?1:Number(partSnap.data().fxRateToYER||1);
+     const originalUnitCost=Number(partSnap.data().unitCost??partSnap.data().unitCostYER??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
+     if(!Number.isFinite(originalUnitCost)||originalUnitCost<0||!Number.isFinite(fxRate)||fxRate<=0)throw new Error("سعر الصنف أو سعر صرفه غير صحيح؛ صحح بياناته قبل الصرف.");
+     unitCost=originalUnitCost*fxRate;
      totalCost=quantity*unitCost;
+     const originalTotal=quantity*originalUnitCost;
      transaction.update(partRef,{quantity:after,balance:after,lastIssueTransactionId:txId,updatedAt:serverTimestamp()});
-     transaction.set(txRef,{id:txId,serialNumber,partId:part.id,partName:part.name,partCode:part.code,type:"صرف",quantity,before,after,by:userEmail,issuedByUid:currentUser.uid,equipmentId:equipment.id,equipmentName:equipment.name,unitCostYER:unitCost,totalCostYER:totalCost,note:stockPickerNote.trim(),date:new Date().toISOString(),createdAt:serverTimestamp()});
-     transaction.set(expenseRef,{id:expenseId,equipmentId:equipment.id,equipmentName:equipment.name,description:"صرف قطع غيار: "+part.name+" ("+part.code+") × "+quantity+(stockPickerNote.trim()?" - "+stockPickerNote.trim():""),amount:totalCost,currency:"YER",date:new Date().toISOString().slice(0,10),by:userEmail,sourceTransactionId:txId,partId:part.id,partCode:part.code,quantity,unitPrice:unitCost,category:"صرف مخزني",createdAt:serverTimestamp()});
+     transaction.set(txRef,{id:txId,serialNumber,partId:part.id,partName:part.name,partCode:part.code,type:"صرف",quantity,before,after,by:userEmail,issuedByUid:currentUser.uid,equipmentId:equipment.id,equipmentName:equipment.name,unitCostYER:unitCost,totalCostYER:totalCost,unitCost:originalUnitCost,totalCost:originalTotal,currency,fxRateToYER:fxRate,note:stockPickerNote.trim(),date:new Date().toISOString(),createdAt:serverTimestamp()});
+     transaction.set(expenseRef,{id:expenseId,equipmentId:equipment.id,equipmentName:equipment.name,description:"صرف قطع غيار: "+part.name+" ("+part.code+") × "+quantity+(stockPickerNote.trim()?" - "+stockPickerNote.trim():""),amount:originalTotal,currency,fxRateToYER:fxRate,amountYER:totalCost,date:new Date().toISOString().slice(0,10),by:userEmail,sourceTransactionId:txId,partId:part.id,partCode:part.code,quantity,unitPrice:originalUnitCost,category:"صرف مخزني",createdAt:serverTimestamp()});
     });
-    const movement:InventoryTransaction={id:txId,partId:part.id,partName:part.name,type:"صرف",quantity,before,after,by:userEmail,date:new Date().toISOString(),equipmentId:equipment.id,equipmentName:equipment.name,unitCostYER:unitCost,totalCostYER:totalCost};
+    const movement:InventoryTransaction={id:txId,partId:part.id,partName:part.name,type:"صرف",quantity,before,after,by:userEmail,date:new Date().toISOString(),equipmentId:equipment.id,equipmentName:equipment.name,unitCostYER:unitCost,totalCostYER:totalCost,unitCost:originalUnitCost,totalCost:originalTotal,currency,fxRateToYER:fxRate} as InventoryTransaction;
     setStore(v=>({...v,parts:v.parts.map(x=>x.id===part.id?{...x,quantity:after}:x),transactions:[movement,...v.transactions.filter(x=>x.id!==txId)]}));
-    setExpenses(v=>[{id:expenseId,equipmentId:equipment.id,equipmentName:equipment.name,description:"صرف قطع غيار: "+part.name+" ("+part.code+") × "+quantity+(stockPickerNote.trim()?" - "+stockPickerNote.trim():""),amount:totalCost,currency:"YER",date:new Date().toISOString().slice(0,10),by:userEmail,sourceTransactionId:txId,partId:part.id,partCode:part.code,quantity,unitPrice:unitCost,category:"صرف مخزني"},...v.filter(x=>x.id!==expenseId)]);
+    setExpenses(v=>[{id:expenseId,equipmentId:equipment.id,equipmentName:equipment.name,description:"صرف قطع غيار: "+part.name+" ("+part.code+") × "+quantity+(stockPickerNote.trim()?" - "+stockPickerNote.trim():""),amount:originalTotal,currency,fxRateToYER:fxRate,amountYER:totalCost,date:new Date().toISOString().slice(0,10),by:userEmail,sourceTransactionId:txId,partId:part.id,partCode:part.code,quantity,unitPrice:originalUnitCost,category:"صرف مخزني"},...v.filter(x=>x.id!==expenseId)]);
     recordAudit("صرف مباشر من المخزن",part.code,quantity+" "+part.unit+" إلى "+equipment.name+"؛ التكلفة "+totalCost+" YER");
     alert("تم الصرف بنجاح. خُصم "+quantity+" "+part.unit+" من الرصيد، وسُجلت حركة المخزن"+(totalCost>0?" وأضيفت تكلفة "+totalCost.toLocaleString("en-US")+" ريال إلى مصروفات المعدة.":" وسُجلت حركة الصرف في مصروفات المعدة بقيمة صفر لعدم تسجيل تكلفة للصنف.")+" الرصيد المتبقي: "+after+".");
    }else{
