@@ -54,3 +54,5 @@ npx cap sync android
 - Preventive plan cycles are scheduled from the actual completion date.
 - The legacy central approvals screen is removed from the app navigation; historical records are retained.
 - Solar station shift logs are included in power-period summaries and daily work print reports.
+
+- Build verification is required before distributing updated Android packages.
