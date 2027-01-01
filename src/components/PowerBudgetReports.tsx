@@ -179,8 +179,8 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
   const n=(v:number,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
   const pct=(v:number)=>n(v,1)+"%";
   const headers=["رقم المولد","القدرة التصميمية<br>KW","الطاقة المتوقعة<br>شهر كامل<br>KWh","الطاقة المنتجة فعلياً<br>KWh","زمن التشغيل الفعلي<br>hrs","المتوقع حسب التشغيل<br>KWh","التحميل الشهري<br>%","استهلاك الديزل<br>Ltr","الديزل لكل كيلووات<br>Ltr/KWh","زيت إضافة<br>Ltr","زيت تغيير<br>Ltr","الزيت لكل كيلووات<br>Ltr/KWh","ساعات عدم التشغيل<br>hrs","الطاقة الضائعة<br>KWh","نسبة الطاقة الضائعة<br>%"];
-  const rows=generators.map(g=>[g.name,n(g.kw),n(g.monthExpected),n(g.actual),n(g.run),n(g.operatingExpected),pct(g.load),n(g.fuel),n(g.fuelRate,3),"0","0","0",n(g.offHours),n(g.lost),pct(g.lossPct)]);
-  rows.push(["Total",n(sum("kw")),n(sum("monthExpected")),n(sum("actual")),n(sum("run")),n(sum("operatingExpected")),pct(sum("operatingExpected")?sum("actual")/sum("operatingExpected")*100:0),n(sum("fuel")),n(sum("actual")?sum("fuel")/sum("actual"):0,3),"0","0","0",n(sum("offHours")),n(sum("lost")),pct(sum("monthExpected")?sum("lost")/sum("monthExpected")*100:0)]);
+  const rows=generators.map(g=>[g.name,n(g.kw),n(g.monthExpected),n(g.actual),n(g.run),n(g.operatingExpected),pct(g.load),n(g.fuel),n(g.fuelRate,3),"—","—","—",n(g.offHours),n(g.lost),pct(g.lossPct)]);
+  rows.push(["Total",n(sum("kw")),n(sum("monthExpected")),n(sum("actual")),n(sum("run")),n(sum("operatingExpected")),pct(sum("operatingExpected")?sum("actual")/sum("operatingExpected")*100:0),n(sum("fuel")),n(sum("actual")?sum("fuel")/sum("actual"):0,3),"—","—","—",n(sum("offHours")),n(sum("lost")),pct(sum("monthExpected")?sum("lost")/sum("monthExpected")*100:0)]);
   const summary=[
    ["الطاقة الشمسية",n(solar)+" kWh","إجمالي الطاقة المنتجة",n(totalProduced)+" kWh"],
    ["كهرباء مشتراة",n(gridImported!==null&&gridImported>0?gridImported:0)+" kWh","منها المولدات",n(sum("actual"))+" kWh"]
