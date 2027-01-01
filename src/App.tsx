@@ -201,7 +201,7 @@ export default function App(){
      after=before-quantity;
      currency=(["YER","SAR","USD"].includes(String(partSnap.data().unitCurrency||""))?String(partSnap.data().unitCurrency):"YER");
      fxRate=currency==="YER"?1:Number(partSnap.data().fxRateToYER||1);
-     originalUnitCost=Number(partSnap.data().unitCost??partSnap.data().unitCostYER??partSnap.data.costYER??partSnap.data.purchasePriceYER??0);
+     originalUnitCost=Number(partSnap.data().unitCost??partSnap.data().unitCostYER??partSnap.data().costYER??partSnap.data().purchasePriceYER??0);
      if(!Number.isFinite(originalUnitCost)||originalUnitCost<0||!Number.isFinite(fxRate)||fxRate<=0)throw new Error("سعر الصنف أو سعر صرفه غير صحيح؛ صحح بياناته قبل الصرف.");
      unitCost=originalUnitCost*fxRate;
      totalCost=quantity*unitCost;
