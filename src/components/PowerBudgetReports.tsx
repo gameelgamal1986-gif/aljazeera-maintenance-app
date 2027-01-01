@@ -68,7 +68,7 @@ async function exportReportPdf(reportWindow:Window,title:string,orientation:"lan
  }catch(error){console.error("PDF export failed",error);alert("تعذر إنشاء ملف PDF أو مشاركته. يمكنك استخدام زر الطباعة وحفظ PDF.");}
  finally{if(toolbar)toolbar.style.display="flex"}
 }
-function printTable(title:string,subtitle:string,headers:string[],rows:string[][],orientation:"landscape"|"portrait"="landscape"){
+function printTable(title:string,subtitle:string,headers:string[],rows:string[][],orientation:"landscape"|"portrait"="landscape",summary?:string[][]){
  const w=window.open("","_blank","width=1100,height=800");if(!w){alert("اسمح بفتح نافذة الطباعة");return}
  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
  @page{size:A4 ${orientation};margin:${orientation==="landscape"?"27mm 12mm 22mm":"27mm 10mm 20mm"}}
@@ -82,8 +82,8 @@ function printTable(title:string,subtitle:string,headers:string[],rows:string[][
  h3{text-align:center;margin:8px 0 4px;font-size:17px}.sub{text-align:center;color:#526579;margin-bottom:12px}
  table{width:100%;border-collapse:collapse;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid;page-break-after:auto}
  th{background:#e8eff4;color:#173c55}td,th{border:1px solid #9aaab6;padding:7px;text-align:center}
- tbody tr:nth-child(even){background:#f6f8fa}.sign{display:flex;justify-content:space-around;margin-top:25px;page-break-inside:avoid}
- </style></head><body><div class="toolbar"><button id="downloadPdf">تنزيل PDF</button><button id="sharePdf">مشاركة PDF</button><button id="printPdf">طباعة</button><button id="backToApp">رجوع إلى التطبيق</button></div><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div></body></html>`);w.document.close();w.document.getElementById("downloadPdf")?.addEventListener("click",()=>void exportReportPdf(w,title,orientation,false));w.document.getElementById("sharePdf")?.addEventListener("click",()=>void exportReportPdf(w,title,orientation,true));w.document.getElementById("printPdf")?.addEventListener("click",()=>w.print());w.document.getElementById("backToApp")?.addEventListener("click",()=>{try{w.close()}catch{};setTimeout(()=>{try{if(!w.closed)return; if(window&& !window.closed){window.focus();return}}catch{};try{w.history.back()}catch{}},250)})
+ tbody tr:nth-child(even){background:#f6f8fa}.power-table{table-layout:fixed;font-size:7px}.power-table th{background:#10466f;color:#fff;font-size:7px;line-height:1.25;padding:5px 2px}.power-table td{font-size:8px;padding:6px 2px}.power-table tbody tr:last-child{background:#dce9f3;font-weight:bold}.power-summary{border:1px solid #9aaab6;background:#eaf2f8;margin:12px 0;padding:7px 10px}.power-summary-row{display:flex;justify-content:space-around;gap:10px;padding:5px;font-weight:bold;color:#173c55}.sign{display:flex;justify-content:space-around;margin-top:25px;page-break-inside:avoid}
+ </style></head><body><div class="toolbar"><button id="downloadPdf">تنزيل PDF</button><button id="sharePdf">مشاركة PDF</button><button id="printPdf">طباعة</button><button id="backToApp">رجوع إلى التطبيق</button></div><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div>${title==="تقرير محطة القوى الشهري"?`<div class="power-summary">${(summary||[]).map(r=>`<div class="power-summary-row">${r.map(v=>`<span>${esc(v)}</span>`).join("")}</div>`).join("")}</div>`:""}<table class="${title==="تقرير محطة القوى الشهري"?"power-table":""}"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div></body></html>`);w.document.close();w.document.getElementById("downloadPdf")?.addEventListener("click",()=>void exportReportPdf(w,title,orientation,false));w.document.getElementById("sharePdf")?.addEventListener("click",()=>void exportReportPdf(w,title,orientation,true));w.document.getElementById("printPdf")?.addEventListener("click",()=>w.print());w.document.getElementById("backToApp")?.addEventListener("click",()=>{try{window.focus()}catch{};try{w.close()}catch{};setTimeout(()=>{try{window.focus()}catch{};try{if(!w.closed)w.history.back()}catch{}},200)})
 }
 export default function PowerBudgetReports({equipment,tasks,parts,transactions,expenses,online,userRole,userEmail}:Props){
  const [tab,setTab]=useState<"reports"|"power"|"budget">("reports");
@@ -158,19 +158,36 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  const runningHoursMeters=meters.filter(m=>m.group==="زمن تشغيل");
  const consumptionMeters=meters.filter(m=>["factory","arabia","admin"].includes(m.id));
  const exportPowerBackup=async()=>{if(busy)return;setBusy(true);try{let allMonths=months,allHistory=history,allBudgets=budgets,allSolar=solarLogs,cloudIncluded=false;if(online){try{const [m,h,b,s]=await Promise.all([getDocs(collection(db,"powerStationMonths")),getDocs(collection(db,"powerStationMonthHistory")),getDocs(collection(db,"annualBudgets")),getDocs(collection(db,"solarStationLogs"))]);const merge=(local:any[],docs:any[])=>{const map=new Map(local.map(x=>[String(x.id),x]));docs.forEach(d=>map.set(d.id,{...d.data(),id:d.id}));return [...map.values()]};allMonths=merge(months,m.docs) as MonthRecord[];allHistory=merge(history,h.docs) as MonthArchive[];allBudgets=merge(budgets,b.docs) as BudgetLine[];allSolar=merge(solarLogs,s.docs);cloudIncluded=true;setMonths(allMonths);setHistory(allHistory);setBudgets(allBudgets);setSolarLogs(allSolar)}catch(error){console.warn("تعذر تحميل كل السجلات السحابية قبل النسخ الاحتياطي",error)}}const payload={application:"Aljazeera Maintenance",backupType:"power-budget-complete",schemaVersion:1,exportedAt:new Date().toISOString(),cloudIncluded,months:allMonths,monthHistory:allHistory,annualBudgets:allBudgets,solarStationLogs:allSolar};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});const fileName="Aljazeera-Power-Backup-"+new Date().toISOString().slice(0,10)+".json";if(Capacitor.isNativePlatform()){const data=await pdfBase64(blob);const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Documents,recursive:true});await Share.share({title:"نسخة احتياطية لسجلات محطة القوى",text:"نسخة احتياطية تشمل الشهور والأرشيف والموازنة وسجلات الطاقة الشمسية.",files:[saved.uri]})}else{const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}setMessage("تم تجهيز نسخة احتياطية تضم "+allMonths.length+" سجلات شهرية و"+allHistory.length+" نسخة أرشيفية و"+allSolar.length+" سجل طاقة شمسية و"+allBudgets.length+" بند موازنة."+(cloudIncluded?" وتم تحديثها من السحابة.":" تنبيه: تعذر تأكيد اكتمال بيانات السحابة؛ النسخة تشمل البيانات المتاحة محلياً."))}catch(error){console.error("Power backup export failed",error);setMessage("تعذر إنشاء النسخة الاحتياطية. لم يتم حذف أو تعديل أي سجل.")}finally{setBusy(false)}};
- const printPowerStationReport=()=>printTable("تقرير محطة القوى الشهري",`${monthLabel} · ${month} · ${monthDays} يوم · ${monthHours} ساعة · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
- ["المجموعة","العداد","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الفرق المحسوب","الوحدة","سعر الوحدة","القيمة المحسوبة"],
- [
- ...meters.map(m=>[m.group,m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,delta(m)===null?"—":String(delta(m)),m.unit,m.price||"—",(delta(m)===null||delta(m)!<0?"مراجعة القراءة":String(delta(m)!*Number(m.price||0)))]),
- ["ملخص","إجمالي الديزل","","","—",metricText(sumMeterValues(meters.filter(m=>m.group==="ديزل"))),"لتر","",""],
- ["ملخص","إجمالي الطاقة الكهربائية المسجلة","","","—",metricText(sumMeterValues(meters.filter(m=>m.group==="طاقة كهربائية"))),"kWh","",""],
- ["ملخص","إجمالي الطاقة الشمسية المنتجة","","","—",metricText(solarGenerated),"kWh","",""],
- ["ملخص","إجمالي الطاقة المنتجة من المولدات","","","—",metricText(generatorGenerated),"kWh","",""],
- ["ملخص","إجمالي الإنتاج (المولدات + الشمسية)","","","—",metricText(totalGenerated),"kWh","",""],
- ["ملخص","الكهرباء العمومية الواردة","","","—",metricText(gridImported),"kWh","",""],
- ["ملخص","عدد أيام الشهر","","","—",String(monthDays),"يوم","",""],
- ["ملخص","إجمالي ساعات الشهر التقويمية","","","—",String(monthHours),"ساعة","",""]
- ],"landscape");
+ const printPowerStationReport=()=>{
+  const hours=(id:string)=>Math.max(0,meterValue(id)??0);
+  const energy=(id:string)=>meterValue(id);
+  const capacity:Record<string,number>={gen_volvo:320,gen_cat:300,gen_cat_big:486};
+  const generators=[
+   {id:"gen_volvo",name:"الفولفو",hoursId:"hours_volvo",dieselId:"diesel_volvo"},
+   {id:"gen_cat",name:"الكتربلر",hoursId:"hours_cat",dieselId:"diesel_cat"},
+   {id:"gen_cat_big",name:"الكتربلر الكبير",hoursId:"hours_cat_big",dieselId:"diesel_cat_big"}
+  ].map(g=>{
+   const kw=capacity[g.id],run=hours(g.hoursId),actual=energy(g.id),fuel=energy(g.dieselId);
+   const monthExpected=kw*monthHours,operatingExpected=kw*run,offHours=Math.max(0,monthHours-run);
+   const lost=kw*offHours,load=operatingExpected>0&&actual!==null&&actual>=0?actual/operatingExpected*100:0;
+   const fuelRate=actual!==null&&actual>0&&fuel!==null&&fuel>=0?fuel/actual:0;
+   return { ...g,kw,run,actual:actual!==null&&actual>=0?actual:0,fuel:fuel!==null&&fuel>=0?fuel:0,monthExpected,operatingExpected,offHours,lost,load,fuelRate,lossPct:monthExpected?lost/monthExpected*100:0 };
+  });
+  const sum=(key:"kw"|"run"|"actual"|"fuel"|"monthExpected"|"operatingExpected"|"offHours"|"lost")=>generators.reduce((n,g)=>n+g[key],0);
+  const solar=solarGenerated!==null&&solarGenerated>=0?solarGenerated:0;
+  const totalProduced=sum("actual")+solar;
+  const n=(v:number,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const pct=(v:number)=>n(v,1)+"%";
+  const headers=["رقم المولد","القدرة التصميمية<br>KW","الطاقة المتوقعة<br>شهر كامل<br>KWh","الطاقة المنتجة فعلياً<br>KWh","زمن التشغيل الفعلي<br>hrs","المتوقع حسب التشغيل<br>KWh","التحميل الشهري<br>%","استهلاك الديزل<br>Ltr","الديزل لكل كيلووات<br>Ltr/KWh","زيت إضافة<br>Ltr","زيت تغيير<br>Ltr","الزيت لكل كيلووات<br>Ltr/KWh","ساعات عدم التشغيل<br>hrs","الطاقة الضائعة<br>KWh","نسبة الطاقة الضائعة<br>%"];
+  const rows=generators.map(g=>[g.name,n(g.kw),n(g.monthExpected),n(g.actual),n(g.run),n(g.operatingExpected),pct(g.load),n(g.fuel),n(g.fuelRate,3),"0","0","0",n(g.offHours),n(g.lost),pct(g.lossPct)]);
+  rows.push(["Total",n(sum("kw")),n(sum("monthExpected")),n(sum("actual")),n(sum("run")),n(sum("operatingExpected")),pct(sum("operatingExpected")?sum("actual")/sum("operatingExpected")*100:0),n(sum("fuel")),n(sum("actual")?sum("fuel")/sum("actual"):0,3),"0","0","0",n(sum("offHours")),n(sum("lost")),pct(sum("monthExpected")?sum("lost")/sum("monthExpected")*100:0)]);
+  const summary=[
+   ["الطاقة الشمسية",n(solar)+" kWh","إجمالي الطاقة المنتجة",n(totalProduced)+" kWh"],
+   ["كهرباء مشتراة",n(gridImported!==null&&gridImported>0?gridImported:0)+" kWh","منها المولدات",n(sum("actual"))+" kWh"]
+  ];
+  const subtitle="Month: "+monthLabel+"  |  No. of Hours / Per Month: "+monthHours;
+  printTable("تقرير محطة القوى الشهري",subtitle,headers,rows,"landscape",summary);
+ };
  const printEnergyProductionReport=()=>printTable("تقرير الطاقة الكهربائية المنتجة وتفاصيل استهلاكها",`${monthLabel} · ${month} · ${monthDays} يوم · ${monthHours} ساعة · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
  ["العداد / البيان","قراءة بداية الشهر","قراءة نهاية الشهر","المعادلة","الفارق / القيمة","الوحدة","ملاحظات"],
  [
