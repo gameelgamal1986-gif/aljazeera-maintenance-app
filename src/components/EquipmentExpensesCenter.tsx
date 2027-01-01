@@ -3,7 +3,7 @@ import {collection,doc,setDoc,serverTimestamp} from "firebase/firestore";
 import {db} from "../firebase";
 type Equipment={id:string;name:string;code:string};
 type Expense={id:string;equipmentId:string;equipmentName:string;description:string;amount:number;currency:string;date:string;by:string;category?:string;partId?:string;partCode?:string;sourceTransactionId?:string;quantity?:number;unitPrice?:number;fxRateToYER?:number;amountYER?:number};
-type Part={id:string;name:string;code:string;unit?:string;unitCostYER?:number};
+type Part={id:string;name:string;code:string;unit?:string;unitCostYER?:number;unitCost?:number;unitCurrency?:"YER"|"SAR"|"USD";fxRateToYER?:number};
 type Tx={id:string;partId:string;partName:string;type:string;quantity:number;by:string;date:string;equipmentId?:string;equipmentName?:string;requestId?:string;unitCostYER?:number;totalCostYER?:number};
 type Request={id:string;partId:string;partName:string;quantity:number;unit?:string;status:string;equipmentId?:string;equipmentName?:string;serialNumber?:string};
 type Props={equipment:Equipment[];expenses:Expense[];setExpenses:(fn:(v:Expense[])=>Expense[])=>void;parts:Part[];transactions:Tx[];requests:Request[];online:boolean;userRole:string;userEmail:string};
