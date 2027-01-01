@@ -50,11 +50,14 @@ function printTable(title:string,subtitle:string,headers:string[],rows:string[][
  .head{position:fixed;top:-23mm;left:0;right:0;text-align:center;border-bottom:3px double #17415b;padding:0 0 7px}
  .head h1{font-size:16px;margin:2px}.head h2{font-size:12px;margin:3px}
  .foot{position:fixed;bottom:-17mm;left:0;right:0;border-top:1px solid #17415b;padding-top:5px;display:flex;justify-content:space-between;font-size:9px}
+ .toolbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;justify-content:center;padding:10px;background:#eef3f6;border:1px solid #b9c7d1;margin-bottom:10px}
+ .toolbar button{font-family:Tahoma,Arial,sans-serif;border:0;border-radius:6px;padding:9px 16px;background:#17415b;color:#fff;font-weight:bold}
+ @media print{.toolbar{display:none}}
  h3{text-align:center;margin:8px 0 4px;font-size:17px}.sub{text-align:center;color:#526579;margin-bottom:12px}
  table{width:100%;border-collapse:collapse;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid;page-break-after:auto}
  th{background:#e8eff4;color:#173c55}td,th{border:1px solid #9aaab6;padding:7px;text-align:center}
  tbody tr:nth-child(even){background:#f6f8fa}.sign{display:flex;justify-content:space-around;margin-top:25px;page-break-inside:avoid}
- </style></head><body><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div><script>window.onload=()=>window.print()</script></body></html>`);w.document.close()
+ </style></head><body><div class="toolbar"><button onclick="window.print()">تنزيل PDF / طباعة</button><button onclick="window.close();setTimeout(()=>{if(!window.closed)history.back()},150)">رجوع إلى التطبيق</button></div><div class="head"><h1>Al-Jazira Marine Resources Company</h1><h2>AL-JAZIRA MARINE RESOURSE CO. LTD.</h2><div>KILO 4 - HODEIDAH - R.Y · MAINT DEPT. 2</div><div>شركة الجزيرة للموارد البحرية · الحديدة - اليمن</div></div><div class="foot"><span>نظام الجزيرة للصيانة والمخزون</span><span>تاريخ الطباعة: ${new Date().toLocaleString("ar")}</span><span>صفحة رسمية</span></div><h3>${esc(title)}</h3><div class="sub">${esc(subtitle)}</div><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="sign"><span>إعداد: ........................</span><span>مراجعة: ........................</span><span>اعتماد: ........................</span></div><script>window.onload=()=>window.print()</script></body></html>`);w.document.close()
 }
 export default function PowerBudgetReports({equipment,tasks,parts,transactions,expenses,online,userRole,userEmail}:Props){
  const [tab,setTab]=useState<"reports"|"power"|"budget">("reports");
@@ -110,8 +113,8 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  const deleteBudget=async(id:string)=>{if(!confirm("تأكيد حذف بند الموازنة؟"))return;setBudgets(old=>old.filter(x=>x.id!==id));queueWrite({kind:"budget",id,deleted:true});if(online)try{await deleteDoc(doc(db,"annualBudgets",id));localStorage.setItem(PENDING,JSON.stringify(readPending().filter(x=>!(x.kind==="budget"&&x.id===id))))}catch{setMessage("تم الحذف محلياً وأضيف الحذف إلى قائمة انتظار المزامنة.")}else setMessage("تم الحذف محلياً وسيزامن عند عودة الاتصال.")};
  const printBudget=()=>printTable("الموازنة السنوية",String(year),["البند","التصنيف","المعدة","الصنف","الكمية التقديرية","سعر تقديري","الكمية الفعلية","سعر فعلي","فرق التكلفة"],budgets.filter(x=>x.year===year).map(x=>[x.title,x.category,equipment.find(e=>e.id===x.equipmentId)?.name||"",parts.find(p=>p.id===x.partId)?.name||"",String(x.estimatedQty),String(x.estimatedUnitPrice),String(x.actualQty),String(x.actualUnitPrice),String(x.actualQty*x.actualUnitPrice-x.estimatedQty*x.estimatedUnitPrice)]));
 
- const meterValue=(id:string)=>{const m=meters.find(x=>x.id===id);const value=m?delta(m):null;return value!==null&&value>=0?value:null};
- const sumMeterValues=(items:Meter[])=>{const values=items.map(m=>meterValue(m.id));return values.some(v=>v===null)?null:values.reduce<number>((s,v)=>s+(v??0),0)};
+ const meterValue=(id:string)=>{const m=meters.find(x=>x.id===id);return m?delta(m):null};
+ const sumMeterValues=(items:Meter[])=>{const values=items.map(m=>meterValue(m.id));return values.some(v=>v===null||v<0)?null:values.reduce<number>((s,v)=>s+(v??0),0)};
  const metricText=(value:number|null)=>value===null?"غير مكتمل / يحتاج مراجعة":value.toLocaleString("en");
  const meterDisplay=(id:string)=>{const value=meterValue(id);return value===null?"غير متاح / يحتاج مراجعة":value.toLocaleString("en")};
  const productionMeters=meters.filter(m=>["solar_energy","gen_volvo","gen_cat","gen_cat_big"].includes(m.id));
@@ -125,7 +128,7 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  const printPowerStationReport=()=>printTable("تقرير محطة القوى الشهري",`${monthLabel} · ${month} · ${monthDays} يوم · ${monthHours} ساعة · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
  ["المجموعة","العداد","قراءة بداية الشهر","قراءة نهاية الشهر","معادلة الاحتساب","الفرق المحسوب","الوحدة","سعر الوحدة","القيمة المحسوبة"],
  [
- ...meters.map(m=>[m.group,m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,delta(m)===null?"—":delta(m)!<0?"مراجعة تصفير/تغيير العداد":String(delta(m)),m.unit,m.price||"—",(delta(m)===null||delta(m)!<0?"مراجعة القراءة":String(delta(m)!*Number(m.price||0)))]),
+ ...meters.map(m=>[m.group,m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,delta(m)===null?"—":String(delta(m)),m.unit,m.price||"—",(delta(m)===null||delta(m)!<0?"مراجعة القراءة":String(delta(m)!*Number(m.price||0)))]),
  ["ملخص","إجمالي الديزل","","","—",metricText(sumMeterValues(meters.filter(m=>m.group==="ديزل"))),"لتر","",""],
  ["ملخص","إجمالي الطاقة الكهربائية المسجلة","","","—",metricText(sumMeterValues(meters.filter(m=>m.group==="طاقة كهربائية"))),"kWh","",""],
  ["ملخص","إجمالي الطاقة الشمسية المنتجة","","","—",metricText(solarGenerated),"kWh","",""],
@@ -138,10 +141,10 @@ export default function PowerBudgetReports({equipment,tasks,parts,transactions,e
  const printEnergyProductionReport=()=>printTable("تقرير الطاقة الكهربائية المنتجة وتفاصيل استهلاكها",`${monthLabel} · ${month} · ${monthDays} يوم · ${monthHours} ساعة · الشهر السابق للترحيل: ${previous?.month||"لا يوجد"}`,
  ["العداد / البيان","قراءة بداية الشهر","قراءة نهاية الشهر","المعادلة","الفارق / القيمة","الوحدة","ملاحظات"],
  [
- ...productionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),m.unit,"نفس فارق سجل محطة القوى"]),
+ ...productionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),m.unit,delta(m)!<0?"القراءة النهائية أقل من البداية — مراجعة العداد":"نفس فارق سجل محطة القوى"]),
  ["إنتاج إجمالي المولدات والطاقة الشمسية","—","—","—",metricText(totalGenerated),"kWh","مجموع فروق العدادات"],
  ...dieselMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"لتر","نفس فارق سجل محطة القوى"]),
- ...runningHoursMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"ساعة","نفس فارق سجل محطة القوى"]),
+ ...runningHoursMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"ساعة",delta(m)===null?"أدخل القراءتين لحساب الفرق":delta(m)!<0?"الفرق محسوب تلقائياً بالسالب — راجع تصفير/استبدال العداد":"نفس فارق سجل محطة القوى"]),
  ...consumptionMeters.map(m=>[m.name,m.start||"—",m.end||"—",`${m.end||"—"} − ${m.start||"—"}`,meterDisplay(m.id),"kWh","استهلاك حسب فارق العداد المسجل"]),
  ["عدد أيام الشهر","—","—","—",String(monthDays),"يوم","تقويم تلقائي"],
  ["ساعات الشهر","—","—","—",String(monthHours),"ساعة","عدد الأيام × 24"],
