@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+// @ts-ignore html2pdf.js has no bundled TypeScript declarations.
 import html2pdf from "html2pdf.js";
 
 export function attachReportActions(reportWindow:Window,title:string,orientation:"landscape"|"portrait"="landscape"){
