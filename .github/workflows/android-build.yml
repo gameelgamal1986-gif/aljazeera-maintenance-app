@@ -1,5 +1,7 @@
 name: Android APK build
 on:
+  push:
+    branches: [feature/power-station-linked-reports-2026]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +23,8 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Set Android version
+        run: sed -i 's/versionCode 1/versionCode 9/; s/versionName "1.0"/versionName "1.8"/' android/app/build.gradle
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
