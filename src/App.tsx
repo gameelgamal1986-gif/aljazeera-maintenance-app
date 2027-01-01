@@ -15,6 +15,7 @@ import ReportsCenter from "./components/ReportsCenter";
 import MaintenancePeriodClosing from "./components/MaintenancePeriodClosing";
 import EquipmentExpensesCenter from "./components/EquipmentExpensesCenter";
 import ApprovalsCenter from "./components/ApprovalsCenter";
+// Legacy approval records and handlers remain for historical data compatibility; the screen is no longer routed.
 
 type Equipment = { id:string; name:string; code:string; model:string; refrigerant:string; location:string; status:"يعمل"|"متوقف"|"تحت الصيانة"; duplicate?:boolean };
 type Task = { id:string; title:string; equipment:string; due:string; assignedTo?:string; status:"مجدولة"|"قيد التنفيذ"|"مكتملة"|"متأخرة"; result?:string; planId?:string; intervalDays?:number; maintenanceType?:string; frequency?:string };
